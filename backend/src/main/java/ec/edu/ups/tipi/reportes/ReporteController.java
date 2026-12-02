@@ -1,5 +1,6 @@
 package ec.edu.ups.tipi.reportes;
 
+import ec.edu.ups.tipi.inscripciones.EstadoInscripcion;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -44,6 +45,7 @@ public class ReporteController {
 
     private final ReporteSeguimientoService seguimiento;
     private final ReporteAsistenciaService asistencia;
+    private final ReporteMatriculaService matricula;
 
     @Target(ElementType.METHOD)
     @Retention(RetentionPolicy.RUNTIME)
@@ -113,6 +115,31 @@ public class ReporteController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @AuthenticationPrincipal UsuarioPrincipal usuario) {
         return descarga(asistencia.club(formato, clubId, cursoId, desde, hasta, usuario));
+    }
+
+    @Operation(summary = "Exporta el consolidado de matrícula y cupos de clubes y cursos del período, sin datos de estudiantes")
+    @RespuestaArchivo("Reporte consolidado de matrícula y cupos en PDF u hoja de cálculo")
+    @GetMapping("/matricula")
+    @PreAuthorize(LECTURA)
+    public ResponseEntity<Resource> matricula(
+            @Parameter(description = "Formato del archivo") @RequestParam FormatoReporte formato,
+            @RequestParam(required = false) Integer periodoId,
+            @RequestParam(required = false) Long institucionId,
+            @AuthenticationPrincipal UsuarioPrincipal usuario) {
+        return descarga(matricula.resumen(formato, periodoId, institucionId, usuario));
+    }
+
+    @Operation(summary = "Exporta la nómina de un club con sus cupos, cursos e inscritos, con los datos que el rol puede ver")
+    @RespuestaArchivo("Nómina del club en PDF u hoja de cálculo")
+    @GetMapping("/matricula/clubes/{clubId}")
+    @PreAuthorize(LECTURA)
+    public ResponseEntity<Resource> nominaClub(
+            @PathVariable Long clubId,
+            @Parameter(description = "Formato del archivo") @RequestParam FormatoReporte formato,
+            @Parameter(description = "Estado de las inscripciones a incluir; si se omite, todas")
+            @RequestParam(required = false) EstadoInscripcion estado,
+            @AuthenticationPrincipal UsuarioPrincipal usuario) {
+        return descarga(matricula.club(formato, clubId, estado, usuario));
     }
 
     private ResponseEntity<Resource> descarga(ArchivoReporte archivo) {

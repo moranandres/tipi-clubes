@@ -2,6 +2,7 @@ package ec.edu.ups.tipi.reportes;
 
 import ec.edu.ups.tipi.common.ApiException;
 import ec.edu.ups.tipi.common.GlobalExceptionHandler;
+import ec.edu.ups.tipi.inscripciones.EstadoInscripcion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -28,13 +29,15 @@ class ReporteControllerTest {
 
     private ReporteSeguimientoService service;
     private ReporteAsistenciaService asistencia;
+    private ReporteMatriculaService matricula;
     private MockMvc mockMvc;
 
     @BeforeEach
     void preparar() {
         service = mock(ReporteSeguimientoService.class);
         asistencia = mock(ReporteAsistenciaService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new ReporteController(service, asistencia))
+        matricula = mock(ReporteMatriculaService.class);
+        mockMvc = MockMvcBuilders.standaloneSetup(new ReporteController(service, asistencia, matricula))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
@@ -209,5 +212,102 @@ class ReporteControllerTest {
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.detail")
                         .value("Solo puede consultar el resumen de asistencia de los clubes que coordina."));
+    }
+
+    @Test
+    void consolidadoDeMatriculaEnPdfYXlsxDevuelveElArchivoComoAdjunto() throws Exception {
+        byte[] pdf = "%PDF-1.7".getBytes();
+        byte[] xlsx = new byte[]{80, 75, 3, 4};
+        when(matricula.resumen(eq(FormatoReporte.PDF), eq(3), eq(8L), any()))
+                .thenReturn(new ArchivoReporte("matricula_2026-2027_eloy-alfaro_20261202-1130.pdf",
+                        FormatoReporte.PDF, pdf));
+        when(matricula.resumen(eq(FormatoReporte.XLSX), isNull(), isNull(), any()))
+                .thenReturn(new ArchivoReporte("matricula_2026-2027_todas_20261202-1130.xlsx", FormatoReporte.XLSX,
+                        xlsx));
+
+        mockMvc.perform(get("/api/reportes/matricula")
+                        .param("formato", "PDF")
+                        .param("periodoId", "3")
+                        .param("institucionId", "8"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Content-Disposition",
+                        containsString("attachment; filename=\"matricula_2026-2027_eloy-alfaro_20261202-1130.pdf\"")))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(content().bytes(pdf));
+
+        mockMvc.perform(get("/api/reportes/matricula").param("formato", "XLSX"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(FormatoReporte.TIPO_XLSX))
+                .andExpect(header().string("Content-Disposition",
+                        containsString("attachment; filename=\"matricula_2026-2027_todas_20261202-1130.xlsx\"")))
+                .andExpect(content().bytes(xlsx));
+    }
+
+    @Test
+    void nominaDelClubEnPdfYXlsxPasaElEstado() throws Exception {
+        byte[] pdf = "%PDF-1.7".getBytes();
+        byte[] xlsx = new byte[]{80, 75, 3, 4};
+        when(matricula.club(eq(FormatoReporte.PDF), eq(66L), eq(EstadoInscripcion.RETIRADA), any()))
+                .thenReturn(new ArchivoReporte("nomina-club_66_retirada_20261202-1130.pdf", FormatoReporte.PDF, pdf));
+        when(matricula.club(eq(FormatoReporte.XLSX), eq(66L), isNull(), any()))
+                .thenReturn(new ArchivoReporte("nomina-club_66_20261202-1130.xlsx", FormatoReporte.XLSX, xlsx));
+
+        mockMvc.perform(get("/api/reportes/matricula/clubes/66").param("formato", "PDF")
+                        .param("estado", "RETIRADA"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Content-Disposition",
+                        containsString("attachment; filename=\"nomina-club_66_retirada_20261202-1130.pdf\"")))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(content().bytes(pdf));
+
+        mockMvc.perform(get("/api/reportes/matricula/clubes/66").param("formato", "XLSX"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(FormatoReporte.TIPO_XLSX))
+                .andExpect(header().string("Content-Disposition",
+                        containsString("attachment; filename=\"nomina-club_66_20261202-1130.xlsx\"")))
+                .andExpect(content().bytes(xlsx));
+    }
+
+    @Test
+    void matriculaConFormatoInvalidoOAusenteRespondeSolicitudIncorrecta() throws Exception {
+        mockMvc.perform(get("/api/reportes/matricula").param("formato", "DOCX"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value(containsString("formato")));
+        mockMvc.perform(get("/api/reportes/matricula"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("formato")));
+        mockMvc.perform(get("/api/reportes/matricula/clubes/66").param("formato", "DOCX"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value(containsString("formato")));
+        mockMvc.perform(get("/api/reportes/matricula/clubes/66"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("formato")));
+        mockMvc.perform(get("/api/reportes/matricula/clubes/66").param("formato", "PDF").param("estado", "BORRADA"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value(containsString("estado")));
+        verifyNoInteractions(matricula);
+    }
+
+    @Test
+    void matriculaFueraDeAlcanceRespondeProhibido() throws Exception {
+        when(matricula.resumen(eq(FormatoReporte.PDF), any(), eq(2L), any()))
+                .thenThrow(new ApiException(HttpStatus.FORBIDDEN, "No tiene permisos sobre esta institución."));
+        when(matricula.club(eq(FormatoReporte.XLSX), eq(65L), any(), any()))
+                .thenThrow(new ApiException(HttpStatus.FORBIDDEN, "No tiene permisos sobre este club."));
+
+        mockMvc.perform(get("/api/reportes/matricula").param("formato", "PDF").param("institucionId", "2"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value("No tiene permisos sobre esta institución."));
+        mockMvc.perform(get("/api/reportes/matricula/clubes/65").param("formato", "XLSX"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value("No tiene permisos sobre este club."));
     }
 }

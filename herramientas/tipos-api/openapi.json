@@ -14694,6 +14694,140 @@
         ]
       }
     },
+    "/api/reportes/matricula": {
+      "get": {
+        "operationId": "reporteMatricula",
+        "parameters": [
+          {
+            "description": "Formato del archivo",
+            "in": "query",
+            "name": "formato",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PDF",
+                "XLSX"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "periodoId",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "institucionId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Reporte consolidado de matrícula y cupos en PDF u hoja de cálculo"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Exporta el consolidado de matrícula y cupos de clubes y cursos del período, sin datos de estudiantes",
+        "tags": [
+          "Reportes"
+        ]
+      }
+    },
+    "/api/reportes/matricula/clubes/{clubId}": {
+      "get": {
+        "operationId": "reporteNominaClub",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clubId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Formato del archivo",
+            "in": "query",
+            "name": "formato",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PDF",
+                "XLSX"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Estado de las inscripciones a incluir; si se omite, todas",
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ACTIVA",
+                "RETIRADA",
+                "TRASLADADA",
+                "FINALIZADA"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Nómina del club en PDF u hoja de cálculo"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Exporta la nómina de un club con sus cupos, cursos e inscritos, con los datos que el rol puede ver",
+        "tags": [
+          "Reportes"
+        ]
+      }
+    },
     "/api/reportes/seguimiento": {
       "get": {
         "operationId": "reporteSeguimiento",

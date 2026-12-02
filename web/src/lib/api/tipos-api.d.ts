@@ -1640,6 +1640,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reportes/matricula": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta el consolidado de matrícula y cupos de clubes y cursos del período, sin datos de estudiantes */
+        get: operations["reporteMatricula"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reportes/matricula/clubes/{clubId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta la nómina de un club con sus cupos, cursos e inscritos, con los datos que el rol puede ver */
+        get: operations["reporteNominaClub"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reportes/seguimiento": {
         parameters: {
             query?: never;
@@ -8185,6 +8219,62 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Reporte de asistencia del club en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteMatricula: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                periodoId?: number;
+                institucionId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte consolidado de matrícula y cupos en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteNominaClub: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                /** @description Estado de las inscripciones a incluir; si se omite, todas */
+                estado?: "ACTIVA" | "RETIRADA" | "TRASLADADA" | "FINALIZADA";
+            };
+            header?: never;
+            path: {
+                clubId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nómina del club en PDF u hoja de cálculo */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -29,6 +29,8 @@ public class ApoyoReportes {
     public static final Locale ES = Locale.forLanguageTag("es-EC");
     public static final DateTimeFormatter SELLO = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm");
 
+    private static final String DOCENTE = "DOCENTE";
+
     private final InstitucionRepository institucionRepository;
     private final AlcanceInstitucional alcance;
     private final GeneradorPdfReporte generadorPdf;
@@ -64,6 +66,18 @@ public class ApoyoReportes {
         return new InstitucionReporte(soloDocente ? null : filtrada, soloDocente, nombre);
     }
 
+    public InstitucionReporte institucion(Long institucionFiltrada, UsuarioPrincipal usuario) {
+        if (alcance.esGlobal(usuario)) {
+            return institucionFiltrada == null ? new InstitucionReporte(null, false, null)
+                    : new InstitucionReporte(institucionFiltrada, false, nombreInstitucion(institucionFiltrada));
+        }
+        if (DOCENTE.equals(usuario.getRolCodigo())) {
+            return new InstitucionReporte(null, true, null);
+        }
+        Long propia = alcance.institucionPropia(usuario);
+        return new InstitucionReporte(propia, false, nombreInstitucion(propia));
+    }
+
     public static String etiqueta(Enum<?> valor) {
         if (valor == null) {
             return null;
@@ -71,6 +85,7 @@ public class ApoyoReportes {
         return switch (valor.name()) {
             case "CRITICO" -> "Crítico";
             case "PLANIFICADO" -> "Planificado";
+            case "HIBRIDO" -> "Híbrido";
             default -> {
                 String texto = valor.name().replace('_', ' ').toLowerCase(ES);
                 yield Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
@@ -111,7 +126,11 @@ public class ApoyoReportes {
                 .filter(i -> institucionId.equals(i.institucionId()))
                 .map(InstitucionSeguimientoResponse::institucionNombre)
                 .findFirst()
-                .orElseGet(() -> institucionRepository.findById(institucionId).map(Institucion::getNombre)
-                        .orElse("Institución " + institucionId));
+                .orElseGet(() -> nombreInstitucion(institucionId));
+    }
+
+    private String nombreInstitucion(Long institucionId) {
+        return institucionRepository.findById(institucionId).map(Institucion::getNombre)
+                .orElse("Institución " + institucionId);
     }
 }
