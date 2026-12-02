@@ -113,7 +113,7 @@ class ReporteCertificadosServiceTest {
                 .containsExactly("Totales", "Por institución", "Por club", "Certificados");
         assertThat(documento.encabezado()).containsSubsequence("Período: " + PERIODO,
                 "Institución: Todas las instituciones", "Club: Todos los clubes", "Tipo: Todos los tipos",
-                "Estado: Emitidos y anulados", "Rango de emisión: Todo el período");
+                "Estado: Vigentes y anulados", "Rango de emisión: Todo el período");
         assertThat(documento.encabezado()).contains("Los certificados no se eliminan: un certificado anulado "
                 + "conserva su código y deja de ser válido en la verificación pública.");
         assertThat(documento.encabezado()).anyMatch(l -> l.matches("Datos al \\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}"));
@@ -153,6 +153,9 @@ class ReporteCertificadosServiceTest {
         assertThat(totalPorClub).isEqualTo(totalPorInstitucion).isEqualTo(lista.filas().size()).isEqualTo(3L);
         long anuladosEnLista = lista.filas().stream().filter(f -> "Anulado".equals(f.get(4))).count();
         assertThat(anuladosEnLista).isEqualTo((Long) totales.filas().get(4).get(2));
+        long vigentesEnLista = lista.filas().stream().filter(f -> "Vigente".equals(f.get(4))).count();
+        assertThat(vigentesEnLista).isEqualTo((Long) totales.filas().get(4).get(1));
+        assertThat(lista.filas()).noneMatch(f -> "Emitido".equals(f.get(4)));
 
         assertThat(archivo.nombre()).matches("certificados_2026-2027-sierra_todas_\\d{8}-\\d{4}\\.pdf");
         ArgumentCaptor<String> detalle = ArgumentCaptor.forClass(String.class);
@@ -161,6 +164,23 @@ class ReporteCertificadosServiceTest {
                 + "institucionId=todas, clubId=todos, tipo=todos, estado=todos, desde=null, hasta=null, "
                 + "archivo=certificados_2026-2027-sierra_todas_");
         verifyNoInteractions(generadorXlsx);
+    }
+
+    @Test
+    void filtroDeCertificadosEmitidosSeRotulaComoVigente() {
+        UsuarioPrincipal admin = usuario("ADMIN", null);
+        clubesDelPeriodo(admin);
+        List<CertificadoVista> vigentes = completos().stream()
+                .filter(c -> ((CertificadoResponse) c).estado() == EstadoCertificado.EMITIDO).toList();
+        when(certificadoService.listar(null, null, null, null, null, EstadoCertificado.EMITIDO, null, null, 0, 100,
+                admin)).thenReturn(pagina(vigentes, 0, 1));
+
+        service.generar(FormatoReporte.XLSX, null, null, null, null, EstadoCertificado.EMITIDO, null, null, admin);
+
+        DocumentoReporte documento = documento(generadorXlsx);
+        assertThat(documento.encabezado()).contains("Estado: Vigente").doesNotContain("Estado: Emitido");
+        assertThat(documento.secciones().get(3).tabla().filas()).isNotEmpty()
+                .allMatch(f -> "Vigente".equals(f.get(4)));
     }
 
     @Test

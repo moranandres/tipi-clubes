@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, CircleCheck } from "lucide-react";
+import { ArrowLeft, CircleCheck, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 export const CONTENEDOR_DE_GESTION =
@@ -24,13 +24,24 @@ export function EnlaceVolver({ href, children }: { href: string; children: React
   );
 }
 
-export function AvisoDeResultado({ children }: { children: ReactNode }) {
+export function AvisoDeResultado({
+  children,
+  tono = "exito",
+  className = "mt-6",
+}: {
+  children: ReactNode;
+  tono?: "exito" | "error";
+  className?: string;
+}) {
+  const esError = tono === "error";
+  const Icono = esError ? TriangleAlert : CircleCheck;
+
   return (
     <p
-      role="status"
-      className="entrada-mensaje mt-6 flex items-start gap-2.5 rounded-control bg-superficie px-4 py-3 text-[0.9375rem]"
+      role={esError ? "alert" : "status"}
+      className={`entrada-mensaje flex items-start gap-2.5 rounded-control bg-superficie px-4 py-3 text-[0.9375rem] ${className}`}
     >
-      <CircleCheck aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-exito" />
+      <Icono aria-hidden="true" size={18} className={`mt-0.5 shrink-0 ${esError ? "text-error" : "text-exito"}`} />
       <span className="min-w-0">{children}</span>
     </p>
   );

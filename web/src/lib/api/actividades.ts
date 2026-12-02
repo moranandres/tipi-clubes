@@ -26,6 +26,7 @@ export type Reprogramacion = Esquemas["ReprogramacionResponse"];
 export type Contenido = Esquemas["ContenidoResponse"];
 export type ContenidoAsignado = Esquemas["ContenidoResumen"];
 export type OpcionDeClub = Esquemas["ClubOpcionResponse"];
+export type OpcionesDeClubes = Esquemas["OpcionesResponseClubOpcionResponse"];
 
 export type ConsultaDeSesiones = {
   club: number | null;
@@ -155,23 +156,34 @@ export const listarContenidosActivos = cache(async (): Promise<Contenido[] | nul
   return respuesta.datos;
 });
 
-export const listarOpcionesDeClubes = cache(
-  async (institucion: number | null): Promise<OpcionDeClub[]> => {
+export const consultarOpcionesDeClubes = cache(
+  async (institucion: number | null, periodo: number | null = null): Promise<OpcionesDeClubes | null> => {
     const token = await tokenDeSesion();
 
     const respuesta = await intentar(
       api.GET("/api/opciones/clubes", {
         ...conSesion(token),
         params: {
-          query: { institucionId: institucion ?? undefined, limite: LIMITE_DE_CLUBES },
+          query: {
+            institucionId: institucion ?? undefined,
+            periodoId: periodo ?? undefined,
+            limite: LIMITE_DE_CLUBES,
+          },
         },
       }),
     );
 
     exigirAutenticacion(respuesta);
-    return respuesta.datos?.opciones ?? [];
+    return respuesta.datos;
   },
 );
+
+export async function listarOpcionesDeClubes(
+  institucion: number | null,
+  periodo: number | null = null,
+): Promise<OpcionDeClub[]> {
+  return (await consultarOpcionesDeClubes(institucion, periodo))?.opciones ?? [];
+}
 
 export const listarCursosDeClub = cache(async (clubId: number): Promise<Curso[] | null> => {
   const token = await tokenDeSesion();

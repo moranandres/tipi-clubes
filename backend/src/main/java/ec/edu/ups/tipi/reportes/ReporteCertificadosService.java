@@ -53,7 +53,8 @@ public class ReporteCertificadosService {
             + "y deja de ser válido en la verificación pública.";
     public static final String TODOS_LOS_CLUBES = "Todos los clubes";
     public static final String TODOS_LOS_TIPOS = "Todos los tipos";
-    public static final String EMITIDOS_Y_ANULADOS = "Emitidos y anulados";
+    public static final String VIGENTE = "Vigente";
+    public static final String VIGENTES_Y_ANULADOS = "Vigentes y anulados";
     public static final String TODO_EL_PERIODO = "Todo el período";
 
     static final int TAMANO_PAGINA = 100;
@@ -134,7 +135,7 @@ public class ReporteCertificadosService {
                 "Institución: " + filtros.institucion().etiqueta(),
                 "Club: " + (filtros.club() == null ? TODOS_LOS_CLUBES : texto(filtros.club().nombre())),
                 "Tipo: " + (filtros.tipo() == null ? TODOS_LOS_TIPOS : etiqueta(filtros.tipo())),
-                "Estado: " + (filtros.estado() == null ? EMITIDOS_Y_ANULADOS : etiqueta(filtros.estado())),
+                "Estado: " + (filtros.estado() == null ? VIGENTES_Y_ANULADOS : etiquetaDeEstado(filtros.estado())),
                 "Rango de emisión: " + rango(filtros.desde(), filtros.hasta()),
                 "Datos al " + FormatoValores.fechaHora(ahora),
                 generado(usuario, ahora),
@@ -254,7 +255,7 @@ public class ReporteCertificadosService {
         for (CertificadoVista vista : ordenados) {
             Datos d = datos(vista);
             List<Object> fila = new ArrayList<>(fila(d.fechaEmision(), d.codigoVerificacion(), etiqueta(d.tipo()),
-                    d.titulo(), etiqueta(d.estado()), d.estudianteCodigo()));
+                    d.titulo(), etiquetaDeEstado(d.estado()), d.estudianteCodigo()));
             if (conNombres) {
                 CertificadoResponse c = (CertificadoResponse) vista;
                 fila.add(c.estudianteApellidos());
@@ -294,6 +295,10 @@ public class ReporteCertificadosService {
         return periodoRepository.findByActivoTrue().orElseThrow(() ->
                 new ApiException(HttpStatus.BAD_REQUEST,
                         "No hay un período académico activo; indique el período en «periodoId»."));
+    }
+
+    static String etiquetaDeEstado(EstadoCertificado estado) {
+        return estado == EstadoCertificado.EMITIDO ? VIGENTE : etiqueta(estado);
     }
 
     private static String rango(LocalDate desde, LocalDate hasta) {

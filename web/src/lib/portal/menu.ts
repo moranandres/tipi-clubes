@@ -72,6 +72,7 @@ const SECCIONES = [
       { id: "proyectos", etiqueta: "Proyectos de estudiantes", roles: TODOS },
       { id: "avances", etiqueta: "Avances y resultados", roles: TODOS },
       { id: "seguimiento", etiqueta: "Seguimiento de actividades", roles: TODOS },
+      { id: "reportes", etiqueta: "Reportes", roles: TODOS },
     ],
   },
   {

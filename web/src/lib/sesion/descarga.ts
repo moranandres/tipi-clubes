@@ -12,6 +12,7 @@ export type OpcionesDeDescarga = {
 type Reenvio = {
   rutaDeVuelta: string;
   pedir: (opciones: OpcionesDeDescarga) => Promise<{ response: Response }>;
+  rutaSegunEstado?: (estado: number) => string;
 };
 
 const ESPERA_MAXIMA_MS = 20000;
@@ -20,6 +21,8 @@ const PARAMETRO_DE_DESCARGA = "descargar";
 const TIPO_GENERICO = "application/octet-stream";
 const DISPOSICION_ADJUNTA = /^\s*attachment/i;
 const REDIRECCION_TEMPORAL = 307;
+
+export const SIN_RESPUESTA = 0;
 
 export function redirigir(ruta: string): NextResponse {
   return new NextResponse(null, { status: REDIRECCION_TEMPORAL, headers: { Location: ruta } });
@@ -30,10 +33,11 @@ function disposicionDe(original: string | null, descargar: boolean): string {
   return descargar ? base : base.replace(DISPOSICION_ADJUNTA, "inline");
 }
 
-export async function reenviarArchivo(
-  request: NextRequest,
-  { rutaDeVuelta, pedir }: Reenvio,
-): Promise<NextResponse> {
+function vueltaSegunEstado({ rutaDeVuelta, rutaSegunEstado }: Reenvio, estado: number): NextResponse {
+  return redirigir(rutaSegunEstado ? rutaSegunEstado(estado) : rutaDeVuelta);
+}
+
+export async function reenviarArchivo(request: NextRequest, reenvio: Reenvio): Promise<NextResponse> {
   const token = request.cookies.get(COOKIE_SESION)?.value;
   if (!token) {
     return redirigir(RUTA_SESION_EXPIRADA);
@@ -41,7 +45,7 @@ export async function reenviarArchivo(
 
   let respuesta: Response;
   try {
-    const { response } = await pedir({
+    const { response } = await reenvio.pedir({
       headers: { ...cabecerasDeCliente(request), Authorization: `Bearer ${token}` },
       parseAs: "stream",
       cache: "no-store",
@@ -49,14 +53,14 @@ export async function reenviarArchivo(
     });
     respuesta = response;
   } catch {
-    return redirigir(rutaDeVuelta);
+    return vueltaSegunEstado(reenvio, SIN_RESPUESTA);
   }
 
   if (respuesta.status === NO_AUTENTICADO) {
     return redirigir(RUTA_SESION_EXPIRADA);
   }
   if (!respuesta.ok || !respuesta.body) {
-    return redirigir(rutaDeVuelta);
+    return vueltaSegunEstado(reenvio, respuesta.status);
   }
 
   const descargar = request.nextUrl.searchParams.has(PARAMETRO_DE_DESCARGA);
