@@ -14530,6 +14530,161 @@
         ]
       }
     },
+    "/api/reportes/seguimiento": {
+      "get": {
+        "operationId": "reporteSeguimiento",
+        "parameters": [
+          {
+            "description": "Formato del archivo",
+            "in": "query",
+            "name": "formato",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PDF",
+                "XLSX"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "periodoId",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "institucionId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desde",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Reporte de seguimiento en PDF u hoja de cálculo"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Exporta el seguimiento de actividades del período dentro del alcance del usuario",
+        "tags": [
+          "Reportes"
+        ]
+      }
+    },
+    "/api/reportes/seguimiento/clubes/{clubId}": {
+      "get": {
+        "operationId": "reporteSeguimientoClub",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clubId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Formato del archivo",
+            "in": "query",
+            "name": "formato",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PDF",
+                "XLSX"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desde",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Reporte de seguimiento del club en PDF u hoja de cálculo"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Exporta el seguimiento detallado de un club con sus actividades",
+        "tags": [
+          "Reportes"
+        ]
+      }
+    },
     "/api/resultados/resumen": {
       "get": {
         "operationId": "avanceResumen",
@@ -15947,6 +16102,10 @@
     {
       "description": "Solicitud del enlace de recuperación y restablecimiento sin iniciar sesión",
       "name": "Recuperación de contraseña"
+    },
+    {
+      "description": "Exportación de reportes a PDF y hoja de cálculo",
+      "name": "Reportes"
     },
     {
       "description": "Participantes de un curso y registro de su resultado final",

@@ -1,0 +1,88 @@
+package ec.edu.ups.tipi.reportes;
+
+import ec.edu.ups.tipi.security.UsuarioPrincipal;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+
+@Tag(name = "Reportes", description = "Exportación de reportes a PDF y hoja de cálculo")
+@RestController
+@RequestMapping("/api/reportes")
+@RequiredArgsConstructor
+public class ReporteController {
+
+    private static final String LECTURA =
+            "hasAnyRole('ADMIN','COORDINADOR','CONSULTA','RESP_INSTITUCIONAL','DOCENTE')";
+
+    private final ReporteSeguimientoService seguimiento;
+
+    @Operation(summary = "Exporta el seguimiento de actividades del período dentro del alcance del usuario")
+    @ApiResponse(responseCode = "200", description = "Reporte de seguimiento en PDF u hoja de cálculo",
+            content = {
+                    @Content(mediaType = MediaType.APPLICATION_PDF_VALUE,
+                            schema = @Schema(type = "string", format = "binary")),
+                    @Content(mediaType = FormatoReporte.TIPO_XLSX,
+                            schema = @Schema(type = "string", format = "binary"))})
+    @GetMapping("/seguimiento")
+    @PreAuthorize(LECTURA)
+    public ResponseEntity<Resource> seguimiento(
+            @Parameter(description = "Formato del archivo") @RequestParam FormatoReporte formato,
+            @RequestParam(required = false) Integer periodoId,
+            @RequestParam(required = false) Long institucionId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @AuthenticationPrincipal UsuarioPrincipal usuario) {
+        return descarga(seguimiento.resumen(formato, periodoId, institucionId, desde, hasta, usuario));
+    }
+
+    @Operation(summary = "Exporta el seguimiento detallado de un club con sus actividades")
+    @ApiResponse(responseCode = "200", description = "Reporte de seguimiento del club en PDF u hoja de cálculo",
+            content = {
+                    @Content(mediaType = MediaType.APPLICATION_PDF_VALUE,
+                            schema = @Schema(type = "string", format = "binary")),
+                    @Content(mediaType = FormatoReporte.TIPO_XLSX,
+                            schema = @Schema(type = "string", format = "binary"))})
+    @GetMapping("/seguimiento/clubes/{clubId}")
+    @PreAuthorize(LECTURA)
+    public ResponseEntity<Resource> seguimientoClub(
+            @PathVariable Long clubId,
+            @Parameter(description = "Formato del archivo") @RequestParam FormatoReporte formato,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @AuthenticationPrincipal UsuarioPrincipal usuario) {
+        return descarga(seguimiento.club(formato, clubId, desde, hasta, usuario));
+    }
+
+    private ResponseEntity<Resource> descarga(ArchivoReporte archivo) {
+        return ResponseEntity.ok()
+                .contentType(archivo.formato().tipo())
+                .contentLength(archivo.contenido().length)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(archivo.nombre(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .cacheControl(CacheControl.noStore())
+                .body(new ByteArrayResource(archivo.contenido()));
+    }
+}

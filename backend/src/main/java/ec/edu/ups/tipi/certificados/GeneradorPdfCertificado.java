@@ -6,6 +6,7 @@ import com.google.zxing.WriterException;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+import ec.edu.ups.tipi.common.TextoPdf;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -19,7 +20,6 @@ import org.springframework.stereotype.Component;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.text.Normalizer;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -209,24 +209,10 @@ public class GeneradorPdfCertificado {
     }
 
     private float medir(String valor, PDFont fuente, float tamano) throws IOException {
-        return fuente.getStringWidth(valor) / 1000f * tamano;
+        return TextoPdf.medir(valor, fuente, tamano);
     }
 
     private String seguro(String valor, PDFont fuente) {
-        if (valor == null) {
-            return "";
-        }
-        String normalizado = Normalizer.normalize(valor, Normalizer.Form.NFC).replaceAll("\\s+", " ").trim();
-        StringBuilder limpio = new StringBuilder(normalizado.length());
-        normalizado.codePoints().forEach(cp -> {
-            String caracter = new String(Character.toChars(cp));
-            try {
-                fuente.encode(caracter);
-                limpio.append(caracter);
-            } catch (IOException | IllegalArgumentException e) {
-                limpio.append('?');
-            }
-        });
-        return limpio.toString();
+        return TextoPdf.seguro(valor, fuente);
     }
 }

@@ -1606,6 +1606,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reportes/seguimiento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta el seguimiento de actividades del período dentro del alcance del usuario */
+        get: operations["reporteSeguimiento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reportes/seguimiento/clubes/{clubId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta el seguimiento detallado de un club con sus actividades */
+        get: operations["reporteSeguimientoClub"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resultados/resumen": {
         parameters: {
             query?: never;
@@ -8065,6 +8099,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EstadisticasPublicasResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteSeguimiento: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                periodoId?: number;
+                institucionId?: number;
+                desde?: string;
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte de seguimiento en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteSeguimientoClub: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                desde?: string;
+                hasta?: string;
+            };
+            header?: never;
+            path: {
+                clubId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte de seguimiento del club en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             default: components["responses"]["Problema"];
