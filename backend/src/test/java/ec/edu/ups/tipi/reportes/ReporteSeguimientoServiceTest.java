@@ -58,8 +58,8 @@ class ReporteSeguimientoServiceTest {
         generadorPdf = mock(GeneradorPdfReporte.class);
         generadorXlsx = mock(GeneradorXlsxReporte.class);
         auditoria = mock(AuditoriaService.class);
-        service = new ReporteSeguimientoService(seguimiento, institucionRepository, new AlcanceInstitucional(),
-                generadorPdf, generadorXlsx, auditoria);
+        service = new ReporteSeguimientoService(seguimiento, new ApoyoReportes(institucionRepository,
+                new AlcanceInstitucional(), generadorPdf, generadorXlsx), auditoria);
         when(generadorPdf.generar(any())).thenReturn(new byte[]{1});
         when(generadorXlsx.generar(any())).thenReturn(new byte[]{2});
     }
@@ -184,13 +184,13 @@ class ReporteSeguimientoServiceTest {
 
     @Test
     void etiquetasYFormatosSonLegibles() {
-        assertThat(ReporteSeguimientoService.etiqueta(EstadoSeguimiento.EN_RIESGO)).isEqualTo("En riesgo");
-        assertThat(ReporteSeguimientoService.etiqueta(EstadoSeguimiento.CRITICO)).isEqualTo("Crítico");
-        assertThat(ReporteSeguimientoService.etiqueta(EstadoSeguimiento.SIN_DATOS)).isEqualTo("Sin datos");
-        assertThat(ReporteSeguimientoService.etiqueta(SituacionActividad.POR_EJECUTAR)).isEqualTo("Por ejecutar");
-        assertThat(ReporteSeguimientoService.etiqueta(EstadoClub.SUSPENDIDO)).isEqualTo("Suspendido");
-        assertThat(ReporteSeguimientoService.slug("2026–2027 Sierra/Costa ñandú")).isEqualTo("2026-2027-sierra-costa-nandu");
-        assertThat(ReporteSeguimientoService.slug("Unidad Educativa Fiscal \"José Vicente Trujillo\" de la Zona 8 Cangrejos"))
+        assertThat(ApoyoReportes.etiqueta(EstadoSeguimiento.EN_RIESGO)).isEqualTo("En riesgo");
+        assertThat(ApoyoReportes.etiqueta(EstadoSeguimiento.CRITICO)).isEqualTo("Crítico");
+        assertThat(ApoyoReportes.etiqueta(EstadoSeguimiento.SIN_DATOS)).isEqualTo("Sin datos");
+        assertThat(ApoyoReportes.etiqueta(SituacionActividad.POR_EJECUTAR)).isEqualTo("Por ejecutar");
+        assertThat(ApoyoReportes.etiqueta(EstadoClub.SUSPENDIDO)).isEqualTo("Suspendido");
+        assertThat(ApoyoReportes.slug("2026–2027 Sierra/Costa ñandú")).isEqualTo("2026-2027-sierra-costa-nandu");
+        assertThat(ApoyoReportes.slug("Unidad Educativa Fiscal \"José Vicente Trujillo\" de la Zona 8 Cangrejos"))
                 .isEqualTo("unidad-educativa-fiscal-jose-vicente-trujillo-de-la-zona-8");
         assertThat(FormatoValores.texto(new Porcentaje(75.0))).isEqualTo("75,0 %");
         assertThat(FormatoValores.texto(new Porcentaje(66.666))).isEqualTo("66,7 %");

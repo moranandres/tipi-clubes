@@ -4,8 +4,11 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import java.io.IOException;
 import java.text.Normalizer;
+import java.util.Map;
 
 public final class TextoPdf {
+
+    private static final Map<Integer, String> EQUIVALENTES = Map.of(0x2212, "-", 0x2010, "-", 0x2011, "-");
 
     private TextoPdf() {
     }
@@ -18,14 +21,23 @@ public final class TextoPdf {
         StringBuilder limpio = new StringBuilder(normalizado.length());
         normalizado.codePoints().forEach(cp -> {
             String caracter = new String(Character.toChars(cp));
-            try {
-                fuente.encode(caracter);
+            if (codificable(caracter, fuente)) {
                 limpio.append(caracter);
-            } catch (IOException | IllegalArgumentException e) {
-                limpio.append('?');
+            } else {
+                String equivalente = EQUIVALENTES.get(cp);
+                limpio.append(equivalente != null && codificable(equivalente, fuente) ? equivalente : "?");
             }
         });
         return limpio.toString();
+    }
+
+    private static boolean codificable(String caracter, PDFont fuente) {
+        try {
+            fuente.encode(caracter);
+            return true;
+        } catch (IOException | IllegalArgumentException e) {
+            return false;
+        }
     }
 
     public static float medir(String valor, PDFont fuente, float tamano) throws IOException {

@@ -1,0 +1,117 @@
+package ec.edu.ups.tipi.reportes;
+
+import ec.edu.ups.tipi.instituciones.Institucion;
+import ec.edu.ups.tipi.instituciones.InstitucionRepository;
+import ec.edu.ups.tipi.security.AlcanceInstitucional;
+import ec.edu.ups.tipi.security.UsuarioPrincipal;
+import ec.edu.ups.tipi.seguimiento.dto.InstitucionSeguimientoResponse;
+import ec.edu.ups.tipi.seguimiento.dto.ResumenSeguimientoResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.text.Normalizer;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+@Component
+@RequiredArgsConstructor
+public class ApoyoReportes {
+
+    public static final String ACCION = "REPORTE_EXPORTADO";
+    public static final String ENTIDAD = "REPORTE";
+    public static final String TODAS = "Todas las instituciones";
+    public static final String CLUBES_DEL_DOCENTE = "Clubes que coordina el docente";
+    public static final ZoneId ZONA = ZoneId.of("America/Guayaquil");
+    public static final Locale ES = Locale.forLanguageTag("es-EC");
+    public static final DateTimeFormatter SELLO = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm");
+
+    private final InstitucionRepository institucionRepository;
+    private final AlcanceInstitucional alcance;
+    private final GeneradorPdfReporte generadorPdf;
+    private final GeneradorXlsxReporte generadorXlsx;
+
+    public record InstitucionReporte(Long id, boolean soloDocente, String nombre) {
+
+        public String etiqueta() {
+            return soloDocente ? CLUBES_DEL_DOCENTE : id == null ? TODAS : nombre;
+        }
+
+        public String sufijoArchivo() {
+            return soloDocente ? "mis-clubes" : id == null ? "todas" : slug(nombre);
+        }
+
+        public String filtroAuditoria() {
+            return soloDocente ? "clubes del docente" : id == null ? "todas" : String.valueOf(id);
+        }
+    }
+
+    public byte[] generar(DocumentoReporte documento, FormatoReporte formato) {
+        return switch (formato) {
+            case PDF -> generadorPdf.generar(documento);
+            case XLSX -> generadorXlsx.generar(documento);
+        };
+    }
+
+    public InstitucionReporte institucion(ResumenSeguimientoResponse r, Long institucionId,
+                                          UsuarioPrincipal usuario) {
+        Long filtrada = r.institucionId() != null ? r.institucionId() : institucionId;
+        boolean soloDocente = !alcance.esGlobal(usuario) && r.institucionId() == null;
+        String nombre = soloDocente || filtrada == null ? null : nombreInstitucion(r, filtrada);
+        return new InstitucionReporte(soloDocente ? null : filtrada, soloDocente, nombre);
+    }
+
+    public static String etiqueta(Enum<?> valor) {
+        if (valor == null) {
+            return null;
+        }
+        return switch (valor.name()) {
+            case "CRITICO" -> "Crítico";
+            case "PLANIFICADO" -> "Planificado";
+            default -> {
+                String texto = valor.name().replace('_', ' ').toLowerCase(ES);
+                yield Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
+            }
+        };
+    }
+
+    public static String slug(String valor) {
+        if (valor == null) {
+            return "sin-nombre";
+        }
+        String sinTildes = Normalizer.normalize(valor, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        String limpio = sinTildes.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-+|-+$", "");
+        if (limpio.length() > 60) {
+            String corte = limpio.substring(0, 60);
+            int guion = corte.lastIndexOf('-');
+            limpio = (guion > 20 ? corte.substring(0, guion) : corte).replaceAll("-+$", "");
+        }
+        return limpio.isEmpty() ? "sin-nombre" : limpio;
+    }
+
+    public static String generado(UsuarioPrincipal usuario, LocalDateTime ahora) {
+        return "Generado el " + FormatoValores.fechaHora(ahora) + " (America/Guayaquil) por "
+                + usuario.getUsername();
+    }
+
+    public static String texto(String valor) {
+        return valor == null || valor.isBlank() ? FormatoValores.NULO : valor;
+    }
+
+    public static List<Object> fila(Object... valores) {
+        return Arrays.asList(valores);
+    }
+
+    private String nombreInstitucion(ResumenSeguimientoResponse r, Long institucionId) {
+        return r.instituciones().stream()
+                .filter(i -> institucionId.equals(i.institucionId()))
+                .map(InstitucionSeguimientoResponse::institucionNombre)
+                .findFirst()
+                .orElseGet(() -> institucionRepository.findById(institucionId).map(Institucion::getNombre)
+                        .orElse("Institución " + institucionId));
+    }
+}

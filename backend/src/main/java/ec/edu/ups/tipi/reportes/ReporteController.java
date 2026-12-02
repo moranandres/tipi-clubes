@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.annotation.AliasFor;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -24,6 +25,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.lang.annotation.Documented;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
@@ -37,14 +43,25 @@ public class ReporteController {
             "hasAnyRole('ADMIN','COORDINADOR','CONSULTA','RESP_INSTITUCIONAL','DOCENTE')";
 
     private final ReporteSeguimientoService seguimiento;
+    private final ReporteAsistenciaService asistencia;
 
-    @Operation(summary = "Exporta el seguimiento de actividades del período dentro del alcance del usuario")
-    @ApiResponse(responseCode = "200", description = "Reporte de seguimiento en PDF u hoja de cálculo",
+    @Target(ElementType.METHOD)
+    @Retention(RetentionPolicy.RUNTIME)
+    @Documented
+    @ApiResponse(responseCode = "200",
             content = {
                     @Content(mediaType = MediaType.APPLICATION_PDF_VALUE,
                             schema = @Schema(type = "string", format = "binary")),
                     @Content(mediaType = FormatoReporte.TIPO_XLSX,
                             schema = @Schema(type = "string", format = "binary"))})
+    @interface RespuestaArchivo {
+
+        @AliasFor(annotation = ApiResponse.class, attribute = "description")
+        String value();
+    }
+
+    @Operation(summary = "Exporta el seguimiento de actividades del período dentro del alcance del usuario")
+    @RespuestaArchivo("Reporte de seguimiento en PDF u hoja de cálculo")
     @GetMapping("/seguimiento")
     @PreAuthorize(LECTURA)
     public ResponseEntity<Resource> seguimiento(
@@ -58,12 +75,7 @@ public class ReporteController {
     }
 
     @Operation(summary = "Exporta el seguimiento detallado de un club con sus actividades")
-    @ApiResponse(responseCode = "200", description = "Reporte de seguimiento del club en PDF u hoja de cálculo",
-            content = {
-                    @Content(mediaType = MediaType.APPLICATION_PDF_VALUE,
-                            schema = @Schema(type = "string", format = "binary")),
-                    @Content(mediaType = FormatoReporte.TIPO_XLSX,
-                            schema = @Schema(type = "string", format = "binary"))})
+    @RespuestaArchivo("Reporte de seguimiento del club en PDF u hoja de cálculo")
     @GetMapping("/seguimiento/clubes/{clubId}")
     @PreAuthorize(LECTURA)
     public ResponseEntity<Resource> seguimientoClub(
@@ -73,6 +85,34 @@ public class ReporteController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @AuthenticationPrincipal UsuarioPrincipal usuario) {
         return descarga(seguimiento.club(formato, clubId, desde, hasta, usuario));
+    }
+
+    @Operation(summary = "Exporta el consolidado de asistencia por club del período dentro del alcance del usuario")
+    @RespuestaArchivo("Reporte consolidado de asistencia en PDF u hoja de cálculo")
+    @GetMapping("/asistencia")
+    @PreAuthorize(LECTURA)
+    public ResponseEntity<Resource> asistencia(
+            @Parameter(description = "Formato del archivo") @RequestParam FormatoReporte formato,
+            @RequestParam(required = false) Integer periodoId,
+            @RequestParam(required = false) Long institucionId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @AuthenticationPrincipal UsuarioPrincipal usuario) {
+        return descarga(asistencia.resumen(formato, periodoId, institucionId, desde, hasta, usuario));
+    }
+
+    @Operation(summary = "Exporta la asistencia de un club por estudiante, con los datos que el rol puede ver")
+    @RespuestaArchivo("Reporte de asistencia del club en PDF u hoja de cálculo")
+    @GetMapping("/asistencia/clubes/{clubId}")
+    @PreAuthorize(LECTURA)
+    public ResponseEntity<Resource> asistenciaClub(
+            @PathVariable Long clubId,
+            @Parameter(description = "Formato del archivo") @RequestParam FormatoReporte formato,
+            @RequestParam(required = false) Long cursoId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @AuthenticationPrincipal UsuarioPrincipal usuario) {
+        return descarga(asistencia.club(formato, clubId, cursoId, desde, hasta, usuario));
     }
 
     private ResponseEntity<Resource> descarga(ArchivoReporte archivo) {

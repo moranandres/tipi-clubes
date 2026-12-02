@@ -1606,6 +1606,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reportes/asistencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta el consolidado de asistencia por club del período dentro del alcance del usuario */
+        get: operations["reporteAsistencia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reportes/asistencia/clubes/{clubId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta la asistencia de un club por estudiante, con los datos que el rol puede ver */
+        get: operations["reporteAsistenciaClub"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reportes/seguimiento": {
         parameters: {
             query?: never;
@@ -8099,6 +8133,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EstadisticasPublicasResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteAsistencia: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                periodoId?: number;
+                institucionId?: number;
+                desde?: string;
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte consolidado de asistencia en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteAsistenciaClub: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                cursoId?: number;
+                desde?: string;
+                hasta?: string;
+            };
+            header?: never;
+            path: {
+                clubId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte de asistencia del club en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             default: components["responses"]["Problema"];
