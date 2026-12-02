@@ -1640,6 +1640,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reportes/certificados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta los certificados emitidos y anulados del período con totales por tipo y estado, con los datos que el rol puede ver */
+        get: operations["reporteCertificados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reportes/matricula": {
         parameters: {
             query?: never;
@@ -8219,6 +8236,41 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Reporte de asistencia del club en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteCertificados: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                /** @description Período; si se omite, el activo o el del club indicado */
+                periodoId?: number;
+                institucionId?: number;
+                clubId?: number;
+                tipo?: "PARTICIPACION_CURSO" | "APROBACION_CURSO" | "PARTICIPACION_COMPETENCIA" | "RECONOCIMIENTO_COMPETENCIA";
+                estado?: "EMITIDO" | "ANULADO";
+                /** @description Fecha de emisión inicial */
+                desde?: string;
+                /** @description Fecha de emisión final */
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte de certificados en PDF u hoja de cálculo */
             200: {
                 headers: {
                     [name: string]: unknown;

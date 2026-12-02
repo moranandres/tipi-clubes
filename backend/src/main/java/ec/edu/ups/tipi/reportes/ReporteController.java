@@ -1,5 +1,7 @@
 package ec.edu.ups.tipi.reportes;
 
+import ec.edu.ups.tipi.certificados.EstadoCertificado;
+import ec.edu.ups.tipi.certificados.TipoCertificado;
 import ec.edu.ups.tipi.inscripciones.EstadoInscripcion;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
@@ -46,6 +48,7 @@ public class ReporteController {
     private final ReporteSeguimientoService seguimiento;
     private final ReporteAsistenciaService asistencia;
     private final ReporteMatriculaService matricula;
+    private final ReporteCertificadosService certificados;
 
     @Target(ElementType.METHOD)
     @Retention(RetentionPolicy.RUNTIME)
@@ -140,6 +143,27 @@ public class ReporteController {
             @RequestParam(required = false) EstadoInscripcion estado,
             @AuthenticationPrincipal UsuarioPrincipal usuario) {
         return descarga(matricula.club(formato, clubId, estado, usuario));
+    }
+
+    @Operation(summary = "Exporta los certificados emitidos y anulados del período con totales por tipo y estado, con los datos que el rol puede ver")
+    @RespuestaArchivo("Reporte de certificados en PDF u hoja de cálculo")
+    @GetMapping("/certificados")
+    @PreAuthorize(LECTURA)
+    public ResponseEntity<Resource> certificados(
+            @Parameter(description = "Formato del archivo") @RequestParam FormatoReporte formato,
+            @Parameter(description = "Período; si se omite, el activo o el del club indicado")
+            @RequestParam(required = false) Integer periodoId,
+            @RequestParam(required = false) Long institucionId,
+            @RequestParam(required = false) Long clubId,
+            @RequestParam(required = false) TipoCertificado tipo,
+            @RequestParam(required = false) EstadoCertificado estado,
+            @Parameter(description = "Fecha de emisión inicial")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @Parameter(description = "Fecha de emisión final")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @AuthenticationPrincipal UsuarioPrincipal usuario) {
+        return descarga(certificados.generar(formato, periodoId, institucionId, clubId, tipo, estado, desde, hasta,
+                usuario));
     }
 
     private ResponseEntity<Resource> descarga(ArchivoReporte archivo) {

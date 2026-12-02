@@ -14694,6 +14694,126 @@
         ]
       }
     },
+    "/api/reportes/certificados": {
+      "get": {
+        "operationId": "reporteCertificados",
+        "parameters": [
+          {
+            "description": "Formato del archivo",
+            "in": "query",
+            "name": "formato",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PDF",
+                "XLSX"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Período; si se omite, el activo o el del club indicado",
+            "in": "query",
+            "name": "periodoId",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "institucionId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "clubId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tipo",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PARTICIPACION_CURSO",
+                "APROBACION_CURSO",
+                "PARTICIPACION_COMPETENCIA",
+                "RECONOCIMIENTO_COMPETENCIA"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "enum": [
+                "EMITIDO",
+                "ANULADO"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fecha de emisión inicial",
+            "in": "query",
+            "name": "desde",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fecha de emisión final",
+            "in": "query",
+            "name": "hasta",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Reporte de certificados en PDF u hoja de cálculo"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Exporta los certificados emitidos y anulados del período con totales por tipo y estado, con los datos que el rol puede ver",
+        "tags": [
+          "Reportes"
+        ]
+      }
+    },
     "/api/reportes/matricula": {
       "get": {
         "operationId": "reporteMatricula",

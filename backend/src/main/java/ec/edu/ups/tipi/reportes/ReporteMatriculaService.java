@@ -4,7 +4,6 @@ import ec.edu.ups.tipi.auditoria.AuditoriaService;
 import ec.edu.ups.tipi.clubes.ClubService;
 import ec.edu.ups.tipi.clubes.dto.ClubResponse;
 import ec.edu.ups.tipi.common.ApiException;
-import ec.edu.ups.tipi.common.PaginaResponse;
 import ec.edu.ups.tipi.cursos.CursoService;
 import ec.edu.ups.tipi.cursos.dto.CursoResponse;
 import ec.edu.ups.tipi.inscripciones.EstadoInscripcion;
@@ -34,7 +33,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.ACCION;
@@ -47,6 +45,7 @@ import static ec.edu.ups.tipi.reportes.ApoyoReportes.fila;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.generado;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.slug;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.texto;
+import static ec.edu.ups.tipi.reportes.ApoyoReportes.todas;
 
 @Service
 @RequiredArgsConstructor
@@ -347,19 +346,6 @@ public class ReporteMatriculaService {
         return periodoRepository.findByActivoTrue().orElseThrow(() ->
                 new ApiException(HttpStatus.BAD_REQUEST,
                         "No hay un período académico activo; indique el período en «periodoId»."));
-    }
-
-    static <T> List<T> todas(IntFunction<PaginaResponse<T>> consulta) {
-        List<T> resultado = new ArrayList<>();
-        int pagina = 0;
-        PaginaResponse<T> actual = consulta.apply(pagina);
-        resultado.addAll(actual.contenido());
-        while (pagina + 1 < actual.totalPaginas()) {
-            pagina++;
-            actual = consulta.apply(pagina);
-            resultado.addAll(actual.contenido());
-        }
-        return resultado;
     }
 
     private static String datosAl(LocalDateTime ahora) {

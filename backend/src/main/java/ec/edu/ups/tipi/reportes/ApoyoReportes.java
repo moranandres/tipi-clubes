@@ -1,5 +1,6 @@
 package ec.edu.ups.tipi.reportes;
 
+import ec.edu.ups.tipi.common.PaginaResponse;
 import ec.edu.ups.tipi.instituciones.Institucion;
 import ec.edu.ups.tipi.instituciones.InstitucionRepository;
 import ec.edu.ups.tipi.security.AlcanceInstitucional;
@@ -13,9 +14,11 @@ import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.IntFunction;
 
 @Component
 @RequiredArgsConstructor
@@ -86,6 +89,10 @@ public class ApoyoReportes {
             case "CRITICO" -> "Crítico";
             case "PLANIFICADO" -> "Planificado";
             case "HIBRIDO" -> "Híbrido";
+            case "PARTICIPACION_CURSO" -> "Participación en curso";
+            case "APROBACION_CURSO" -> "Aprobación de curso";
+            case "PARTICIPACION_COMPETENCIA" -> "Participación en competencia";
+            case "RECONOCIMIENTO_COMPETENCIA" -> "Reconocimiento en competencia";
             default -> {
                 String texto = valor.name().replace('_', ' ').toLowerCase(ES);
                 yield Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
@@ -119,6 +126,19 @@ public class ApoyoReportes {
 
     public static List<Object> fila(Object... valores) {
         return Arrays.asList(valores);
+    }
+
+    public static <T> List<T> todas(IntFunction<PaginaResponse<T>> consulta) {
+        List<T> resultado = new ArrayList<>();
+        int pagina = 0;
+        PaginaResponse<T> actual = consulta.apply(pagina);
+        resultado.addAll(actual.contenido());
+        while (pagina + 1 < actual.totalPaginas()) {
+            pagina++;
+            actual = consulta.apply(pagina);
+            resultado.addAll(actual.contenido());
+        }
+        return resultado;
     }
 
     private String nombreInstitucion(ResumenSeguimientoResponse r, Long institucionId) {

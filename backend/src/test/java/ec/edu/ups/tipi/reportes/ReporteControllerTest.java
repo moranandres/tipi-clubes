@@ -1,5 +1,7 @@
 package ec.edu.ups.tipi.reportes;
 
+import ec.edu.ups.tipi.certificados.EstadoCertificado;
+import ec.edu.ups.tipi.certificados.TipoCertificado;
 import ec.edu.ups.tipi.common.ApiException;
 import ec.edu.ups.tipi.common.GlobalExceptionHandler;
 import ec.edu.ups.tipi.inscripciones.EstadoInscripcion;
@@ -30,6 +32,7 @@ class ReporteControllerTest {
     private ReporteSeguimientoService service;
     private ReporteAsistenciaService asistencia;
     private ReporteMatriculaService matricula;
+    private ReporteCertificadosService certificados;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -37,7 +40,9 @@ class ReporteControllerTest {
         service = mock(ReporteSeguimientoService.class);
         asistencia = mock(ReporteAsistenciaService.class);
         matricula = mock(ReporteMatriculaService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new ReporteController(service, asistencia, matricula))
+        certificados = mock(ReporteCertificadosService.class);
+        mockMvc = MockMvcBuilders.standaloneSetup(new ReporteController(service, asistencia, matricula,
+                        certificados))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
@@ -309,5 +314,75 @@ class ReporteControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.detail").value("No tiene permisos sobre este club."));
+    }
+
+    @Test
+    void certificadosEnPdfYXlsxDevuelvenElArchivoComoAdjunto() throws Exception {
+        byte[] pdf = "%PDF-1.7".getBytes();
+        byte[] xlsx = new byte[]{80, 75, 3, 4};
+        when(certificados.generar(eq(FormatoReporte.PDF), eq(3), eq(8L), eq(66L),
+                eq(TipoCertificado.APROBACION_CURSO), eq(EstadoCertificado.ANULADO), eq(LocalDate.of(2026, 9, 1)),
+                eq(LocalDate.of(2026, 12, 31)), any()))
+                .thenReturn(new ArchivoReporte("certificados_2026-2027_eloy-alfaro_club-66_20261202-1130.pdf",
+                        FormatoReporte.PDF, pdf));
+        when(certificados.generar(eq(FormatoReporte.XLSX), isNull(), isNull(), isNull(), isNull(), isNull(),
+                isNull(), isNull(), any()))
+                .thenReturn(new ArchivoReporte("certificados_2026-2027_todas_20261202-1130.xlsx", FormatoReporte.XLSX,
+                        xlsx));
+
+        mockMvc.perform(get("/api/reportes/certificados")
+                        .param("formato", "PDF")
+                        .param("periodoId", "3")
+                        .param("institucionId", "8")
+                        .param("clubId", "66")
+                        .param("tipo", "APROBACION_CURSO")
+                        .param("estado", "ANULADO")
+                        .param("desde", "2026-09-01")
+                        .param("hasta", "2026-12-31"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Content-Disposition", containsString(
+                        "attachment; filename=\"certificados_2026-2027_eloy-alfaro_club-66_20261202-1130.pdf\"")))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(content().bytes(pdf));
+
+        mockMvc.perform(get("/api/reportes/certificados").param("formato", "XLSX"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(FormatoReporte.TIPO_XLSX))
+                .andExpect(header().string("Content-Disposition",
+                        containsString("attachment; filename=\"certificados_2026-2027_todas_20261202-1130.xlsx\"")))
+                .andExpect(content().bytes(xlsx));
+    }
+
+    @Test
+    void certificadosConFormatoTipoOEstadoInvalidoRespondeSolicitudIncorrecta() throws Exception {
+        mockMvc.perform(get("/api/reportes/certificados").param("formato", "DOCX"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value(containsString("formato")));
+        mockMvc.perform(get("/api/reportes/certificados"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("formato")));
+        mockMvc.perform(get("/api/reportes/certificados").param("formato", "PDF").param("tipo", "OTRO"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value(containsString("tipo")));
+        mockMvc.perform(get("/api/reportes/certificados").param("formato", "XLSX").param("estado", "BORRADO"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value(containsString("estado")));
+        verifyNoInteractions(certificados);
+    }
+
+    @Test
+    void certificadosFueraDeAlcanceRespondeProhibido() throws Exception {
+        when(certificados.generar(eq(FormatoReporte.PDF), any(), eq(2L), any(), any(), any(), any(), any(), any()))
+                .thenThrow(new ApiException(HttpStatus.FORBIDDEN, "No tiene permisos sobre esta institución."));
+
+        mockMvc.perform(get("/api/reportes/certificados").param("formato", "PDF").param("institucionId", "2"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value("No tiene permisos sobre esta institución."));
     }
 }
