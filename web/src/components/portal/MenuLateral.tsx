@@ -9,6 +9,7 @@ import {
   CalendarCheck,
   CalendarRange,
   ClipboardCheck,
+  DatabaseBackup,
   FileDown,
   FileSignature,
   FolderKanban,
@@ -58,6 +59,7 @@ const ICONOS: Record<IdOpcion, LucideIcon> = {
   usuarios: Users,
   contenidos: Tags,
   auditoria: ShieldCheck,
+  respaldos: DatabaseBackup,
 };
 
 const RUTA_PANEL = "/portal";

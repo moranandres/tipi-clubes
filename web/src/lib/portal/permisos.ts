@@ -119,6 +119,10 @@ export function puedeAdministrarContenidos(rol?: string): boolean {
   return rol === ROL_ADMINISTRADOR;
 }
 
+export function puedeAdministrarRespaldos(rol?: string): boolean {
+  return rol === ROL_ADMINISTRADOR;
+}
+
 export function puedeConsultarAuditoria(rol?: string): boolean {
   return esUnoDe(ROLES_DE_AUDITORIA, rol);
 }

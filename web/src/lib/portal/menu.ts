@@ -81,6 +81,7 @@ const SECCIONES = [
       { id: "usuarios", etiqueta: "Usuarios", roles: SOLO_ADMIN },
       { id: "contenidos", etiqueta: "Catálogo de contenidos", roles: SOLO_ADMIN },
       { id: "auditoria", etiqueta: "Auditoría", roles: ADMIN_Y_CONSULTA },
+      { id: "respaldos", etiqueta: "Respaldos", roles: SOLO_ADMIN },
     ],
   },
 ] as const satisfies readonly { titulo: string; opciones: readonly Definicion[] }[];

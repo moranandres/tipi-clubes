@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { Bienvenida, EsqueletoBienvenida } from "@/components/portal/Bienvenida";
+import { AvisoDeRespaldosEnPanel } from "@/components/portal/respaldos/AvisoDeRespaldosEnPanel";
 import { EsqueletoSemaforo, SemaforoClubes } from "@/components/portal/SemaforoClubes";
 import {
   EsqueletoTarjeta,
@@ -336,6 +337,9 @@ export default function PaginaPortal() {
     <div className="mx-auto w-full max-w-[78rem] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
       <Suspense fallback={<EsqueletoBienvenida />}>
         <Bienvenida />
+      </Suspense>
+      <Suspense fallback={null}>
+        <AvisoDeRespaldosEnPanel />
       </Suspense>
       <Suspense fallback={<EsqueletoSeccion titulo="Pendientes" tarjetas={4} conNota />}>
         <Pendientes />

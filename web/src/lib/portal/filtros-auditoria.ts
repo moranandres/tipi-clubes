@@ -28,6 +28,7 @@ export const ENTIDADES_DE_AUDITORIA = {
   PARTICIPACION_COMPETENCIA: "Participación en competencia",
   PERIODO: "Período académico",
   PROYECTO: "Proyecto",
+  RESPALDO: "Respaldo",
   SOLICITUD_INSCRIPCION: "Solicitud de inscripción",
   SOLICITUD_RETIRO: "Solicitud de retiro",
   USUARIO: "Usuario",
@@ -137,6 +138,14 @@ const DEFINICIONES_DE_ACCION: readonly DefinicionDeAccion[] = [
     "PARAMETROS_SEGUIMIENTO",
     "Parámetros del semáforo actualizados",
   ],
+  ["RESPALDO_SOLICITADO", "RESPALDO", "Respaldo manual solicitado"],
+  ["RESPALDO_COMPLETADO", "RESPALDO", "Respaldo completado"],
+  ["RESPALDO_FALLIDO", "RESPALDO", "Respaldo fallido"],
+  ["RESPALDO_ELIMINADO", "RESPALDO", "Respaldo eliminado por retención"],
+  ["RESPALDO_VERIFICACION_SOLICITADA", "RESPALDO", "Verificación de respaldo solicitada"],
+  ["RESPALDO_VERIFICADO", "RESPALDO", "Respaldo verificado sin cambios"],
+  ["RESPALDO_VERIFICACION_FALLIDA", "RESPALDO", "Verificación de respaldo fallida"],
+  ["RESPALDO_RESTAURADO", "RESPALDO", "Respaldo restaurado en el servidor"],
 ];
 
 export type AccionDeAuditoria = {
@@ -165,12 +174,13 @@ const RUTAS_DE_ENTIDAD: Partial<Record<EntidadDeAuditoria, string>> = {
   PARTICIPACION_COMPETENCIA: "/portal/competencias",
   PERIODO: "/portal/periodos",
   PROYECTO: "/portal/proyectos",
+  RESPALDO: "/portal/respaldos",
   SOLICITUD_INSCRIPCION: "/portal/solicitudes",
   SOLICITUD_RETIRO: "/portal/retiros",
   USUARIO: "/portal/usuarios",
 };
 
-const ENTIDADES_SOLO_ADMINISTRADOR: readonly EntidadDeAuditoria[] = ["CONTENIDO", "USUARIO"];
+const ENTIDADES_SOLO_ADMINISTRADOR: readonly EntidadDeAuditoria[] = ["CONTENIDO", "RESPALDO", "USUARIO"];
 
 export type FiltrosAuditoria = {
   q: string;
