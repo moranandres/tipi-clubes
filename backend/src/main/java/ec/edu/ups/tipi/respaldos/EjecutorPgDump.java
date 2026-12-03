@@ -30,7 +30,7 @@ public class EjecutorPgDump {
 
     private static final Pattern VERSION_POSTGRESQL = Pattern.compile("\\(PostgreSQL\\)\\s+(\\d+)");
     private static final Pattern PRIMER_NUMERO = Pattern.compile("(\\d+)");
-    private static final Set<String> VARIABLES_QUE_REDIRIGEN = Set.of("PGHOST", "PGHOSTADDR", "PGPORT", "PGDATABASE",
+    public static final Set<String> VARIABLES_QUE_REDIRIGEN = Set.of("PGHOST", "PGHOSTADDR", "PGPORT", "PGDATABASE",
             "PGUSER", "PGPASSWORD", "PGPASSFILE", "PGSERVICE", "PGSERVICEFILE", "PGOPTIONS");
     private static final Duration TIEMPO_VERSION = Duration.ofSeconds(30);
     private static final int MAXIMO_ERRORES = 64 * 1024;
@@ -152,10 +152,21 @@ public class EjecutorPgDump {
     }
 
     public String ocultarSecretos(String texto) {
+        return ocultarSecretos(texto, contrasena);
+    }
+
+    public static String ocultarSecretos(String texto, String secreto) {
         if (texto == null) {
             return null;
         }
-        return contrasena.length() >= 3 ? texto.replace(contrasena, "****") : texto;
+        return secreto != null && secreto.length() >= 3 ? texto.replace(secreto, "****") : texto;
+    }
+
+    public static void prepararEntorno(Map<String, String> entorno, String contrasena, String aplicacion) {
+        entorno.keySet().removeIf(nombre -> VARIABLES_QUE_REDIRIGEN.contains(nombre.toUpperCase(Locale.ROOT)));
+        entorno.put("PGPASSWORD", contrasena == null ? "" : contrasena);
+        entorno.put("PGAPPNAME", aplicacion);
+        entorno.put("PGCONNECT_TIMEOUT", "30");
     }
 
     public static int versionMayor(String texto) {
@@ -182,11 +193,7 @@ public class EjecutorPgDump {
 
     private Process iniciar(List<String> comando) {
         ProcessBuilder constructor = new ProcessBuilder(comando);
-        Map<String, String> entorno = constructor.environment();
-        entorno.keySet().removeIf(nombre -> VARIABLES_QUE_REDIRIGEN.contains(nombre.toUpperCase(Locale.ROOT)));
-        entorno.put("PGPASSWORD", contrasena);
-        entorno.put("PGAPPNAME", "tipi-respaldos");
-        entorno.put("PGCONNECT_TIMEOUT", "30");
+        prepararEntorno(constructor.environment(), contrasena, "tipi-respaldos");
         try {
             return constructor.start();
         } catch (IOException e) {
@@ -206,7 +213,11 @@ public class EjecutorPgDump {
     }
 
     private String resumen(String errores) {
-        String texto = ocultarSecretos(errores == null ? "" : errores);
+        return resumirErrores(errores, contrasena);
+    }
+
+    public static String resumirErrores(String errores, String secreto) {
+        String texto = ocultarSecretos(errores == null ? "" : errores, secreto);
         List<String> lineas = texto.lines().map(String::strip).filter(linea -> !linea.isEmpty()).toList();
         List<String> relevantes = lineas.stream()
                 .filter(linea -> linea.toLowerCase(Locale.ROOT).contains("error")
@@ -221,7 +232,7 @@ public class EjecutorPgDump {
         return resumen.length() > MAXIMO_MENSAJE ? resumen.substring(0, MAXIMO_MENSAJE) + "…" : resumen;
     }
 
-    private static final class LectorFlujo {
+    public static final class LectorFlujo {
 
         private final ByteArrayOutputStream contenido = new ByteArrayOutputStream();
         private final Thread hilo;
@@ -231,7 +242,7 @@ public class EjecutorPgDump {
             this.hilo.setDaemon(true);
         }
 
-        static LectorFlujo iniciar(InputStream origen, String nombre) {
+        public static LectorFlujo iniciar(InputStream origen, String nombre) {
             LectorFlujo lector = new LectorFlujo(origen, nombre);
             lector.hilo.start();
             return lector;
@@ -256,11 +267,11 @@ public class EjecutorPgDump {
             }
         }
 
-        void esperar() throws InterruptedException {
+        public void esperar() throws InterruptedException {
             hilo.join(TimeUnit.SECONDS.toMillis(10));
         }
 
-        String texto() {
+        public String texto() {
             synchronized (contenido) {
                 return contenido.toString(StandardCharsets.UTF_8);
             }

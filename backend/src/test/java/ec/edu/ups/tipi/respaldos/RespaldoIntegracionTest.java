@@ -130,12 +130,39 @@ class RespaldoIntegracionTest {
                 String.class, terminado.getId()));
         assertThat(detalles).doesNotContain(Base64.getEncoder().encodeToString(CLAVE));
 
+        Respaldo verificado = esperarVerificacion(terminado.getId(), null);
+        assertThat(verificado.getVerificacion()).as(verificado.getVerificacionMensaje())
+                .isEqualTo(ResultadoVerificacion.CORRECTA);
+        assertThat(verificado.getVerificacionMensaje()).isNull();
+        assertThat(verificado.getVerificadoEn()).isAfterOrEqualTo(verificado.getFin());
+
         EstadoRespaldosResponse estado = service.estado();
         assertThat(estado.habilitado()).isTrue();
         assertThat(estado.claveConfigurada()).isTrue();
         assertThat(estado.proximaEjecucion()).isNotNull();
         assertThat(estado.hayEnCurso()).isFalse();
         assertThat(estado.ultimoCompletado().id()).isEqualTo(terminado.getId());
+        assertThat(estado.ultimoCompletado().verificacion()).isEqualTo(ResultadoVerificacion.CORRECTA);
+
+        esperarCerrojoLibre();
+        RespaldoResponse solicitada = service.solicitarVerificacion(terminado.getId(), admin);
+        assertThat(solicitada.id()).isEqualTo(terminado.getId());
+        Respaldo reverificado = esperarVerificacion(terminado.getId(), verificado.getVerificadoEn());
+        assertThat(reverificado.getVerificacion()).isEqualTo(ResultadoVerificacion.CORRECTA);
+        assertThat(reverificado.getEstado()).isEqualTo(EstadoRespaldo.COMPLETADO);
+        assertThat(jdbc.queryForList("select accion from auditoria where entidad = 'RESPALDO' and entidad_id = ? "
+                + "order by id", String.class, terminado.getId()))
+                .containsExactly(RespaldoService.ACCION_SOLICITADO, RespaldoService.ACCION_COMPLETADO,
+                        RespaldoService.ACCION_VERIFICACION_SOLICITADA, RespaldoService.ACCION_VERIFICADO);
+        assertThat(jdbc.queryForObject("select usuario_id from auditoria where entidad = 'RESPALDO' and entidad_id = ? "
+                + "and accion = ?", Long.class, terminado.getId(), RespaldoService.ACCION_VERIFICACION_SOLICITADA))
+                .isEqualTo(admin.getId());
+
+        try (CerrojoRespaldos.Cerrojo cerrojo = cerrojos.adquirir().orElseThrow()) {
+            assertThatThrownBy(() -> service.solicitarVerificacion(terminado.getId(), admin))
+                    .isInstanceOfSatisfying(ApiException.class,
+                            e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        }
     }
 
     @Test
@@ -170,6 +197,32 @@ class RespaldoIntegracionTest {
             Thread.sleep(250);
         }
         throw new AssertionError("El respaldo " + id + " no terminó a tiempo");
+    }
+
+    private Respaldo esperarVerificacion(Long id, Instant anterior) throws InterruptedException {
+        Instant limite = Instant.now().plus(Duration.ofMinutes(3));
+        while (Instant.now().isBefore(limite)) {
+            Respaldo respaldo = repository.findById(id).orElseThrow();
+            if (respaldo.getVerificadoEn() != null
+                    && (anterior == null || respaldo.getVerificadoEn().isAfter(anterior))) {
+                return respaldo;
+            }
+            Thread.sleep(250);
+        }
+        throw new AssertionError("La verificación del respaldo " + id + " no terminó a tiempo");
+    }
+
+    private void esperarCerrojoLibre() throws Exception {
+        Instant limite = Instant.now().plus(Duration.ofMinutes(1));
+        while (Instant.now().isBefore(limite)) {
+            java.util.Optional<CerrojoRespaldos.Cerrojo> cerrojo = cerrojos.adquirir();
+            if (cerrojo.isPresent()) {
+                cerrojo.get().close();
+                return;
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("El cerrojo de respaldos no se liberó a tiempo");
     }
 
     private static String sha256(Path archivo) throws IOException {

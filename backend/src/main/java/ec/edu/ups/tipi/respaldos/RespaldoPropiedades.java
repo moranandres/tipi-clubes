@@ -12,6 +12,7 @@ public record RespaldoPropiedades(boolean habilitado,
                                   String cron,
                                   int retencionDias,
                                   String pgDump,
+                                  String pgRestore,
                                   int tiempoMaximoMinutos) {
 
     public static final String ZONA_HORARIA = "America/Guayaquil";
@@ -32,6 +33,9 @@ public record RespaldoPropiedades(boolean habilitado,
         if (pgDump == null || pgDump.isBlank()) {
             pgDump = "pg_dump";
         }
+        if (pgRestore == null || pgRestore.isBlank()) {
+            pgRestore = "pg_restore";
+        }
         clave = clave == null ? "" : clave.trim();
     }
 
@@ -43,6 +47,6 @@ public record RespaldoPropiedades(boolean habilitado,
     public String toString() {
         return "RespaldoPropiedades[habilitado=" + habilitado + ", clave=" + (clave.isEmpty() ? "ausente" : "definida")
                 + ", directorio=" + directorio + ", cron=" + cron + ", retencionDias=" + retencionDias
-                + ", pgDump=" + pgDump + ", tiempoMaximoMinutos=" + tiempoMaximoMinutos + "]";
+                + ", pgDump=" + pgDump + ", pgRestore=" + pgRestore + ", tiempoMaximoMinutos=" + tiempoMaximoMinutos + "]";
     }
 }

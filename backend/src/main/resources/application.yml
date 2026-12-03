@@ -72,6 +72,7 @@ tipi:
     cron: "${RESPALDO_CRON:0 30 2 * * *}"
     retencion-dias: ${RESPALDO_RETENCION_DIAS:14}
     pg-dump: ${RESPALDO_PG_DUMP:pg_dump}
+    pg-restore: ${RESPALDO_PG_RESTORE:pg_restore}
     tiempo-maximo-minutos: ${RESPALDO_TIEMPO_MAXIMO_MINUTOS:30}
 
 springdoc:

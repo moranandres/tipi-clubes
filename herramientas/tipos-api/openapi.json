@@ -3247,10 +3247,16 @@
           "enCurso": {
             "$ref": "#/components/schemas/RespaldoResponse"
           },
+          "enVerificacion": {
+            "$ref": "#/components/schemas/RespaldoResponse"
+          },
           "habilitado": {
             "type": "boolean"
           },
           "hayEnCurso": {
+            "type": "boolean"
+          },
+          "hayVerificacionEnCurso": {
             "type": "boolean"
           },
           "huellaClave": {
@@ -7018,6 +7024,20 @@
           "usuarioId": {
             "format": "int64",
             "type": "integer"
+          },
+          "verificacion": {
+            "enum": [
+              "CORRECTA",
+              "FALLIDA"
+            ],
+            "type": "string"
+          },
+          "verificacionMensaje": {
+            "type": "string"
+          },
+          "verificadoEn": {
+            "format": "date-time",
+            "type": "string"
           },
           "versionEsquema": {
             "type": "string"
@@ -15369,6 +15389,51 @@
           }
         },
         "summary": "Detalle de un respaldo",
+        "tags": [
+          "Respaldos"
+        ]
+      }
+    },
+    "/api/respaldos/{id}/verificacion": {
+      "post": {
+        "operationId": "respaldoVerificar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespaldoResponse"
+                }
+              }
+            },
+            "description": "Verificación iniciada; consulte el resultado en la URL de Location",
+            "headers": {
+              "Location": {
+                "description": "URL del respaldo que se verifica",
+                "schema": {
+                  "format": "uri",
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Verifica en segundo plano la integridad de un respaldo COMPLETADO: lo descifra completo, lo compara con su manifiesto y con el SHA-256 registrado, sin escribir nada en el disco",
         "tags": [
           "Respaldos"
         ]

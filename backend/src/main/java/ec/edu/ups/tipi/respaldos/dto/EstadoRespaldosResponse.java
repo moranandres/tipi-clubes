@@ -12,6 +12,8 @@ public record EstadoRespaldosResponse(boolean habilitado,
                                       int completadosProtegidos,
                                       boolean hayEnCurso,
                                       RespaldoResponse enCurso,
+                                      boolean hayVerificacionEnCurso,
+                                      RespaldoResponse enVerificacion,
                                       RespaldoResponse ultimoCompletado,
                                       RespaldoResponse ultimoFallido) {
 }

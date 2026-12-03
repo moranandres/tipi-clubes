@@ -23,6 +23,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
 
 @Tag(name = "Respaldos", description = "Respaldos diarios cifrados de la base de datos y de los archivos del sistema")
 @RestController
@@ -65,5 +68,24 @@ public class RespaldoController {
     public ResponseEntity<RespaldoResponse> solicitar(@AuthenticationPrincipal UsuarioPrincipal usuario) {
         RespaldoResponse respaldo = service.solicitar(usuario);
         return Respuestas.aceptado(respaldo.id(), respaldo);
+    }
+
+    @Operation(summary = "Verifica en segundo plano la integridad de un respaldo COMPLETADO: lo descifra completo, "
+            + "lo compara con su manifiesto y con el SHA-256 registrado, sin escribir nada en el disco")
+    @ApiResponse(responseCode = "202", description = "Verificación iniciada; consulte el resultado en la URL de Location",
+            headers = @Header(name = "Location", description = "URL del respaldo que se verifica",
+                    schema = @Schema(type = "string", format = "uri")),
+            content = @Content(mediaType = "application/json",
+                    schema = @Schema(implementation = RespaldoResponse.class)))
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @PostMapping("/{id}/verificacion")
+    public ResponseEntity<RespaldoResponse> verificar(@PathVariable Long id,
+                                                      @AuthenticationPrincipal UsuarioPrincipal usuario) {
+        RespaldoResponse respaldo = service.solicitarVerificacion(id, usuario);
+        URI ubicacion = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/respaldos/{id}")
+                .buildAndExpand(respaldo.id())
+                .toUri();
+        return ResponseEntity.accepted().location(ubicacion).body(respaldo);
     }
 }

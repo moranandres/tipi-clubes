@@ -30,6 +30,7 @@ ENV SPRING_PROFILES_ACTIVE=prod \
     APP_STORAGE_DIR=/var/lib/tipi/archivos \
     RESPALDO_DIR=/var/lib/tipi/respaldos \
     RESPALDO_PG_DUMP=/usr/lib/postgresql/16/bin/pg_dump \
+    RESPALDO_PG_RESTORE=/usr/lib/postgresql/16/bin/pg_restore \
     TZ=America/Guayaquil \
     JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -Djava.security.egd=file:/dev/./urandom"
 VOLUME ["/var/lib/tipi/archivos", "/var/lib/tipi/respaldos"]

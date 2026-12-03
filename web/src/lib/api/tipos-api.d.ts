@@ -1777,6 +1777,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/respaldos/{id}/verificacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verifica en segundo plano la integridad de un respaldo COMPLETADO: lo descifra completo, lo compara con su manifiesto y con el SHA-256 registrado, sin escribir nada en el disco */
+        post: operations["respaldoVerificar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resultados/resumen": {
         parameters: {
             query?: never;
@@ -3291,8 +3308,10 @@ export interface components {
             completadosProtegidos?: number;
             cron?: string;
             enCurso?: components["schemas"]["RespaldoResponse"];
+            enVerificacion?: components["schemas"]["RespaldoResponse"];
             habilitado?: boolean;
             hayEnCurso?: boolean;
+            hayVerificacionEnCurso?: boolean;
             huellaClave?: string;
             /** Format: date-time */
             proximaEjecucion?: string;
@@ -4535,6 +4554,11 @@ export interface components {
             tamanoBytes?: number;
             /** Format: int64 */
             usuarioId?: number;
+            /** @enum {string} */
+            verificacion?: "CORRECTA" | "FALLIDA";
+            verificacionMensaje?: string;
+            /** Format: date-time */
+            verificadoEn?: string;
             versionEsquema?: string;
         };
         ResponsableRequest: {
@@ -8583,6 +8607,31 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespaldoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    respaldoVerificar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verificación iniciada; consulte el resultado en la URL de Location */
+            202: {
+                headers: {
+                    /** @description URL del respaldo que se verifica */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {

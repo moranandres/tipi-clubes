@@ -21,6 +21,9 @@ import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -34,6 +37,7 @@ import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -46,6 +50,9 @@ public class RespaldoService {
     public static final String ACCION_COMPLETADO = "RESPALDO_COMPLETADO";
     public static final String ACCION_FALLIDO = "RESPALDO_FALLIDO";
     public static final String ACCION_ELIMINADO = "RESPALDO_ELIMINADO";
+    public static final String ACCION_VERIFICACION_SOLICITADA = "RESPALDO_VERIFICACION_SOLICITADA";
+    public static final String ACCION_VERIFICADO = "RESPALDO_VERIFICADO";
+    public static final String ACCION_VERIFICACION_FALLIDA = "RESPALDO_VERIFICACION_FALLIDA";
     static final String IDENTIFICADOR_SISTEMA = "sistema";
     static final String MENSAJE_INTERRUMPIDO = "Interrumpido por reinicio";
     private static final int MAXIMO_MENSAJE = 300;
@@ -61,6 +68,7 @@ public class RespaldoService {
     private final UsuarioRepository usuarios;
     private final JdbcTemplate jdbc;
     private final ExecutorService ejecutor;
+    private final AtomicReference<Long> enVerificacion = new AtomicReference<>();
 
     public RespaldoService(RespaldoRepository repository, RespaldoPropiedades propiedades,
                            DirectorioRespaldos directorios, GeneradorRespaldo generador, EjecutorPgDump pgDump,
@@ -117,6 +125,7 @@ public class RespaldoService {
                 ? CronExpression.parse(propiedades.cron()).next(ZonedDateTime.now(ZONA))
                 : null;
         Optional<Respaldo> enCurso = repository.findFirstByEstadoOrderByInicioDescIdDesc(EstadoRespaldo.EN_CURSO);
+        Optional<Respaldo> verificando = Optional.ofNullable(enVerificacion.get()).flatMap(repository::findById);
         return new EstadoRespaldosResponse(
                 propiedades.habilitado(),
                 huella != null,
@@ -128,6 +137,8 @@ public class RespaldoService {
                 PoliticaRetencion.COMPLETADOS_PROTEGIDOS,
                 enCurso.isPresent(),
                 enCurso.map(this::respuesta).orElse(null),
+                verificando.isPresent(),
+                verificando.map(this::respuesta).orElse(null),
                 repository.findFirstByEstadoOrderByInicioDescIdDesc(EstadoRespaldo.COMPLETADO)
                         .map(this::respuesta).orElse(null),
                 repository.findFirstByEstadoOrderByInicioDescIdDesc(EstadoRespaldo.FALLIDO)
@@ -256,6 +267,7 @@ public class RespaldoService {
                 }
             }
             if (completado) {
+                verificarTrasRespaldo(id, clave);
                 aplicarRetencion();
             }
         } catch (RuntimeException e) {
@@ -263,6 +275,150 @@ public class RespaldoService {
         } finally {
             Arrays.fill(clave, (byte) 0);
         }
+    }
+
+    public RespaldoResponse solicitarVerificacion(Long id, UsuarioPrincipal usuario) {
+        Respaldo respaldo = verificable(id);
+        byte[] clave;
+        try {
+            clave = ClaveRespaldo.decodificar(propiedades.clave());
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se puede verificar el respaldo: " + e.getMessage());
+        }
+        String huella = ClaveRespaldo.huellaHex(clave);
+        if (!huella.equals(respaldo.getHuellaClave())) {
+            Arrays.fill(clave, (byte) 0);
+            throw new ApiException(HttpStatus.CONFLICT, "El respaldo " + id + " se cifró con la clave de huella "
+                    + respaldo.getHuellaClave() + " y la clave configurada tiene la huella " + huella
+                    + "; no se puede verificar con esta clave.");
+        }
+        Optional<CerrojoRespaldos.Cerrojo> intento;
+        try {
+            intento = cerrojos.adquirir();
+        } catch (SQLException e) {
+            Arrays.fill(clave, (byte) 0);
+            log.error("No se pudo tomar el cerrojo de respaldos para verificar: {}", e.getMessage());
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se pudo coordinar la verificación con la base de datos; intente nuevamente.");
+        }
+        if (intento.isEmpty()) {
+            Arrays.fill(clave, (byte) 0);
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Ya hay un respaldo o una verificación en curso; espere a que termine.");
+        }
+        CerrojoRespaldos.Cerrojo cerrojo = intento.get();
+        try {
+            respaldo = verificable(id);
+            if (!enVerificacion.compareAndSet(null, id)) {
+                throw new ApiException(HttpStatus.CONFLICT,
+                        "Ya hay una verificación en curso; espere a que termine.");
+            }
+            auditoria.registrar(ACCION_VERIFICACION_SOLICITADA, ENTIDAD, id,
+                    "Verificación manual de " + respaldo.getNombreArchivo());
+            ejecutor.execute(() -> verificarEnSegundoPlano(id, clave, cerrojo));
+            log.info("Se inició la verificación del respaldo {}.", respaldo.getNombreArchivo());
+            return respuesta(respaldo);
+        } catch (RejectedExecutionException e) {
+            enVerificacion.compareAndSet(id, null);
+            cerrojo.close();
+            Arrays.fill(clave, (byte) 0);
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se pudo iniciar la verificación en segundo plano; intente nuevamente.");
+        } catch (RuntimeException e) {
+            enVerificacion.compareAndSet(id, null);
+            cerrojo.close();
+            Arrays.fill(clave, (byte) 0);
+            throw e;
+        }
+    }
+
+    private Respaldo verificable(Long id) {
+        Respaldo respaldo = repository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el respaldo " + id + "."));
+        if (respaldo.getEstado() != EstadoRespaldo.COMPLETADO) {
+            throw new ApiException(HttpStatus.CONFLICT, "Solo se verifican respaldos COMPLETADO; el respaldo " + id
+                    + " está " + respaldo.getEstado() + ".");
+        }
+        Path archivo = archivoDe(respaldo);
+        if (archivo == null || !Files.isRegularFile(archivo, LinkOption.NOFOLLOW_LINKS)) {
+            throw new ApiException(HttpStatus.CONFLICT, "El archivo " + respaldo.getNombreArchivo()
+                    + " no está en el directorio de respaldos de este servidor.");
+        }
+        return respaldo;
+    }
+
+    private void verificarTrasRespaldo(Long id, byte[] clave) {
+        enVerificacion.set(id);
+        try {
+            registrarVerificacion(id, clave, false);
+        } catch (RuntimeException e) {
+            log.error("No se pudo registrar la verificación automática del respaldo {}: {}", id, e.getMessage(), e);
+        } finally {
+            enVerificacion.compareAndSet(id, null);
+        }
+    }
+
+    void verificarEnSegundoPlano(Long id, byte[] clave, CerrojoRespaldos.Cerrojo cerrojo) {
+        try (cerrojo) {
+            registrarVerificacion(id, clave, true);
+        } catch (RuntimeException e) {
+            log.error("Error inesperado al verificar el respaldo {}: {}", id, e.getMessage(), e);
+        } finally {
+            Arrays.fill(clave, (byte) 0);
+            enVerificacion.compareAndSet(id, null);
+        }
+    }
+
+    private void registrarVerificacion(Long id, byte[] clave, boolean manual) {
+        Respaldo respaldo = repository.findById(id).orElse(null);
+        if (respaldo == null || respaldo.getEstado() != EstadoRespaldo.COMPLETADO) {
+            log.warn("Se omitió la verificación del respaldo {} porque ya no está COMPLETADO.", id);
+            return;
+        }
+        String falla;
+        try {
+            falla = comprobarArchivo(respaldo, clave);
+        } catch (Exception e) {
+            falla = mensajeCorto(e);
+        }
+        respaldo.setVerificadoEn(Instant.now().truncatedTo(ChronoUnit.MICROS));
+        respaldo.setVerificacion(falla == null ? ResultadoVerificacion.CORRECTA : ResultadoVerificacion.FALLIDA);
+        respaldo.setVerificacionMensaje(falla);
+        repository.saveAndFlush(respaldo);
+        if (falla != null) {
+            auditoria.registrarComo(null, IDENTIFICADOR_SISTEMA, ACCION_VERIFICACION_FALLIDA, ENTIDAD, id,
+                    "nombre=" + respaldo.getNombreArchivo() + ", motivo=" + falla);
+            log.error("La verificación del respaldo {} falló: {}", respaldo.getNombreArchivo(), falla);
+        } else {
+            if (manual) {
+                auditoria.registrarComo(null, IDENTIFICADOR_SISTEMA, ACCION_VERIFICADO, ENTIDAD, id,
+                        "nombre=" + respaldo.getNombreArchivo() + ", sha256=" + respaldo.getSha256());
+            }
+            log.info("Respaldo {} verificado: CORRECTA.", respaldo.getNombreArchivo());
+        }
+    }
+
+    private String comprobarArchivo(Respaldo respaldo, byte[] clave) throws IOException {
+        Path archivo = archivoDe(respaldo);
+        if (archivo == null || !Files.isRegularFile(archivo, LinkOption.NOFOLLOW_LINKS)) {
+            return "El archivo del respaldo no está en el directorio de respaldos.";
+        }
+        LecturaRespaldo lectura = LecturaRespaldo.verificar(archivo, clave);
+        ManifiestoRespaldo manifiesto = lectura.verificacion().manifiesto();
+        if (!Objects.equals(lectura.tamanoBytes(), respaldo.getTamanoBytes())
+                || !lectura.sha256().equals(respaldo.getSha256())) {
+            return "El archivo no coincide con el tamaño o el SHA-256 registrados al generar el respaldo.";
+        }
+        if (!Objects.equals(manifiesto.versionEsquema(), respaldo.getVersionEsquema())
+                || !Objects.equals(manifiesto.cantidadArchivos(), respaldo.getCantidadArchivos())) {
+            return "El manifiesto no coincide con la versión de esquema o la cantidad de archivos registradas.";
+        }
+        return null;
+    }
+
+    private Path archivoDe(Respaldo respaldo) {
+        return PoliticaRetencion.archivoDentro(directorios.respaldos(), respaldo.getNombreArchivo());
     }
 
     private MetadatosRespaldo metadatos() {

@@ -58,4 +58,14 @@ public class Respaldo {
 
     @Column(name = "mensaje_error", length = 300)
     private String mensajeError;
+
+    @Column(name = "verificado_en")
+    private Instant verificadoEn;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private ResultadoVerificacion verificacion;
+
+    @Column(name = "verificacion_mensaje", length = 300)
+    private String verificacionMensaje;
 }

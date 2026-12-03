@@ -45,7 +45,12 @@ class RespaldoControllerTest {
 
     private static final RespaldoResponse EN_CURSO = new RespaldoResponse(7L, "tipi-respaldo-20261203-093000.tipibak",
             OrigenRespaldo.MANUAL, EstadoRespaldo.EN_CURSO, 1L, "admin", Instant.parse("2026-12-03T14:30:00Z"), null,
-            null, null, null, null, "0123456789abcdef", null);
+            null, null, null, null, "0123456789abcdef", null, null, null, null);
+
+    private static final RespaldoResponse COMPLETADO = new RespaldoResponse(8L, "tipi-respaldo-20261203-023000.tipibak",
+            OrigenRespaldo.PROGRAMADO, EstadoRespaldo.COMPLETADO, null, null, Instant.parse("2026-12-03T07:30:00Z"),
+            Instant.parse("2026-12-03T07:30:20Z"), 4096L, "ab".repeat(32), "23", 4, "0123456789abcdef", null,
+            Instant.parse("2026-12-03T15:00:00Z"), ResultadoVerificacion.CORRECTA, null);
 
     private RespaldoService service;
     private MockMvc mockMvc;
@@ -115,7 +120,7 @@ class RespaldoControllerTest {
     void elEstadoNoExponeLaClaveNiRutasDelServidor() throws Exception {
         when(service.estado()).thenReturn(new EstadoRespaldosResponse(true, true, "0123456789abcdef",
                 "0 30 2 * * *", "America/Guayaquil", OffsetDateTime.parse("2026-12-04T02:30:00-05:00"), 14, 3,
-                true, EN_CURSO, null, null));
+                true, EN_CURSO, false, null, null, null));
 
         String cuerpo = mockMvc.perform(get("/api/respaldos/estado"))
                 .andExpect(status().isOk())
@@ -143,6 +148,44 @@ class RespaldoControllerTest {
                 .andExpect(jsonPath("$.detail").value("No existe el respaldo 99."));
     }
 
+    @Test
+    void verificarRespondeAceptadoConUbicacionDelRespaldo() throws Exception {
+        autenticar("ADMIN");
+        when(service.solicitarVerificacion(any(), any())).thenReturn(COMPLETADO);
+
+        mockMvcConSeguridad.perform(post("/api/respaldos/8/verificacion"))
+                .andExpect(status().isAccepted())
+                .andExpect(header().string("Location", "http://localhost/api/respaldos/8"))
+                .andExpect(jsonPath("$.id").value(8))
+                .andExpect(jsonPath("$.estado").value("COMPLETADO"))
+                .andExpect(jsonPath("$.verificacion").value("CORRECTA"))
+                .andExpect(jsonPath("$.verificadoEn").value("2026-12-03T15:00:00Z"));
+        verify(service).solicitarVerificacion(org.mockito.ArgumentMatchers.eq(8L), any());
+    }
+
+    @Test
+    void verificarUnRespaldoInexistenteRespondeNoEncontrado() throws Exception {
+        when(service.solicitarVerificacion(any(), any()))
+                .thenThrow(new ApiException(HttpStatus.NOT_FOUND, "No existe el respaldo 99."));
+
+        mockMvc.perform(post("/api/respaldos/99/verificacion"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value("No existe el respaldo 99."));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Solo se verifican respaldos COMPLETADO; el respaldo 7 está ELIMINADO.",
+            "Ya hay un respaldo o una verificación en curso; espere a que termine."})
+    void verificarUnRespaldoEliminadoOConAlgoEnCursoRespondeConflicto(String mensaje) throws Exception {
+        when(service.solicitarVerificacion(any(), any())).thenThrow(new ApiException(HttpStatus.CONFLICT, mensaje));
+
+        mockMvc.perform(post("/api/respaldos/7/verificacion"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value(mensaje));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"COORDINADOR", "RESP_INSTITUCIONAL", "DOCENTE", "CONSULTA"})
     void losDemasRolesRecibenProhibido(String rol) throws Exception {
@@ -154,6 +197,7 @@ class RespaldoControllerTest {
         mockMvcConSeguridad.perform(get("/api/respaldos/estado")).andExpect(status().isForbidden());
         mockMvcConSeguridad.perform(get("/api/respaldos")).andExpect(status().isForbidden());
         mockMvcConSeguridad.perform(get("/api/respaldos/7")).andExpect(status().isForbidden());
+        mockMvcConSeguridad.perform(post("/api/respaldos/7/verificacion")).andExpect(status().isForbidden());
         verifyNoInteractions(service);
     }
 
