@@ -45,8 +45,14 @@ services:
       MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
       MAIL_FROM: ${MAIL_FROM:-TIPI 3.0 <no-responder@tipi.local>}
       OPENAPI_ENABLED: "false"
+      RESPALDO_HABILITADO: "true"
+      RESPALDO_CLAVE: ${RESPALDO_CLAVE:?Defina RESPALDO_CLAVE en .env}
+      RESPALDO_CRON: "${RESPALDO_CRON:-0 30 2 * * *}"
+      RESPALDO_RETENCION_DIAS: ${RESPALDO_RETENCION_DIAS:-14}
+      RESPALDO_DIR: /var/lib/tipi/respaldos
     volumes:
       - tipi_archivos:/var/lib/tipi/archivos
+      - tipi_respaldos:/var/lib/tipi/respaldos
     expose:
       - "8080"
 
@@ -66,3 +72,4 @@ services:
 volumes:
   tipi_db:
   tipi_archivos:
+  tipi_respaldos:

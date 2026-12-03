@@ -1,5 +1,7 @@
 package ec.edu.ups.tipi.config;
 
+import ec.edu.ups.tipi.respaldos.ClaveRespaldo;
+import ec.edu.ups.tipi.respaldos.DirectorioRespaldos;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,24 +26,41 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
     private final String jwtSecret;
     private final String frontendBaseUrl;
     private final String origenesCors;
+    private final boolean respaldosHabilitados;
+    private final String claveRespaldo;
+    private final String directorioRespaldos;
+    private final String directorioArchivos;
 
     public ValidacionConfiguracionProduccion(@Value("${tipi.security.jwt-secret}") String jwtSecret,
                                              @Value("${tipi.frontend.base-url}") String frontendBaseUrl,
-                                             @Value("${tipi.cors.allowed-origins}") String origenesCors) {
+                                             @Value("${tipi.cors.allowed-origins}") String origenesCors,
+                                             @Value("${tipi.respaldos.habilitado}") boolean respaldosHabilitados,
+                                             @Value("${tipi.respaldos.clave:}") String claveRespaldo,
+                                             @Value("${tipi.respaldos.directorio}") String directorioRespaldos,
+                                             @Value("${tipi.storage.directorio}") String directorioArchivos) {
         this.jwtSecret = jwtSecret;
         this.frontendBaseUrl = frontendBaseUrl;
         this.origenesCors = origenesCors;
+        this.respaldosHabilitados = respaldosHabilitados;
+        this.claveRespaldo = claveRespaldo;
+        this.directorioRespaldos = directorioRespaldos;
+        this.directorioArchivos = directorioArchivos;
     }
 
     @Override
     public void afterPropertiesSet() {
-        List<String> problemas = problemas(jwtSecret, frontendBaseUrl, origenesCors);
+        List<String> problemas = new ArrayList<>(problemas(jwtSecret, frontendBaseUrl, origenesCors));
+        problemas.addAll(problemasDeRespaldos(respaldosHabilitados, claveRespaldo, directorioRespaldos,
+                directorioArchivos));
         if (!problemas.isEmpty()) {
             throw new IllegalStateException("Configuración de producción incompleta: " + String.join(" ", problemas));
         }
         if (!frontendBaseUrl.startsWith("https://")) {
             log.warn("FRONTEND_BASE_URL no usa HTTPS ({}); los enlaces de certificados y de recuperación no irán cifrados.",
                     frontendBaseUrl);
+        }
+        if (!respaldosHabilitados) {
+            log.warn("RESPALDO_HABILITADO=false: el servidor no generará respaldos diarios cifrados.");
         }
     }
 
@@ -66,6 +85,27 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
             problemas.add("CORS_ALLOWED_ORIGINS debe indicar al menos el dominio público de web/.");
         } else if (origenes.stream().anyMatch(origen -> origen.equals("*") || !esUrlAbsoluta(origen))) {
             problemas.add("CORS_ALLOWED_ORIGINS solo admite orígenes completos separados por comas, sin comodines.");
+        }
+        return problemas;
+    }
+
+    static List<String> problemasDeRespaldos(boolean habilitados, String clave, String directorioRespaldos,
+                                             String directorioArchivos) {
+        List<String> problemas = new ArrayList<>();
+        if (habilitados) {
+            try {
+                byte[] decodificada = ClaveRespaldo.decodificar(clave);
+                if (ClaveRespaldo.pareceDeEjemplo(clave, decodificada)) {
+                    problemas.add("RESPALDO_CLAVE parece una clave de ejemplo; genere 32 bytes aleatorios en Base64.");
+                }
+                Arrays.fill(decodificada, (byte) 0);
+            } catch (IllegalArgumentException e) {
+                problemas.add(e.getMessage());
+            }
+        }
+        String conflicto = DirectorioRespaldos.conflicto(directorioRespaldos, directorioArchivos);
+        if (conflicto != null) {
+            problemas.add(conflicto);
         }
         return problemas;
     }

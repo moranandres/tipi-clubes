@@ -3232,6 +3232,50 @@
         ],
         "type": "object"
       },
+      "EstadoRespaldosResponse": {
+        "properties": {
+          "claveConfigurada": {
+            "type": "boolean"
+          },
+          "completadosProtegidos": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "cron": {
+            "type": "string"
+          },
+          "enCurso": {
+            "$ref": "#/components/schemas/RespaldoResponse"
+          },
+          "habilitado": {
+            "type": "boolean"
+          },
+          "hayEnCurso": {
+            "type": "boolean"
+          },
+          "huellaClave": {
+            "type": "string"
+          },
+          "proximaEjecucion": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "retencionDias": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "ultimoCompletado": {
+            "$ref": "#/components/schemas/RespaldoResponse"
+          },
+          "ultimoFallido": {
+            "$ref": "#/components/schemas/RespaldoResponse"
+          },
+          "zonaHoraria": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "EstudianteActualizarRequest": {
         "properties": {
           "apellidos": {
@@ -5495,6 +5539,33 @@
         },
         "type": "object"
       },
+      "PaginaResponseRespaldoResponse": {
+        "properties": {
+          "contenido": {
+            "items": {
+              "$ref": "#/components/schemas/RespaldoResponse"
+            },
+            "type": "array"
+          },
+          "pagina": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tamano": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElementos": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPaginas": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PaginaResponseRetiroVista": {
         "properties": {
           "contenido": {
@@ -6886,6 +6957,69 @@
             "type": "string"
           },
           "registradoPorNombre": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RespaldoResponse": {
+        "properties": {
+          "cantidadArchivos": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "estado": {
+            "enum": [
+              "EN_CURSO",
+              "COMPLETADO",
+              "FALLIDO",
+              "ELIMINADO"
+            ],
+            "type": "string"
+          },
+          "fin": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "huellaClave": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "inicio": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "mensajeError": {
+            "type": "string"
+          },
+          "nombreArchivo": {
+            "type": "string"
+          },
+          "origen": {
+            "enum": [
+              "PROGRAMADO",
+              "MANUAL"
+            ],
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "solicitadoPor": {
+            "type": "string"
+          },
+          "tamanoBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "usuarioId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "versionEsquema": {
             "type": "string"
           }
         },
@@ -15103,6 +15237,143 @@
         ]
       }
     },
+    "/api/respaldos": {
+      "get": {
+        "operationId": "respaldoListar",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tamano",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaResponseRespaldoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Lista paginada de respaldos, del más reciente al más antiguo",
+        "tags": [
+          "Respaldos"
+        ]
+      },
+      "post": {
+        "operationId": "respaldoSolicitar",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespaldoResponse"
+                }
+              }
+            },
+            "description": "Respaldo iniciado; consulte su avance en la URL de Location",
+            "headers": {
+              "Location": {
+                "description": "URL del respaldo iniciado",
+                "schema": {
+                  "format": "uri",
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Lanza un respaldo manual en segundo plano; el archivo cifrado nunca se entrega por la API",
+        "tags": [
+          "Respaldos"
+        ]
+      }
+    },
+    "/api/respaldos/estado": {
+      "get": {
+        "operationId": "respaldoEstado",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoRespaldosResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Estado de los respaldos: programación, próxima ejecución, retención, último completado, último fallido y respaldo en curso",
+        "tags": [
+          "Respaldos"
+        ]
+      }
+    },
+    "/api/respaldos/{id}": {
+      "get": {
+        "operationId": "respaldoObtener",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespaldoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Detalle de un respaldo",
+        "tags": [
+          "Respaldos"
+        ]
+      }
+    },
     "/api/resultados/resumen": {
       "get": {
         "operationId": "avanceResumen",
@@ -16524,6 +16795,10 @@
     {
       "description": "Exportación de reportes a PDF y hoja de cálculo",
       "name": "Reportes"
+    },
+    {
+      "description": "Respaldos diarios cifrados de la base de datos y de los archivos del sistema",
+      "name": "Respaldos"
     },
     {
       "description": "Participantes de un curso y registro de su resultado final",

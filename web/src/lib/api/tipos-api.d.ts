@@ -1725,6 +1725,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/respaldos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista paginada de respaldos, del más reciente al más antiguo */
+        get: operations["respaldoListar"];
+        put?: never;
+        /** Lanza un respaldo manual en segundo plano; el archivo cifrado nunca se entrega por la API */
+        post: operations["respaldoSolicitar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/respaldos/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado de los respaldos: programación, próxima ejecución, retención, último completado, último fallido y respaldo en curso */
+        get: operations["respaldoEstado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/respaldos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalle de un respaldo */
+        get: operations["respaldoObtener"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resultados/resumen": {
         parameters: {
             query?: never;
@@ -3233,6 +3285,23 @@ export interface components {
         EstadoRequest: {
             activo: boolean;
         };
+        EstadoRespaldosResponse: {
+            claveConfigurada?: boolean;
+            /** Format: int32 */
+            completadosProtegidos?: number;
+            cron?: string;
+            enCurso?: components["schemas"]["RespaldoResponse"];
+            habilitado?: boolean;
+            hayEnCurso?: boolean;
+            huellaClave?: string;
+            /** Format: date-time */
+            proximaEjecucion?: string;
+            /** Format: int32 */
+            retencionDias?: number;
+            ultimoCompletado?: components["schemas"]["RespaldoResponse"];
+            ultimoFallido?: components["schemas"]["RespaldoResponse"];
+            zonaHoraria?: string;
+        };
         EstudianteActualizarRequest: {
             apellidos: string;
             confirmarHomonimo?: boolean;
@@ -3959,6 +4028,17 @@ export interface components {
             /** Format: int32 */
             totalPaginas?: number;
         };
+        PaginaResponseRespaldoResponse: {
+            contenido?: components["schemas"]["RespaldoResponse"][];
+            /** Format: int32 */
+            pagina?: number;
+            /** Format: int32 */
+            tamano?: number;
+            /** Format: int64 */
+            totalElementos?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+        };
         PaginaResponseRetiroVista: {
             contenido?: (components["schemas"]["RetiroResponse"] | components["schemas"]["RetiroResumenResponse"])[];
             /** Format: int32 */
@@ -4432,6 +4512,30 @@ export interface components {
             id?: number;
             motivo?: string;
             registradoPorNombre?: string;
+        };
+        RespaldoResponse: {
+            /** Format: int32 */
+            cantidadArchivos?: number;
+            /** @enum {string} */
+            estado?: "EN_CURSO" | "COMPLETADO" | "FALLIDO" | "ELIMINADO";
+            /** Format: date-time */
+            fin?: string;
+            huellaClave?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            inicio?: string;
+            mensajeError?: string;
+            nombreArchivo?: string;
+            /** @enum {string} */
+            origen?: "PROGRAMADO" | "MANUAL";
+            sha256?: string;
+            solicitadoPor?: string;
+            /** Format: int64 */
+            tamanoBytes?: number;
+            /** Format: int64 */
+            usuarioId?: number;
+            versionEsquema?: string;
         };
         ResponsableRequest: {
             /** Format: int64 */
@@ -8392,6 +8496,97 @@ export interface operations {
                 content: {
                     "application/pdf": string;
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    respaldoListar: {
+        parameters: {
+            query?: {
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaResponseRespaldoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    respaldoSolicitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Respaldo iniciado; consulte su avance en la URL de Location */
+            202: {
+                headers: {
+                    /** @description URL del respaldo iniciado */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespaldoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    respaldoEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstadoRespaldosResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    respaldoObtener: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespaldoResponse"];
                 };
             };
             default: components["responses"]["Problema"];

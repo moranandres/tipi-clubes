@@ -23,6 +23,9 @@ tipi:
     base-url: ${FRONTEND_BASE_URL:}
   bootstrap:
     admin-password: ${ADMIN_INITIAL_PASSWORD:}
+  respaldos:
+    habilitado: ${RESPALDO_HABILITADO:true}
+    directorio: ${RESPALDO_DIR:/var/lib/tipi/respaldos}
 
 springdoc:
   api-docs:

@@ -15,6 +15,10 @@ spring:
 tipi:
   storage:
     directorio: target/uploads-test
+  respaldos:
+    habilitado: false
+    clave: ""
+    directorio: target/respaldos-test
 
 springdoc:
   api-docs:

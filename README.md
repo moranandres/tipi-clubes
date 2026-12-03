@@ -94,9 +94,17 @@ Pasos:
 
 3. Publicar `web` detrás de un proxy inverso con HTTPS (Nginx, Caddy o balanceador) que apunte a `127.0.0.1:3000` y reenvíe `Host`, `X-Forwarded-For` y `X-Forwarded-Proto`. El backend no necesita exponerse: `web` lo consume por la red interna (`http://backend:8080`).
 4. En el primer arranque, si la base está vacía, se crea el usuario `admin` con `ADMIN_INITIAL_PASSWORD`; el sistema obliga a cambiarla en el primer acceso.
-5. Respaldar periódicamente los volúmenes `tipi_db` (o un `pg_dump`) y `tipi_archivos`: este último guarda los PDF e imágenes de autorizaciones, evidencias y certificados, y en PostgreSQL solo quedan sus metadatos y rutas.
+5. Respaldos: el backend genera cada día, a las 02:30 de Guayaquil (`RESPALDO_CRON`), un único archivo cifrado `tipi-respaldo-AAAAMMDD-HHmmss.tipibak` con el `pg_dump` de la base y todo el contenido de `tipi_archivos` (los PDF e imágenes de autorizaciones, evidencias y certificados; en PostgreSQL solo quedan sus metadatos y rutas). Los guarda en el volumen `tipi_respaldos`, conserva `RESPALDO_RETENCION_DIAS` días y nunca borra los 3 más recientes. Un administrador puede lanzar uno manual y ver su estado en `/api/respaldos`; ningún endpoint descarga un respaldo. Genere `RESPALDO_CLAVE` una sola vez y guárdela **fuera del servidor** (gestor de contraseñas o sobre sellado): sin esa clave ningún respaldo se puede descifrar, y quien la tenga junto con el volumen puede leer datos personales de menores de edad. Para guardar copias en otro equipo, copie los `.tipibak` del volumen `tipi_respaldos`; viajan cifrados.
 
-El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos de 64 caracteres o parece una clave de ejemplo, si falta `FRONTEND_BASE_URL` o si `CORS_ALLOWED_ORIGINS` está vacío o usa comodines.
+   ```powershell
+   $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+   ```
+
+   ```bash
+   openssl rand -base64 32
+   ```
+
+El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos de 64 caracteres o parece una clave de ejemplo, si falta `FRONTEND_BASE_URL`, si `CORS_ALLOWED_ORIGINS` está vacío o usa comodines, o si con `RESPALDO_HABILITADO=true` falta `RESPALDO_CLAVE`, no son 32 bytes en Base64 o parece una clave de ejemplo. En cualquier perfil se niega a arrancar si `RESPALDO_DIR` y `APP_STORAGE_DIR` son la misma carpeta o una está dentro de la otra.
 
 ### Variables de entorno del backend
 
@@ -114,6 +122,13 @@ El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos 
 | `FRONTEND_BASE_URL` | Sí | `http://localhost:3000` | URL pública de `web/`; arma los enlaces y QR de certificados (`/verificar`) y de recuperación (`/restablecer`). |
 | `CORS_ALLOWED_ORIGINS` | Sí | `http://localhost:3000,http://127.0.0.1:3000` | Orígenes permitidos separados por comas, sin comodines. |
 | `APP_STORAGE_DIR` | Sí | `./uploads` | Carpeta de archivos subidos; en prod debe ser un volumen persistente. Acepta también el nombre antiguo `STORAGE_DIR`. |
+| `RESPALDO_HABILITADO` | No | `false` en dev y pruebas, `true` en prod | Activa el respaldo diario programado y el manual de `POST /api/respaldos`. |
+| `RESPALDO_CLAVE` | Sí, si los respaldos están habilitados | Vacía | 32 bytes aleatorios en Base64 para cifrar los respaldos con AES-256-GCM. Solo se lee de la variable de entorno; guárdela fuera del servidor. |
+| `RESPALDO_DIR` | No | `./respaldos` en dev, `/var/lib/tipi/respaldos` en prod | Carpeta de los archivos `.tipibak`; no puede coincidir con `APP_STORAGE_DIR` ni estar dentro de ella. En Docker es el volumen `tipi_respaldos`. |
+| `RESPALDO_CRON` | No | `0 30 2 * * *` | Hora del respaldo diario (cron de seis campos, zona America/Guayaquil). |
+| `RESPALDO_RETENCION_DIAS` | No | `14` | Días que se conservan los respaldos completados; los 3 más recientes nunca se borran. |
+| `RESPALDO_PG_DUMP` | No | `pg_dump` | Ruta de `pg_dump`, de la misma versión mayor que el servidor o superior. En Windows suele ser `C:\Program Files\PostgreSQL\<versión>\bin\pg_dump.exe`; en la imagen Docker es `/usr/lib/postgresql/16/bin/pg_dump`. |
+| `RESPALDO_TIEMPO_MAXIMO_MINUTOS` | No | `30` | Tiempo máximo de `pg_dump`; si se supera, el proceso se detiene y el respaldo queda FALLIDO. |
 | `ADMIN_INITIAL_PASSWORD` | Solo con base vacía | `Cambiar#2026` | Clave temporal del usuario `admin` inicial. En prod no tiene valor por defecto. |
 | `MAIL_HOST`, `MAIL_PORT` | Sí, para recuperar contraseñas | `localhost`, `1025` | Servidor SMTP. |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | Según el SMTP | Vacíos | Credenciales SMTP. |

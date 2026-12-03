@@ -65,6 +65,14 @@ tipi:
     directorio: ${APP_STORAGE_DIR:${STORAGE_DIR:./uploads}}
   publico:
     estadisticas-cache-segundos: ${PUBLIC_STATS_CACHE_SECONDS:300}
+  respaldos:
+    habilitado: ${RESPALDO_HABILITADO:false}
+    clave: ${RESPALDO_CLAVE:}
+    directorio: ${RESPALDO_DIR:./respaldos}
+    cron: "${RESPALDO_CRON:0 30 2 * * *}"
+    retencion-dias: ${RESPALDO_RETENCION_DIAS:14}
+    pg-dump: ${RESPALDO_PG_DUMP:pg_dump}
+    tiempo-maximo-minutos: ${RESPALDO_TIEMPO_MAXIMO_MINUTOS:30}
 
 springdoc:
   api-docs:

@@ -2,6 +2,9 @@ package ec.edu.ups.tipi.config;
 
 import org.junit.jupiter.api.Test;
 
+import java.security.SecureRandom;
+import java.util.Base64;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -9,10 +12,15 @@ class ValidacionConfiguracionProduccionTest {
 
     private static final String SECRETO_FUERTE = "q7Vt9pZr2LmX4wNc8KbY1sHd6FgJ3aQe5TuR0oPiWzMnBvCxElKjHgFdSaQwErTy";
     private static final String WEB = "https://clubes.tipi.ec";
+    private static final String CLAVE_RESPALDO = claveAleatoria();
+    private static final String RESPALDOS = "/var/lib/tipi/respaldos";
+    private static final String ARCHIVOS = "/var/lib/tipi/archivos";
 
     @Test
     void aceptaUnaConfiguracionCompleta() {
         assertThat(ValidacionConfiguracionProduccion.problemas(SECRETO_FUERTE, WEB, WEB)).isEmpty();
+        assertThat(ValidacionConfiguracionProduccion.problemasDeRespaldos(true, CLAVE_RESPALDO, RESPALDOS, ARCHIVOS))
+                .isEmpty();
     }
 
     @Test
@@ -37,11 +45,71 @@ class ValidacionConfiguracionProduccionTest {
     }
 
     @Test
+    void exigeLaClaveDeRespaldoSiLosRespaldosEstanHabilitados() {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeRespaldos(true, "", RESPALDOS, ARCHIVOS))
+                .containsExactly("RESPALDO_CLAVE no está definida.");
+        assertThat(ValidacionConfiguracionProduccion.problemasDeRespaldos(true, null, RESPALDOS, ARCHIVOS))
+                .hasSize(1);
+        assertThat(ValidacionConfiguracionProduccion.problemasDeRespaldos(false, "", RESPALDOS, ARCHIVOS))
+                .isEmpty();
+    }
+
+    @Test
+    void rechazaUnaClaveDeRespaldoDeLargoIncorrecto() {
+        byte[] corta = new byte[16];
+        new SecureRandom().nextBytes(corta);
+        assertThat(ValidacionConfiguracionProduccion.problemasDeRespaldos(true,
+                Base64.getEncoder().encodeToString(corta), RESPALDOS, ARCHIVOS))
+                .anyMatch(problema -> problema.contains("exactamente 32 bytes"));
+        assertThat(ValidacionConfiguracionProduccion.problemasDeRespaldos(true, "no es base64 ***", RESPALDOS, ARCHIVOS))
+                .anyMatch(problema -> problema.contains("Base64"));
+    }
+
+    @Test
+    void rechazaUnaClaveDeRespaldoDeEjemplo() {
+        String texto = Base64.getEncoder().encodeToString("clave-de-ejemplo-de-32-bytes-ok!".getBytes());
+        String repetida = Base64.getEncoder().encodeToString(new byte[32]);
+        assertThat(ValidacionConfiguracionProduccion.problemasDeRespaldos(true, texto, RESPALDOS, ARCHIVOS))
+                .anyMatch(problema -> problema.contains("clave de ejemplo"));
+        assertThat(ValidacionConfiguracionProduccion.problemasDeRespaldos(true, repetida, RESPALDOS, ARCHIVOS))
+                .anyMatch(problema -> problema.contains("clave de ejemplo"));
+    }
+
+    @Test
+    void rechazaElDirectorioDeRespaldosDentroDeLosArchivos() {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeRespaldos(true, CLAVE_RESPALDO,
+                ARCHIVOS + "/respaldos", ARCHIVOS))
+                .anyMatch(problema -> problema.contains("RESPALDO_DIR y APP_STORAGE_DIR"));
+        assertThat(ValidacionConfiguracionProduccion.problemasDeRespaldos(false, "", ARCHIVOS, ARCHIVOS))
+                .anyMatch(problema -> problema.contains("RESPALDO_DIR y APP_STORAGE_DIR"));
+        assertThat(ValidacionConfiguracionProduccion.problemasDeRespaldos(true, CLAVE_RESPALDO,
+                "/var/lib/tipi", ARCHIVOS))
+                .anyMatch(problema -> problema.contains("RESPALDO_DIR y APP_STORAGE_DIR"));
+    }
+
+    @Test
     void detieneElArranqueSiFaltaAlgo() {
         ValidacionConfiguracionProduccion validacion =
-                new ValidacionConfiguracionProduccion(SECRETO_FUERTE, "", WEB);
+                new ValidacionConfiguracionProduccion(SECRETO_FUERTE, "", WEB, true, CLAVE_RESPALDO, RESPALDOS, ARCHIVOS);
         assertThatThrownBy(validacion::afterPropertiesSet)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("FRONTEND_BASE_URL");
+    }
+
+    @Test
+    void detieneElArranqueSinClaveDeRespaldoYNuncaLaMuestra() {
+        String clave = Base64.getEncoder().encodeToString(new byte[20]);
+        ValidacionConfiguracionProduccion validacion =
+                new ValidacionConfiguracionProduccion(SECRETO_FUERTE, WEB, WEB, true, clave, RESPALDOS, ARCHIVOS);
+        assertThatThrownBy(validacion::afterPropertiesSet)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("RESPALDO_CLAVE")
+                .hasMessageNotContaining(clave);
+    }
+
+    private static String claveAleatoria() {
+        byte[] clave = new byte[32];
+        new SecureRandom().nextBytes(clave);
+        return Base64.getEncoder().encodeToString(clave);
     }
 }

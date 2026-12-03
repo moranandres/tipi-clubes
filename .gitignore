@@ -1,5 +1,8 @@
 backend/target/
 backend/uploads/
+backend/respaldos/
+*.tipibak
+*.tipibak.parcial
 node_modules/
 .env
 .idea/
