@@ -1,9 +1,13 @@
 server:
   port: ${SERVER_PORT:8080}
-  forward-headers-strategy: framework
+  forward-headers-strategy: native
   shutdown: graceful
   tomcat:
     max-swallow-size: 10MB
+    remoteip:
+      remote-ip-header: x-forwarded-for
+      protocol-header: x-forwarded-proto
+      internal-proxies: "${TIPI_PROXIES_INTERNOS:10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,100.64.0.0/10,127.0.0.0/8,::1/128,fe80::/10,fc00::/7}"
 
 spring:
   application:

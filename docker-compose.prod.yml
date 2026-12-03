@@ -50,6 +50,7 @@ services:
       RESPALDO_CRON: "${RESPALDO_CRON:-0 30 2 * * *}"
       RESPALDO_RETENCION_DIAS: ${RESPALDO_RETENCION_DIAS:-14}
       RESPALDO_DIR: /var/lib/tipi/respaldos
+      TIPI_PROXIES_INTERNOS: ${TIPI_PROXIES_INTERNOS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,100.64.0.0/10,127.0.0.0/8,::1/128,fe80::/10,fc00::/7}
     volumes:
       - tipi_archivos:/var/lib/tipi/archivos
       - tipi_respaldos:/var/lib/tipi/respaldos
@@ -66,10 +67,29 @@ services:
     environment:
       API_URL: http://backend:8080
       SESION_COOKIE_SEGURA: ${SESION_COOKIE_SEGURA:-true}
+    expose:
+      - "3000"
+
+  proxy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      TIPI_SITIO: ${TIPI_SITIO:?Defina TIPI_SITIO en .env}
+      TIPI_CORREO_ACME: ${TIPI_CORREO_ACME:?Defina TIPI_CORREO_ACME en .env}
+      TIPI_PUERTO_HTTPS: ${TIPI_PUERTO_HTTPS:-443}
     ports:
-      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"
+      - "${TIPI_PUERTO_HTTP:-80}:80"
+      - "${TIPI_PUERTO_HTTPS:-443}:${TIPI_PUERTO_HTTPS:-443}"
+    volumes:
+      - ./herramientas/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_datos:/data
+      - caddy_config:/config
 
 volumes:
   tipi_db:
   tipi_archivos:
   tipi_respaldos:
+  caddy_datos:
+  caddy_config:

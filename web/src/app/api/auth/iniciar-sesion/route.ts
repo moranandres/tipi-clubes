@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@/lib/api/cliente";
 import { COOKIE_SESION, opcionesCookieSesion } from "@/lib/sesion/cookie";
-import { cabecerasDeCliente, esMismoOrigen } from "@/lib/sesion/peticion";
+import { esMismoOrigen } from "@/lib/sesion/peticion";
 
 const ESPERA_MAXIMA_MS = 8000;
 const LONGITUD_MAXIMA = 200;
@@ -41,7 +41,6 @@ export async function POST(request: NextRequest) {
   try {
     const { data, error, response } = await api.POST("/api/auth/login", {
       body: { identificador, password },
-      headers: cabecerasDeCliente(request),
       cache: "no-store",
       signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
     });

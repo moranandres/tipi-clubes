@@ -1,5 +1,5 @@
 import "server-only";
-import { api, type Esquemas } from "./cliente";
+import { apiPublica, type Esquemas } from "./cliente";
 
 export type VerificacionPublica = Esquemas["VerificacionPublicaResponse"];
 
@@ -22,7 +22,7 @@ export function codigoDeConsulta(valor: string | string[] | undefined): string {
 
 export async function verificarCertificado(codigo: string): Promise<ResultadoDeVerificacion> {
   try {
-    const { data, error, response } = await api.GET("/api/publico/certificados/{codigo}", {
+    const { data, error, response } = await apiPublica.GET("/api/publico/certificados/{codigo}", {
       params: { path: { codigo } },
       cache: "no-store",
       signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),

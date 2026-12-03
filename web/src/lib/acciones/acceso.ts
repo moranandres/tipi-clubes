@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { api } from "@/lib/api/cliente";
 import { intentar, type Resultado } from "@/lib/api/con-sesion";
 import {
@@ -50,17 +50,9 @@ function texto(entrada: unknown, campo: string, maximo: number): string {
   return typeof valor === "string" ? valor.slice(0, maximo) : "";
 }
 
-async function opcionesDePeticion(token?: string) {
-  const ip = (await headers()).get("x-forwarded-for");
-  const cabeceras: Record<string, string> = {};
-  if (ip) {
-    cabeceras["X-Forwarded-For"] = ip;
-  }
-  if (token) {
-    cabeceras.Authorization = `Bearer ${token}`;
-  }
+function opcionesDePeticion(token?: string) {
   return {
-    headers: cabeceras,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: "no-store" as const,
     signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
   };
@@ -105,7 +97,7 @@ export async function cambiarClavePropia(entrada: unknown): Promise<ResultadoDeA
   const resultado = await intentar(
     api.POST("/api/auth/cambiar-password", {
       body: { passwordActual: datos.actual, passwordNueva: datos.nueva },
-      ...(await opcionesDePeticion(token)),
+      ...opcionesDePeticion(token),
     }),
   );
 
@@ -143,7 +135,7 @@ export async function solicitarRecuperacion(entrada: unknown): Promise<Resultado
   const resultado = await intentar(
     api.POST("/api/auth/recuperar", {
       body: { identificador },
-      ...(await opcionesDePeticion()),
+      ...opcionesDePeticion(),
     }),
   );
 
@@ -160,7 +152,7 @@ export async function validarEnlaceDeRecuperacion(token: string): Promise<Result
   const resultado = await intentar(
     api.POST("/api/auth/restablecer/validar", {
       body: { token },
-      ...(await opcionesDePeticion()),
+      ...opcionesDePeticion(),
     }),
   );
   if (resultado.estado === 204) {
@@ -189,7 +181,7 @@ export async function restablecerClave(entrada: unknown): Promise<ResultadoDeAcc
   const resultado = await intentar(
     api.POST("/api/auth/restablecer", {
       body: { token: datos.token, passwordNueva: datos.nueva },
-      ...(await opcionesDePeticion()),
+      ...opcionesDePeticion(),
     }),
   );
 

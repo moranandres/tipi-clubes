@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@/lib/api/cliente";
 import { COOKIE_SESION, opcionesCookieVencida } from "@/lib/sesion/cookie";
-import { cabecerasDeCliente, esMismoOrigen } from "@/lib/sesion/peticion";
+import { esMismoOrigen } from "@/lib/sesion/peticion";
 
 const ESPERA_MAXIMA_MS = 5000;
 
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
   if (token) {
     await api
       .POST("/api/auth/logout", {
-        headers: { ...cabecerasDeCliente(request), Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
         signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
       })

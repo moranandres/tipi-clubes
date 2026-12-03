@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_SESION, RUTA_SESION_EXPIRADA } from "./cookie";
-import { cabecerasDeCliente } from "./peticion";
 
 export type OpcionesDeDescarga = {
   headers: Record<string, string>;
@@ -46,7 +45,7 @@ export async function reenviarArchivo(request: NextRequest, reenvio: Reenvio): P
   let respuesta: Response;
   try {
     const { response } = await reenvio.pedir({
-      headers: { ...cabecerasDeCliente(request), Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}` },
       parseAs: "stream",
       cache: "no-store",
       signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),

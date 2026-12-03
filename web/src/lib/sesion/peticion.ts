@@ -1,4 +1,9 @@
+import "server-only";
+import { isIP } from "node:net";
+import { headers } from "next/headers";
 import type { NextRequest } from "next/server";
+
+const PREFIJO_IPV4_EN_IPV6 = "::ffff:";
 
 export function esMismoOrigen(request: NextRequest): boolean {
   const origen = request.headers.get("origin");
@@ -13,7 +18,20 @@ export function esMismoOrigen(request: NextRequest): boolean {
   }
 }
 
-export function cabecerasDeCliente(request: NextRequest): Record<string, string> {
-  const ip = request.headers.get("x-forwarded-for");
-  return ip ? { "X-Forwarded-For": ip } : {};
+export function ipDelCliente(cabeceras: Headers): string | null {
+  const cadena = cabeceras.get("x-forwarded-for");
+  if (!cadena) {
+    return null;
+  }
+  const ultima = cadena.split(",").at(-1)?.trim() ?? "";
+  const minusculas = ultima.toLowerCase();
+  const ip =
+    minusculas.startsWith(PREFIJO_IPV4_EN_IPV6) && isIP(ultima.slice(PREFIJO_IPV4_EN_IPV6.length)) === 4
+      ? ultima.slice(PREFIJO_IPV4_EN_IPV6.length)
+      : ultima;
+  return isIP(ip) === 0 ? null : ip;
+}
+
+export async function ipDeLaPeticionEnCurso(): Promise<string | null> {
+  return ipDelCliente(await headers());
 }

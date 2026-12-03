@@ -2,14 +2,8 @@ import Link from "next/link";
 import { ArrowRight, DatabaseBackup } from "lucide-react";
 import { consultarEstadoDeRespaldos } from "@/lib/api/respaldos";
 import { puedeAdministrarRespaldos } from "@/lib/portal/permisos";
-import {
-  RUTA_RESPALDOS,
-  diagnosticar,
-  textoDeMotivo,
-  textoDeVariables,
-} from "@/lib/portal/reglas-respaldos";
+import { RUTA_RESPALDOS, diagnosticar, textoDeMotivo } from "@/lib/portal/reglas-respaldos";
 import { exigirSesion } from "@/lib/sesion/usuario";
-import { ConVariables } from "./PiezasDeRespaldo";
 
 export async function AvisoDeRespaldosEnPanel() {
   const usuario = await exigirSesion();
@@ -23,15 +17,9 @@ export async function AvisoDeRespaldosEnPanel() {
   }
 
   const diagnostico = diagnosticar(resultado.datos, resultado.consultadoEn);
-  if (diagnostico.salud !== "atencion" && diagnostico.salud !== "deshabilitado") {
+  if (diagnostico.salud !== "atencion") {
     return null;
   }
-
-  const atencion = diagnostico.salud === "atencion";
-  const titulo = atencion ? "Los respaldos necesitan atención" : "Los respaldos están desactivados";
-  const detalle = atencion
-    ? textoDeMotivo(diagnostico.motivos[0], resultado.consultadoEn)
-    : `En este servidor no se generan copias cifradas. ${textoDeVariables(diagnostico.variablesFaltantes)}`;
 
   return (
     <section
@@ -40,16 +28,16 @@ export async function AvisoDeRespaldosEnPanel() {
     >
       <span
         aria-hidden="true"
-        className={`grid size-10 shrink-0 place-items-center rounded-control bg-superficie-alta ${atencion ? "text-error" : "text-aviso"}`}
+        className="grid size-10 shrink-0 place-items-center rounded-control bg-superficie-alta text-error"
       >
         <DatabaseBackup size={20} />
       </span>
       <div className="min-w-0">
         <h2 id="aviso-de-respaldos" className="text-lg font-medium">
-          {titulo}
+          Los respaldos necesitan atención
         </h2>
         <p className="mt-1 max-w-[65ch] text-tenue">
-          <ConVariables texto={detalle} />
+          {textoDeMotivo(diagnostico.motivos[0], resultado.consultadoEn)}
         </p>
         <Link
           href={RUTA_RESPALDOS}

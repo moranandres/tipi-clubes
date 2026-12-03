@@ -70,13 +70,14 @@ npm run build
 
 ## Despliegue en producción
 
-El despliegue recomendado usa `docker-compose.prod.yml`, que levanta tres servicios con volúmenes persistentes:
+El despliegue recomendado usa `docker-compose.prod.yml`, que levanta cuatro servicios con volúmenes persistentes:
 
 | Servicio | Imagen | Detalle |
 | --- | --- | --- |
 | `db` | `postgres:16-alpine` | Datos en el volumen `tipi_db`. No publica puertos. |
 | `backend` | `backend/Dockerfile` | Perfil `prod`, Flyway valida y migra el esquema (`ddl-auto=validate`). Archivos subidos en el volumen `tipi_archivos`. Solo accesible dentro de la red de Docker. |
-| `web` | `web/Dockerfile` | Servidor `standalone` de Next.js en el puerto 3000, publicado en `127.0.0.1` para el proxy inverso. |
+| `web` | `web/Dockerfile` | Servidor `standalone` de Next.js en el puerto 3000. Solo accesible dentro de la red de Docker. |
+| `proxy` | `caddy:2.11.9-alpine` | Proxy inverso con HTTPS (`herramientas/proxy/Caddyfile`) hacia `web:3000`. Único servicio publicado: `TIPI_PUERTO_HTTP` (80) redirige a HTTPS y `TIPI_PUERTO_HTTPS` (443) atiende el sitio `TIPI_SITIO`. Certificados en los volúmenes `caddy_datos` y `caddy_config`. |
 
 Pasos:
 
@@ -92,7 +93,9 @@ Pasos:
    docker compose -f docker-compose.prod.yml --env-file .env up -d --build
    ```
 
-3. Publicar `web` detrás de un proxy inverso con HTTPS (Nginx, Caddy o balanceador) que apunte a `127.0.0.1:3000` y reenvíe `Host`, `X-Forwarded-For` y `X-Forwarded-Proto`. El backend no necesita exponerse: `web` lo consume por la red interna (`http://backend:8080`).
+3. HTTPS: el servicio `proxy` (Caddy 2) ya viene incluido. Con un dominio real en `TIPI_SITIO` (por ejemplo `clubes.ejemplo.ec`), con su DNS apuntando al servidor y los puertos 80 y 443 abiertos, Caddy obtiene y renueva solo el certificado de Let's Encrypt (avisos de vencimiento a `TIPI_CORREO_ACME`); en ese caso `TIPI_PUERTO_HTTP` y `TIPI_PUERTO_HTTPS` deben quedar en 80 y 443. Con `TIPI_SITIO=localhost:8443` usa su CA interna, útil para ensayos. `FRONTEND_BASE_URL` y `CORS_ALLOWED_ORIGINS` deben ser `https://` seguido del valor de `TIPI_SITIO`. Caddy descarta el `X-Forwarded-For` que envíe el navegador y reenvía a `web` solo la IP real de la conexión; `web` la valida y la pasa al backend, que solo la acepta si la petición viene de un proxy de `TIPI_PROXIES_INTERNOS`. Ni `web` ni el backend se publican en el host.
+
+   Para usar un proxy propio del servidor (por ejemplo Nginx) en lugar de Caddy, publique `web` solo en `127.0.0.1:3000` con un archivo de Compose adicional fuera del repositorio que agregue a `web` la clave `ports` con `"127.0.0.1:3000:3000"`, y levante solo `db`, `backend` y `web` (`docker compose -f docker-compose.prod.yml -f <su-archivo>.yml up -d db backend web`; `TIPI_SITIO` y `TIPI_CORREO_ACME` siguen siendo obligatorias en el `.env`). Ese proxy debe reemplazar `X-Forwarded-For` por la IP de la conexión, nunca agregarla a la que trae el cliente: en Nginx, `proxy_set_header X-Forwarded-For $remote_addr;` y no `$proxy_add_x_forwarded_for`, además de `proxy_set_header Host $host;` y `proxy_set_header X-Forwarded-Proto $scheme;`.
 4. En el primer arranque, si la base está vacía, se crea el usuario `admin` con `ADMIN_INITIAL_PASSWORD`; el sistema obliga a cambiarla en el primer acceso.
 5. Respaldos: el backend genera cada día, a las 02:30 de Guayaquil (`RESPALDO_CRON`), un único archivo cifrado `tipi-respaldo-AAAAMMDD-HHmmss.tipibak` con el `pg_dump` de la base y todo el contenido de `tipi_archivos` (los PDF e imágenes de autorizaciones, evidencias y certificados; en PostgreSQL solo quedan sus metadatos y rutas). Los guarda en el volumen `tipi_respaldos`, conserva `RESPALDO_RETENCION_DIAS` días y nunca borra los 3 más recientes. Un administrador puede lanzar uno manual y ver su estado en `/api/respaldos`; ningún endpoint descarga un respaldo. Genere `RESPALDO_CLAVE` una sola vez y guárdela **fuera del servidor** (gestor de contraseñas o sobre sellado): sin esa clave ningún respaldo se puede descifrar, y quien la tenga junto con el volumen puede leer datos personales de menores de edad. Para guardar copias en otro equipo, copie los `.tipibak` del volumen `tipi_respaldos`; viajan cifrados. Para verificar o restaurar un respaldo use `herramientas/respaldos/restaurar.sh verificar|restaurar` (o `restaurar.ps1` en Windows): solo restaura sobre una base y un volumen de archivos vacíos, con el `backend` detenido.
 
@@ -138,6 +141,7 @@ El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos 
 | `RECUPERACION_MINUTOS_VALIDEZ` | No | `30` | Vigencia del enlace de recuperación. |
 | `OPENAPI_ENABLED` | No | `true` en dev, `false` en prod | Publica `/v3/api-docs` y Swagger UI. |
 | `PUBLIC_STATS_CACHE_SECONDS` | No | `300` | Caché de las estadísticas públicas. |
+| `TIPI_PROXIES_INTERNOS` | No | `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,100.64.0.0/10,127.0.0.0/8,::1/128,fe80::/10,fc00::/7` | Proxies de confianza (CIDR separados por comas, o una expresión regular) para el `RemoteIpValve` de Tomcat: el backend solo toma la IP del cliente de `X-Forwarded-For` si la conexión llega desde una de estas redes, y en una cadena toma el primer valor no confiable desde la derecha. El valor por defecto es el mismo de Tomcat 11 (redes privadas y loopback). Vacía en el `.env` usa ese valor por defecto. |
 
 ### Variables de entorno de `web/`
 
@@ -149,4 +153,11 @@ El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos 
 
 ### Variables del `docker-compose.prod.yml`
 
-Además de las anteriores, el archivo `.env` de la raíz define `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD` (usadas por `db` y por el backend), `WEB_BIND` y `WEB_PORT` (dónde se publica `web`, por defecto `127.0.0.1:3000`) y `TIPI_VERSION` (etiqueta de las imágenes).
+Además de las anteriores, el archivo `.env` de la raíz define `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD` (usadas por `db` y por el backend), `TIPI_VERSION` (etiqueta de las imágenes) y las del proxy:
+
+| Variable | Obligatoria | Valor por defecto | Descripción |
+| --- | --- | --- | --- |
+| `TIPI_SITIO` | Sí | Ninguno | Dirección del sitio en Caddy: el dominio público (`clubes.ejemplo.ec`) o `localhost:8443` para un ensayo local. |
+| `TIPI_CORREO_ACME` | Sí | Ninguno | Correo de la cuenta de Let's Encrypt para los avisos del certificado. |
+| `TIPI_PUERTO_HTTP` | No | `80` | Puerto del host que redirige a HTTPS. |
+| `TIPI_PUERTO_HTTPS` | No | `443` | Puerto HTTPS del host y del sitio dentro de Caddy; si no es 443, `TIPI_SITIO` debe llevar ese mismo puerto. |
