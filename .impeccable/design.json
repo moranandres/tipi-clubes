@@ -1,0 +1,535 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T15:20:26.475Z",
+  "title": "Design System: TIPI 3.0",
+  "extensions": {
+    "colorMeta": {
+      "fondo-oscuro": {
+        "role": "neutral",
+        "displayName": "Fondo (oscuro)",
+        "canonical": "oklch(15.9% 0.016 266.6)",
+        "tonalRamp": [
+          "oklch(15% 0.008 266.6)",
+          "oklch(26% 0.012 266.6)",
+          "oklch(37% 0.014 266.6)",
+          "oklch(48% 0.016 266.6)",
+          "oklch(59% 0.016 266.6)",
+          "oklch(70% 0.015 266.6)",
+          "oklch(82% 0.013 266.6)",
+          "oklch(95% 0.008 266.6)"
+        ]
+      },
+      "superficie-oscuro": {
+        "role": "neutral",
+        "displayName": "Superficie (oscuro)",
+        "canonical": "oklch(21% 0.025 266.8)",
+        "tonalRamp": [
+          "oklch(15% 0.013 266.8)",
+          "oklch(26% 0.019 266.8)",
+          "oklch(37% 0.023 266.8)",
+          "oklch(48% 0.025 266.8)",
+          "oklch(59% 0.025 266.8)",
+          "oklch(70% 0.023 266.8)",
+          "oklch(82% 0.02 266.8)",
+          "oklch(95% 0.013 266.8)"
+        ]
+      },
+      "superficie-alta-oscuro": {
+        "role": "neutral",
+        "displayName": "Superficie alta (oscuro)",
+        "canonical": "oklch(25.3% 0.032 265.9)",
+        "tonalRamp": [
+          "oklch(15% 0.017 265.9)",
+          "oklch(26% 0.024 265.9)",
+          "oklch(37% 0.029 265.9)",
+          "oklch(48% 0.032 265.9)",
+          "oklch(59% 0.032 265.9)",
+          "oklch(70% 0.03 265.9)",
+          "oklch(82% 0.025 265.9)",
+          "oklch(95% 0.017 265.9)"
+        ]
+      },
+      "linea-oscuro": {
+        "role": "neutral",
+        "displayName": "Línea (oscuro)",
+        "canonical": "oklch(31.9% 0.038 267.4)",
+        "tonalRamp": [
+          "oklch(15% 0.02 267.4)",
+          "oklch(26% 0.029 267.4)",
+          "oklch(37% 0.034 267.4)",
+          "oklch(48% 0.037 267.4)",
+          "oklch(59% 0.038 267.4)",
+          "oklch(70% 0.035 267.4)",
+          "oklch(82% 0.03 267.4)",
+          "oklch(95% 0.02 267.4)"
+        ]
+      },
+      "tinta-oscuro": {
+        "role": "neutral",
+        "displayName": "Tinta (oscuro)",
+        "canonical": "oklch(94.5% 0.009 258.3)",
+        "tonalRamp": [
+          "oklch(15% 0.005 258.3)",
+          "oklch(26% 0.007 258.3)",
+          "oklch(37% 0.008 258.3)",
+          "oklch(48% 0.009 258.3)",
+          "oklch(59% 0.009 258.3)",
+          "oklch(70% 0.008 258.3)",
+          "oklch(82% 0.007 258.3)",
+          "oklch(95% 0.005 258.3)"
+        ]
+      },
+      "tenue-oscuro": {
+        "role": "neutral",
+        "displayName": "Tenue (oscuro)",
+        "canonical": "oklch(65.5% 0.026 262.1)",
+        "tonalRamp": [
+          "oklch(15% 0.014 262.1)",
+          "oklch(26% 0.02 262.1)",
+          "oklch(37% 0.024 262.1)",
+          "oklch(48% 0.026 262.1)",
+          "oklch(59% 0.026 262.1)",
+          "oklch(70% 0.024 262.1)",
+          "oklch(82% 0.02 262.1)",
+          "oklch(95% 0.014 262.1)"
+        ]
+      },
+      "acento-oscuro": {
+        "role": "primary",
+        "displayName": "Azul de taller (oscuro)",
+        "canonical": "oklch(75.6% 0.132 242.1)",
+        "tonalRamp": [
+          "oklch(15% 0.069 242.1)",
+          "oklch(26% 0.099 242.1)",
+          "oklch(37% 0.119 242.1)",
+          "oklch(48% 0.13 242.1)",
+          "oklch(59% 0.131 242.1)",
+          "oklch(70% 0.123 242.1)",
+          "oklch(82% 0.103 242.1)",
+          "oklch(95% 0.069 242.1)"
+        ]
+      },
+      "sobre-acento-oscuro": {
+        "role": "primary",
+        "displayName": "Tinta sobre acento (oscuro)",
+        "canonical": "oklch(15.9% 0.016 266.6)",
+        "tonalRamp": [
+          "oklch(15% 0.008 266.6)",
+          "oklch(26% 0.012 266.6)",
+          "oklch(37% 0.014 266.6)",
+          "oklch(48% 0.016 266.6)",
+          "oklch(59% 0.016 266.6)",
+          "oklch(70% 0.015 266.6)",
+          "oklch(82% 0.013 266.6)",
+          "oklch(95% 0.008 266.6)"
+        ]
+      },
+      "exito-oscuro": {
+        "role": "status",
+        "displayName": "Éxito (oscuro)",
+        "canonical": "oklch(78.5% 0.134 160)",
+        "tonalRamp": [
+          "oklch(15% 0.07 160)",
+          "oklch(26% 0.101 160)",
+          "oklch(37% 0.121 160)",
+          "oklch(48% 0.132 160)",
+          "oklch(59% 0.133 160)",
+          "oklch(70% 0.125 160)",
+          "oklch(82% 0.105 160)",
+          "oklch(95% 0.07 160)"
+        ]
+      },
+      "aviso-oscuro": {
+        "role": "status",
+        "displayName": "Aviso (oscuro)",
+        "canonical": "oklch(83.4% 0.141 85.4)",
+        "tonalRamp": [
+          "oklch(15% 0.074 85.4)",
+          "oklch(26% 0.106 85.4)",
+          "oklch(37% 0.127 85.4)",
+          "oklch(48% 0.139 85.4)",
+          "oklch(59% 0.14 85.4)",
+          "oklch(70% 0.132 85.4)",
+          "oklch(82% 0.111 85.4)",
+          "oklch(95% 0.074 85.4)"
+        ]
+      },
+      "error-oscuro": {
+        "role": "status",
+        "displayName": "Error (oscuro)",
+        "canonical": "oklch(75.9% 0.144 26.1)",
+        "tonalRamp": [
+          "oklch(15% 0.076 26.1)",
+          "oklch(26% 0.108 26.1)",
+          "oklch(37% 0.13 26.1)",
+          "oklch(48% 0.142 26.1)",
+          "oklch(59% 0.143 26.1)",
+          "oklch(70% 0.134 26.1)",
+          "oklch(82% 0.113 26.1)",
+          "oklch(95% 0.076 26.1)"
+        ]
+      },
+      "fondo-claro": {
+        "role": "neutral",
+        "displayName": "Fondo (claro)",
+        "canonical": "oklch(95.4% 0.005 258.3)",
+        "tonalRamp": [
+          "oklch(15% 0.003 258.3)",
+          "oklch(26% 0.004 258.3)",
+          "oklch(37% 0.005 258.3)",
+          "oklch(48% 0.005 258.3)",
+          "oklch(59% 0.005 258.3)",
+          "oklch(70% 0.005 258.3)",
+          "oklch(82% 0.004 258.3)",
+          "oklch(95% 0.003 258.3)"
+        ]
+      },
+      "superficie-claro": {
+        "role": "neutral",
+        "displayName": "Superficie (claro)",
+        "canonical": "oklch(92.1% 0.008 260.7)",
+        "tonalRamp": [
+          "oklch(15% 0.004 260.7)",
+          "oklch(26% 0.006 260.7)",
+          "oklch(37% 0.007 260.7)",
+          "oklch(48% 0.008 260.7)",
+          "oklch(59% 0.008 260.7)",
+          "oklch(70% 0.007 260.7)",
+          "oklch(82% 0.006 260.7)",
+          "oklch(95% 0.004 260.7)"
+        ]
+      },
+      "superficie-alta-claro": {
+        "role": "neutral",
+        "displayName": "Superficie alta (claro)",
+        "canonical": "oklch(89% 0.009 258.3)",
+        "tonalRamp": [
+          "oklch(15% 0.005 258.3)",
+          "oklch(26% 0.007 258.3)",
+          "oklch(37% 0.008 258.3)",
+          "oklch(48% 0.009 258.3)",
+          "oklch(59% 0.009 258.3)",
+          "oklch(70% 0.008 258.3)",
+          "oklch(82% 0.007 258.3)",
+          "oklch(95% 0.005 258.3)"
+        ]
+      },
+      "linea-claro": {
+        "role": "neutral",
+        "displayName": "Línea (claro)",
+        "canonical": "oklch(83.2% 0.014 262.4)",
+        "tonalRamp": [
+          "oklch(15% 0.007 262.4)",
+          "oklch(26% 0.011 262.4)",
+          "oklch(37% 0.013 262.4)",
+          "oklch(48% 0.014 262.4)",
+          "oklch(59% 0.014 262.4)",
+          "oklch(70% 0.013 262.4)",
+          "oklch(82% 0.011 262.4)",
+          "oklch(95% 0.007 262.4)"
+        ]
+      },
+      "tinta-claro": {
+        "role": "neutral",
+        "displayName": "Tinta (claro)",
+        "canonical": "oklch(15.4% 0.005 264.4)",
+        "tonalRamp": [
+          "oklch(15% 0.003 264.4)",
+          "oklch(26% 0.004 264.4)",
+          "oklch(37% 0.005 264.4)",
+          "oklch(48% 0.005 264.4)",
+          "oklch(59% 0.005 264.4)",
+          "oklch(70% 0.005 264.4)",
+          "oklch(82% 0.004 264.4)",
+          "oklch(95% 0.003 264.4)"
+        ]
+      },
+      "tenue-claro": {
+        "role": "neutral",
+        "displayName": "Tenue (claro)",
+        "canonical": "oklch(45.7% 0.014 269.4)",
+        "tonalRamp": [
+          "oklch(15% 0.007 269.4)",
+          "oklch(26% 0.011 269.4)",
+          "oklch(37% 0.013 269.4)",
+          "oklch(48% 0.014 269.4)",
+          "oklch(59% 0.014 269.4)",
+          "oklch(70% 0.013 269.4)",
+          "oklch(82% 0.011 269.4)",
+          "oklch(95% 0.007 269.4)"
+        ]
+      },
+      "acento-claro": {
+        "role": "primary",
+        "displayName": "Azul de taller (claro)",
+        "canonical": "oklch(45.5% 0.265 267.2)",
+        "tonalRamp": [
+          "oklch(15% 0.139 267.2)",
+          "oklch(26% 0.199 267.2)",
+          "oklch(37% 0.24 267.2)",
+          "oklch(48% 0.261 267.2)",
+          "oklch(59% 0.264 267.2)",
+          "oklch(70% 0.247 267.2)",
+          "oklch(82% 0.208 267.2)",
+          "oklch(95% 0.139 267.2)"
+        ]
+      },
+      "sobre-acento-claro": {
+        "role": "primary",
+        "displayName": "Tinta sobre acento (claro)",
+        "canonical": "oklch(100% 0 0)",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(26% 0 0)",
+          "oklch(37% 0 0)",
+          "oklch(48% 0 0)",
+          "oklch(59% 0 0)",
+          "oklch(70% 0 0)",
+          "oklch(82% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "exito-claro": {
+        "role": "status",
+        "displayName": "Éxito (claro)",
+        "canonical": "oklch(46.7% 0.107 155.6)",
+        "tonalRamp": [
+          "oklch(15% 0.056 155.6)",
+          "oklch(26% 0.08 155.6)",
+          "oklch(37% 0.097 155.6)",
+          "oklch(48% 0.105 155.6)",
+          "oklch(59% 0.106 155.6)",
+          "oklch(70% 0.1 155.6)",
+          "oklch(82% 0.084 155.6)",
+          "oklch(95% 0.056 155.6)"
+        ]
+      },
+      "aviso-claro": {
+        "role": "status",
+        "displayName": "Aviso (claro)",
+        "canonical": "oklch(47.1% 0.099 76.3)",
+        "tonalRamp": [
+          "oklch(15% 0.052 76.3)",
+          "oklch(26% 0.074 76.3)",
+          "oklch(37% 0.089 76.3)",
+          "oklch(48% 0.098 76.3)",
+          "oklch(59% 0.099 76.3)",
+          "oklch(70% 0.092 76.3)",
+          "oklch(82% 0.078 76.3)",
+          "oklch(95% 0.052 76.3)"
+        ]
+      },
+      "error-claro": {
+        "role": "status",
+        "displayName": "Error (claro)",
+        "canonical": "oklch(50.1% 0.178 28.7)",
+        "tonalRamp": [
+          "oklch(15% 0.094 28.7)",
+          "oklch(26% 0.134 28.7)",
+          "oklch(37% 0.161 28.7)",
+          "oklch(48% 0.175 28.7)",
+          "oklch(59% 0.177 28.7)",
+          "oklch(70% 0.166 28.7)",
+          "oklch(82% 0.14 28.7)",
+          "oklch(95% 0.094 28.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Titular",
+        "purpose": "Titular de la landing (--text-titular)."
+      },
+      "headline": {
+        "displayName": "Sección",
+        "purpose": "Títulos de sección de la landing, el acceso y la verificación (--text-seccion)."
+      },
+      "cifra": {
+        "displayName": "Cifra",
+        "purpose": "Números destacados de la landing (--text-cifra) con cifras tabulares."
+      },
+      "title": {
+        "displayName": "Título de página",
+        "purpose": "Título de cada página del portal."
+      },
+      "title-seccion": {
+        "displayName": "Título de bloque",
+        "purpose": "Títulos de bloques dentro del portal."
+      },
+      "body": {
+        "displayName": "Texto",
+        "purpose": "Texto de tablas, menú y contenido del portal."
+      },
+      "label": {
+        "displayName": "Etiqueta",
+        "purpose": "Encabezados de columna, términos, ayudas y mensajes."
+      },
+      "codigo": {
+        "displayName": "Código",
+        "purpose": "Códigos EST-, códigos de certificado y el 3.0 de la marca, en DM Mono."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sombra-oscuro",
+        "value": "0 18px 40px -18px oklch(0% 0 0 / 0.7)",
+        "purpose": "Piezas elevadas del collage de la landing en tema oscuro (--sombra)."
+      },
+      {
+        "name": "sombra-claro",
+        "value": "0 18px 40px -22px oklch(30% 0.05 265 / 0.45)",
+        "purpose": "Piezas elevadas del collage de la landing en tema claro (--sombra)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-salida",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Respuestas de interacción: botones, tarjetas, campos y salida del cajón."
+      },
+      {
+        "name": "ease-movimiento",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Desplazamientos de elementos en pantalla."
+      },
+      {
+        "name": "ease-cajon",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Entrada del cajón del menú móvil (240 ms)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "40rem"
+      },
+      {
+        "name": "md",
+        "value": "48rem"
+      },
+      {
+        "name": "lg",
+        "value": "64rem"
+      },
+      {
+        "name": "xl",
+        "value": "80rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "boton-primario",
+      "description": "Acción principal de cada vista o formulario.",
+      "html": "<button class=\"ds-boton-primario\">Guardar cambios</button>",
+      "css": ".ds-boton-primario{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;height:2.75rem;padding:0 1.25rem;border:none;border-radius:var(--radius-control, 10px);font-family:var(--font-sans, 'Instrument Sans', system-ui, sans-serif);font-size:0.9375rem;font-weight:500;cursor:pointer;transition:transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);background:var(--acento);color:var(--sobre-acento);} .ds-boton-primario:hover{background:color-mix(in oklch, var(--acento) 90%, transparent);} .ds-boton-primario:focus-visible{outline:2px solid var(--acento);outline-offset:3px;} .ds-boton-primario:active{transform:scale(0.97);}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "boton-secundario",
+      "description": "Acciones alternativas junto al primario.",
+      "html": "<button class=\"ds-boton-secundario\">Cancelar</button>",
+      "css": ".ds-boton-secundario{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;height:2.75rem;padding:0 1.25rem;border:none;border-radius:var(--radius-control, 10px);font-family:var(--font-sans, 'Instrument Sans', system-ui, sans-serif);font-size:0.9375rem;font-weight:500;cursor:pointer;transition:transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);background:var(--superficie);color:var(--tinta);} .ds-boton-secundario:hover{background:var(--superficie-alta);} .ds-boton-secundario:focus-visible{outline:2px solid var(--acento);outline-offset:3px;} .ds-boton-secundario:active{transform:scale(0.97);}"
+    },
+    {
+      "name": "Botón de peligro",
+      "kind": "button",
+      "refersTo": "boton-peligro",
+      "description": "Acciones destructivas o de rechazo.",
+      "html": "<button class=\"ds-boton-peligro\">Rechazar solicitud</button>",
+      "css": ".ds-boton-peligro{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;height:2.75rem;padding:0 1.25rem;border:none;border-radius:var(--radius-control, 10px);font-family:var(--font-sans, 'Instrument Sans', system-ui, sans-serif);font-size:0.9375rem;font-weight:500;cursor:pointer;transition:transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);background:var(--superficie-alta);color:var(--error);} .ds-boton-peligro:hover{background:var(--linea);} .ds-boton-peligro:focus-visible{outline:2px solid var(--acento);outline-offset:3px;} .ds-boton-peligro:active{transform:scale(0.97);}"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "campo",
+      "description": "Campo con etiqueta superior y mensaje de ayuda o error debajo.",
+      "html": "<div class=\"ds-campo\"><label class=\"ds-campo-etiqueta\" for=\"ds-campo-codigo\">Código del certificado</label><input class=\"ds-campo-control\" id=\"ds-campo-codigo\" placeholder=\"TIPI-0000-0000\"><p class=\"ds-campo-mensaje\">Está impreso junto al QR.</p></div>",
+      "css": ".ds-campo{font-family:var(--font-sans, 'Instrument Sans', system-ui, sans-serif);color:var(--tinta);} .ds-campo-etiqueta{display:block;font-size:0.9375rem;font-weight:500;} .ds-campo-control{display:block;width:100%;margin-top:0.5rem;height:3rem;padding:0 0.875rem;border:1px solid var(--linea);border-radius:var(--radius-control, 10px);background:var(--superficie);color:var(--tinta);font-size:1rem;transition:border-color 150ms cubic-bezier(0.23, 1, 0.32, 1);} .ds-campo-control::placeholder{color:var(--tenue);} .ds-campo-control:hover{border-color:var(--tenue);} .ds-campo-control:focus-visible{border-color:var(--acento);outline:2px solid var(--acento);outline-offset:0;} .ds-campo-mensaje{margin-top:0.375rem;min-height:1.25rem;font-size:0.875rem;color:var(--tenue);}"
+    },
+    {
+      "name": "Opción del menú lateral",
+      "kind": "nav",
+      "refersTo": "menu-opcion",
+      "description": "Opción del menú del portal; la activa sube un escalón tonal y su ícono toma el acento.",
+      "html": "<nav class=\"ds-menu\"><a class=\"ds-menu-opcion ds-menu-opcion-activa\" aria-current=\"page\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/></svg><span>Asistencia</span></a><a class=\"ds-menu-opcion\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/></svg><span>Evidencias</span></a></nav>",
+      "css": ".ds-menu{display:flex;flex-direction:column;gap:0.125rem;width:15rem;font-family:var(--font-sans, 'Instrument Sans', system-ui, sans-serif);} .ds-menu-opcion{display:flex;align-items:center;gap:0.75rem;height:2.5rem;padding:0 0.75rem;border-radius:var(--radius-control, 10px);color:var(--tenue);font-size:0.9375rem;text-decoration:none;transition:color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);} .ds-menu-opcion:hover{background:var(--superficie);color:var(--tinta);} .ds-menu-opcion:focus-visible{outline:2px solid var(--acento);outline-offset:3px;} .ds-menu-opcion-activa{background:var(--superficie-alta);color:var(--tinta);font-weight:500;} .ds-menu-opcion-activa svg{color:var(--acento);}"
+    },
+    {
+      "name": "Tarjeta de métrica",
+      "kind": "card",
+      "refersTo": "tarjeta-metrica",
+      "description": "Indicador del panel con etiqueta, cifra tabular y punto de estado.",
+      "html": "<a class=\"ds-metrica\" href=\"#\"><span class=\"ds-metrica-etiqueta\">Sesiones esta semana</span><span class=\"ds-metrica-cifra\">12</span><span class=\"ds-metrica-detalle\"><span class=\"ds-punto ds-punto-exito\"></span>Al día</span></a>",
+      "css": ".ds-metrica{display:flex;flex-direction:column;width:16rem;padding:1.25rem;border-radius:var(--radius-pieza, 14px);background:var(--superficie);color:var(--tinta);font-family:var(--font-sans, 'Instrument Sans', system-ui, sans-serif);text-decoration:none;transition:transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);} .ds-metrica:hover{background:var(--superficie-alta);} .ds-metrica:focus-visible{outline:2px solid var(--acento);outline-offset:3px;} .ds-metrica:active{transform:scale(0.98);} .ds-metrica-etiqueta{font-size:0.9375rem;color:var(--tenue);} .ds-metrica-cifra{margin-top:1rem;font-size:2.25rem;font-weight:500;line-height:1;letter-spacing:-0.025em;font-variant-numeric:tabular-nums lining-nums;} .ds-metrica-detalle{display:flex;align-items:center;gap:0.5rem;margin-top:0.75rem;font-size:0.875rem;color:var(--tenue);} .ds-punto{width:6px;height:6px;border-radius:9999px;flex-shrink:0;} .ds-punto-exito{background:var(--exito);}"
+    },
+    {
+      "name": "Punto de estado",
+      "kind": "chip",
+      "description": "Estado de un registro: punto de color de 6 px seguido de su texto.",
+      "html": "<span class=\"ds-estado\"><span class=\"ds-estado-punto ds-estado-aviso\"></span>Pendiente de aprobación</span>",
+      "css": ".ds-estado{display:inline-flex;align-items:center;gap:0.5rem;white-space:nowrap;font-family:var(--font-sans, 'Instrument Sans', system-ui, sans-serif);font-size:0.9375rem;color:var(--tinta);} .ds-estado-punto{width:6px;height:6px;border-radius:9999px;flex-shrink:0;} .ds-estado-aviso{background:var(--aviso);}"
+    },
+    {
+      "name": "Código",
+      "kind": "custom",
+      "description": "Códigos de estudiante y de certificado en DM Mono.",
+      "html": "<span class=\"ds-codigo\">EST-0142</span>",
+      "css": ".ds-codigo{font-family:var(--font-mono, 'DM Mono', ui-monospace, monospace);font-size:0.875rem;color:var(--tinta);}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La bitácora técnica",
+    "overview": "El registro ordenado de un taller de robótica: neutros fríos, texto de alto contraste, un único acento azul y piezas suavemente redondeadas que agrupan la información sin adornarla. La marca vive en la precisión (cifras tabulares, códigos en monoespaciada, puntos de estado) y no en la decoración.\n\nLos tokens viven en `web/src/app/globals.css`. El tema oscuro es `:root` y `[data-theme=\"dark\"]`; el claro es `[data-theme=\"light\"]`; `next-themes` usa `attribute=\"data-theme\"` y `defaultTheme=\"system\"`. Ambos temas comparten nombres (`--fondo`, `--superficie`, `--superficie-alta`, `--linea`, `--tinta`, `--tenue`, `--acento`, `--sobre-acento`, `--exito`, `--aviso`, `--error`, `--sombra`); en el frontmatter llevan el sufijo `-oscuro` o `-claro`.\n\nEl portal es denso: filas compactas, tablas en escritorio y tarjetas en móvil, movimiento mínimo. La landing tiene más aire y titulares grandes con el mismo vocabulario.",
+    "keyCharacteristics": [
+      "Tema oscuro y claro según el sistema.",
+      "Un solo acento azul para acción, foco, selección y opción activa.",
+      "Profundidad por capas tonales, casi sin sombras.",
+      "Instrument Sans para el texto; DM Mono solo para códigos.",
+      "Estado con punto de color de 6 px más texto."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "El azul `--acento` es el único color de marca y se reserva para acción, foco y selección.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paired Theme Rule",
+        "body": "Todo color sale de un token que existe en los dos temas; no hay colores literales en componentes.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Toda cifra comparable usa la utilidad `cifras` (`tabular-nums lining-nums`) con Instrument Sans.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono Is For Codes Rule",
+        "body": "DM Mono solo identifica códigos.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tonal Step Rule",
+        "body": "Una pieza se separa de su fondo subiendo un escalón tonal, no con sombra.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** tomar todo color de los tokens de `globals.css` y revisar ambos temas.",
+      "**Do** usar `--ease-salida` para interacción, `--ease-movimiento` para desplazamientos y `--ease-cajon` para el cajón, con transiciones de 140 ms a 280 ms.",
+      "**Do** dar a todo movimiento su versión con `prefers-reduced-motion`.",
+      "**Do** mostrar estado con punto de color más texto."
+    ],
+    "donts": [
+      "**Don't** cambiar la paleta ni las fuentes.",
+      "**Don't** animar tablas, filtros ni tareas repetitivas.",
+      "**Don't** usar degradados ni brillos decorativos, ilustraciones infantiles ni plantillas genéricas de panel administrativo.",
+      "**Don't** mostrar fotos o nombres de menores como recurso visual.",
+      "**Don't** añadir sombras para separar piezas del portal."
+    ]
+  }
+}
