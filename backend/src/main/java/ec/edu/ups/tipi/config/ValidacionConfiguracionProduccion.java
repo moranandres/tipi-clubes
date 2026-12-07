@@ -1,5 +1,7 @@
 package ec.edu.ups.tipi.config;
 
+import ec.edu.ups.tipi.correo.ConfiguracionCorreo;
+import ec.edu.ups.tipi.correo.DireccionesCorreo;
 import ec.edu.ups.tipi.respaldos.ClaveRespaldo;
 import ec.edu.ups.tipi.respaldos.DirectorioRespaldos;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +24,7 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
 
     static final int LONGITUD_MINIMA_SECRETO = 64;
     private static final List<String> MARCAS_DE_DESARROLLO = List.of("desarrollo", "cambiala", "changeme", "secret");
+    private static final List<String> SERVIDORES_DE_DESARROLLO = List.of("localhost", "127.0.0.1", "::1", "mailpit");
 
     private final String jwtSecret;
     private final String frontendBaseUrl;
@@ -30,6 +33,7 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
     private final String claveRespaldo;
     private final String directorioRespaldos;
     private final String directorioArchivos;
+    private final Correo correo;
 
     public ValidacionConfiguracionProduccion(@Value("${tipi.security.jwt-secret}") String jwtSecret,
                                              @Value("${tipi.frontend.base-url}") String frontendBaseUrl,
@@ -37,7 +41,22 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
                                              @Value("${tipi.respaldos.habilitado}") boolean respaldosHabilitados,
                                              @Value("${tipi.respaldos.clave:}") String claveRespaldo,
                                              @Value("${tipi.respaldos.directorio}") String directorioRespaldos,
-                                             @Value("${tipi.storage.directorio}") String directorioArchivos) {
+                                             @Value("${tipi.storage.directorio}") String directorioArchivos,
+                                             @Value("${spring.mail.host:}") String servidorCorreo,
+                                             @Value("${tipi.correo.remitente:}") String remitente,
+                                             @Value("${spring.mail.properties.mail.smtp.auth:false}") boolean autenticacion,
+                                             @Value("${spring.mail.username:}") String usuarioCorreo,
+                                             @Value("${spring.mail.password:}") String contrasenaCorreo,
+                                             @Value("${spring.mail.properties.mail.smtp.ssl.enable:false}") boolean ssl,
+                                             @Value("${spring.mail.properties.mail.smtp.starttls.enable:false}") boolean starttls) {
+        this(jwtSecret, frontendBaseUrl, origenesCors, respaldosHabilitados, claveRespaldo, directorioRespaldos,
+                directorioArchivos, new Correo(servidorCorreo, remitente, autenticacion, usuarioCorreo, contrasenaCorreo,
+                        ssl, starttls));
+    }
+
+    ValidacionConfiguracionProduccion(String jwtSecret, String frontendBaseUrl, String origenesCors,
+                                      boolean respaldosHabilitados, String claveRespaldo, String directorioRespaldos,
+                                      String directorioArchivos, Correo correo) {
         this.jwtSecret = jwtSecret;
         this.frontendBaseUrl = frontendBaseUrl;
         this.origenesCors = origenesCors;
@@ -45,6 +64,7 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
         this.claveRespaldo = claveRespaldo;
         this.directorioRespaldos = directorioRespaldos;
         this.directorioArchivos = directorioArchivos;
+        this.correo = correo;
     }
 
     @Override
@@ -52,6 +72,7 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
         List<String> problemas = new ArrayList<>(problemas(jwtSecret, frontendBaseUrl, origenesCors));
         problemas.addAll(problemasDeRespaldos(respaldosHabilitados, claveRespaldo, directorioRespaldos,
                 directorioArchivos));
+        problemas.addAll(problemasDeCorreo(correo));
         if (!problemas.isEmpty()) {
             throw new IllegalStateException("Configuración de producción incompleta: " + String.join(" ", problemas));
         }
@@ -62,6 +83,40 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
         if (!respaldosHabilitados) {
             log.warn("RESPALDO_HABILITADO=false: el servidor no generará respaldos diarios cifrados.");
         }
+        if (!correo.autenticacion()) {
+            log.warn("MAIL_SMTP_AUTH=false: el servidor SMTP {} debe aceptar el envío sin usuario ni contraseña.",
+                    correo.servidor());
+        }
+    }
+
+    static List<String> problemasDeCorreo(Correo correo) {
+        List<String> problemas = new ArrayList<>();
+        String servidor = correo.servidor() == null ? "" : correo.servidor().trim().toLowerCase(Locale.ROOT);
+        if (servidor.isEmpty() || SERVIDORES_DE_DESARROLLO.contains(servidor)) {
+            problemas.add("MAIL_HOST debe ser el servidor SMTP real (no localhost, 127.0.0.1 ni mailpit).");
+        }
+        String remitente = correo.remitente() == null ? "" : correo.remitente().trim();
+        if (remitente.isEmpty()) {
+            problemas.add("MAIL_FROM debe indicar el remitente de los correos, por ejemplo TIPI 3.0 <no-responder@su-dominio.ec>.");
+        } else if (!DireccionesCorreo.esValida(remitente)) {
+            problemas.add("MAIL_FROM no es una dirección de correo válida.");
+        } else if (DireccionesCorreo.esDeEjemplo(remitente)) {
+            problemas.add("MAIL_FROM usa un dominio de ejemplo (" + String.join(", ", DireccionesCorreo.DOMINIOS_DE_EJEMPLO)
+                    + "); use una dirección del dominio real del remitente.");
+        }
+        if (correo.autenticacion() && (estaVacio(correo.usuario()) || estaVacio(correo.contrasena()))) {
+            problemas.add("MAIL_SMTP_AUTH=true exige MAIL_USERNAME y MAIL_PASSWORD.");
+        }
+        if (correo.ssl() && correo.starttls()) {
+            problemas.add(ConfiguracionCorreo.MENSAJE_SSL_Y_STARTTLS);
+        } else if (!correo.ssl() && !correo.starttls()) {
+            problemas.add("Producción exige correo cifrado: defina MAIL_STARTTLS=true (puerto 587) o MAIL_SSL=true (puerto 465).");
+        }
+        return problemas;
+    }
+
+    private static boolean estaVacio(String valor) {
+        return valor == null || valor.isBlank();
     }
 
     static List<String> problemas(String jwtSecret, String frontendBaseUrl, String origenesCors) {
@@ -108,6 +163,16 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
             problemas.add(conflicto);
         }
         return problemas;
+    }
+
+    record Correo(String servidor, String remitente, boolean autenticacion, String usuario, String contrasena,
+                  boolean ssl, boolean starttls) {
+
+        @Override
+        public String toString() {
+            return "Correo[servidor=" + servidor + ", remitente=" + remitente + ", autenticacion=" + autenticacion
+                    + ", ssl=" + ssl + ", starttls=" + starttls + "]";
+        }
     }
 
     private static boolean esUrlAbsoluta(String valor) {

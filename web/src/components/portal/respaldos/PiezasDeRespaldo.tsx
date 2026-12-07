@@ -41,7 +41,7 @@ export function Codigo({ valor, className = "" }: { valor?: string; className?: 
   return <span className={`font-mono text-[0.875rem] break-all ${className}`}>{valor}</span>;
 }
 
-const VARIABLE_DE_ENTORNO = /(RESPALDO_[A-Z_]+(?:=true)?)/;
+const VARIABLE_DE_ENTORNO = /((?:RESPALDO|MAIL)_[A-Z_]+(?:=true)?|TIPI_CORREO_AVISOS)/;
 
 export function ConVariables({ texto }: { texto: string }) {
   return (

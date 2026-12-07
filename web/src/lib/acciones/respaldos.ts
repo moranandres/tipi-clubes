@@ -8,7 +8,10 @@ import { accionCorrecta, accionFallida, type ResultadoDeAccion } from "./resulta
 
 const SIN_RESPUESTA = 0;
 const CONFLICTO = 409;
+const DEMASIADAS_SOLICITUDES = 429;
+const PUERTA_DE_ENLACE = 502;
 const NO_DISPONIBLE = 503;
+const ESPERA_DE_PRUEBA_MS = 45000;
 
 const MENSAJE_RESPALDO_EN_CURSO =
   "Respaldo en curso. La página se actualizará sola hasta que termine.";
@@ -26,6 +29,11 @@ const MENSAJE_CLAVE_DISTINTA =
 const MENSAJE_SIN_ARCHIVO =
   "El archivo de este respaldo ya no está en el servidor, así que no se puede verificar.";
 const MENSAJE_NO_COMPLETADO = "Solo se pueden verificar respaldos completados.";
+
+const MENSAJE_PRUEBA_SIN_RESPUESTA =
+  "El servidor de TIPI 3.0 no respondió a tiempo. Puede que el servidor de correo esté tardando; revisa el historial de avisos en unos minutos.";
+const MENSAJE_PRUEBA_RECHAZADA = "El servidor de correo rechazó la prueba o no respondió.";
+const MENSAJE_PRUEBA_LIMITE = "Ya enviaste varias pruebas seguidas. Espera unos minutos antes de enviar otra.";
 
 const NO_PUDO_INICIAR = /coordinar|segundo plano/i;
 
@@ -95,4 +103,37 @@ export async function verificarRespaldo(id: number): Promise<ResultadoDeAccion> 
 
   revalidarPortal();
   return accionCorrecta(MENSAJE_VERIFICACION_EN_CURSO);
+}
+
+export async function enviarCorreoDePrueba(): Promise<ResultadoDeAccion> {
+  const token = await tokenDeSesion();
+  const respuesta = await intentar(
+    api.POST("/api/correo/prueba", {
+      ...conSesion(token),
+      signal: AbortSignal.timeout(ESPERA_DE_PRUEBA_MS),
+    }),
+  );
+
+  if (fueCorrecta(respuesta)) {
+    revalidarPortal();
+    const destino = respuesta.datos?.destinatario;
+    return accionCorrecta(
+      destino
+        ? `Correo de prueba enviado a ${destino}. Si no aparece en unos minutos, revisa la carpeta de correo no deseado.`
+        : "Correo de prueba enviado. Si no aparece en unos minutos, revisa la carpeta de correo no deseado.",
+    );
+  }
+
+  exigirAutenticacion(respuesta);
+  if (respuesta.estado === SIN_RESPUESTA) {
+    return accionFallida(MENSAJE_PRUEBA_SIN_RESPUESTA);
+  }
+  if (respuesta.estado === PUERTA_DE_ENLACE) {
+    revalidarPortal();
+    return accionFallida(respuesta.detalle ?? MENSAJE_PRUEBA_RECHAZADA);
+  }
+  if (respuesta.estado === DEMASIADAS_SOLICITUDES) {
+    return accionFallida(respuesta.detalle ?? MENSAJE_PRUEBA_LIMITE);
+  }
+  return falloDeApi(respuesta);
 }

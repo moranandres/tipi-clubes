@@ -26,6 +26,9 @@ public interface UsuarioRepository
 
     long countByRolCodigoAndActivoTrue(String codigo);
 
+    @Query("select u.email from Usuario u where u.rol.codigo = :codigo and u.activo = true order by u.id")
+    List<String> correosActivosDeRol(@Param("codigo") String codigo);
+
     @Query("""
            select u from Usuario u
            where u.rol.codigo = 'DOCENTE'
@@ -37,4 +40,4 @@ public interface UsuarioRepository
            """)
     List<Usuario> cuentasDocenteDisponibles(@Param("institucionId") Long institucionId,
                                             @Param("docenteId") Long docenteId);
-}
+}

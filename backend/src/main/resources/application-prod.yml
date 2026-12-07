@@ -13,6 +13,13 @@ spring:
     locations: classpath:db/migration
     clean-disabled: true
     baseline-on-migrate: false
+  mail:
+    properties:
+      mail:
+        smtp:
+          connectiontimeout: ${MAIL_TIEMPO_ESPERA_MS:10000}
+          timeout: ${MAIL_TIEMPO_ESPERA_MS:10000}
+          writetimeout: ${MAIL_TIEMPO_ESPERA_MS:10000}
 
 tipi:
   security:

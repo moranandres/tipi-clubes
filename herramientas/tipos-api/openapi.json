@@ -1006,6 +1006,55 @@
         },
         "type": "object"
       },
+      "AvisoCorreoResponse": {
+        "properties": {
+          "destinatarios": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "enviados": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "estado": {
+            "enum": [
+              "ENVIADO",
+              "FALLIDO",
+              "OMITIDO",
+              "SIN_DESTINATARIOS"
+            ],
+            "type": "string"
+          },
+          "fecha": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mensajeError": {
+            "type": "string"
+          },
+          "respaldoId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "solicitadoPor": {
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "RESPALDO_FALLIDO",
+              "VERIFICACION_FALLIDA",
+              "SIN_RESPALDO_RECIENTE",
+              "PRUEBA"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CambiarPasswordRequest": {
         "properties": {
           "passwordActual": {
@@ -3221,6 +3270,69 @@
         ],
         "type": "object"
       },
+      "EstadoCorreoResponse": {
+        "properties": {
+          "adicionales": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "administradores": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "autenticacion": {
+            "type": "boolean"
+          },
+          "correoDePrueba": {
+            "type": "string"
+          },
+          "destinatarios": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "direccionesDeEjemplo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "minutosEntrePruebas": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pruebasPermitidas": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "puerto": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "remitente": {
+            "type": "string"
+          },
+          "seguridad": {
+            "enum": [
+              "STARTTLS",
+              "TLS",
+              "NINGUNO"
+            ],
+            "type": "string"
+          },
+          "servidor": {
+            "type": "string"
+          },
+          "tiempoEsperaSegundos": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "ultimaPrueba": {
+            "$ref": "#/components/schemas/AvisoCorreoResponse"
+          },
+          "ultimoAviso": {
+            "$ref": "#/components/schemas/AvisoCorreoResponse"
+          }
+        },
+        "type": "object"
+      },
       "EstadoRequest": {
         "properties": {
           "activo": {
@@ -5220,6 +5332,33 @@
         },
         "type": "object"
       },
+      "PaginaResponseAvisoCorreoResponse": {
+        "properties": {
+          "contenido": {
+            "items": {
+              "$ref": "#/components/schemas/AvisoCorreoResponse"
+            },
+            "type": "array"
+          },
+          "pagina": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tamano": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElementos": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPaginas": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PaginaResponseCatalogoClubResponse": {
         "properties": {
           "contenido": {
@@ -6772,6 +6911,42 @@
             "type": "string"
           },
           "titulo": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PruebaCorreoResponse": {
+        "properties": {
+          "avisoId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "destinatario": {
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "ENVIADO",
+              "FALLIDO",
+              "OMITIDO",
+              "SIN_DESTINATARIOS"
+            ],
+            "type": "string"
+          },
+          "fecha": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "seguridad": {
+            "enum": [
+              "STARTTLS",
+              "TLS",
+              "NINGUNO"
+            ],
+            "type": "string"
+          },
+          "servidor": {
             "type": "string"
           }
         },
@@ -11480,6 +11655,120 @@
         "summary": "Activa o desactiva un contenido",
         "tags": [
           "Contenidos"
+        ]
+      }
+    },
+    "/api/correo/avisos": {
+      "get": {
+        "operationId": "correoAvisos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tamano",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaResponseAvisoCorreoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Historial paginado de avisos y pruebas de correo, del más reciente al más antiguo",
+        "tags": [
+          "Correo"
+        ]
+      }
+    },
+    "/api/correo/estado": {
+      "get": {
+        "operationId": "correoEstado",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoCorreoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Configuración SMTP sin credenciales, cantidad de destinatarios de los avisos y últimos resultados de avisos y pruebas",
+        "tags": [
+          "Correo"
+        ]
+      }
+    },
+    "/api/correo/prueba": {
+      "post": {
+        "operationId": "correoProbar",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruebaCorreoResponse"
+                }
+              }
+            },
+            "description": "El servidor SMTP aceptó el correo de prueba"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaResponse"
+                }
+              }
+            },
+            "description": "Se alcanzó el límite de pruebas para este administrador"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaResponse"
+                }
+              }
+            },
+            "description": "El servidor SMTP rechazó el correo o no respondió"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Envía al momento un correo de prueba a la dirección del administrador que lo pide; máximo 3 cada 10 minutos",
+        "tags": [
+          "Correo"
         ]
       }
     },
@@ -16796,6 +17085,10 @@
     {
       "description": "Catálogo de contenidos y competencias que se trabajan en las actividades",
       "name": "Contenidos"
+    },
+    {
+      "description": "Configuración SMTP, correo de prueba e historial de avisos por correo de los respaldos",
+      "name": "Correo"
     },
     {
       "description": "Cursos de cada club, con nivel, modalidad, cupos y estado",

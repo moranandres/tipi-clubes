@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { CircleAlert, DatabaseBackup, ShieldAlert } from "lucide-react";
+import { CircleAlert, DatabaseBackup, MailWarning, ShieldAlert } from "lucide-react";
 import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { BotonReintentar, ProveedorDeBusqueda, ZonaDeResultados } from "@/components/portal/Busqueda";
@@ -8,12 +8,21 @@ import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { AvisoSinAcceso } from "@/components/portal/formularios/AvisosDeGestion";
 import { CONTENEDOR_DE_GESTION } from "@/components/portal/formularios/PiezasDeGestion";
 import { Paginacion } from "@/components/portal/Paginacion";
+import {
+  EstadoDeAvisosPorCorreo,
+  ListaDeAvisosDeCorreo,
+} from "@/components/portal/respaldos/AvisosPorCorreo";
 import { EstadoDeRespaldos } from "@/components/portal/respaldos/EstadoDeRespaldos";
 import {
   ListaDeRespaldos,
   MOTIVO_DE_BLOQUEO_EN_LISTA,
 } from "@/components/portal/respaldos/ListaDeRespaldos";
-import { consultarEstadoDeRespaldos, listarRespaldos } from "@/lib/api/respaldos";
+import {
+  consultarEstadoDeCorreo,
+  consultarEstadoDeRespaldos,
+  listarAvisosDeCorreo,
+  listarRespaldos,
+} from "@/lib/api/respaldos";
 import { enteroPositivo, primerValor, type ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { puedeAdministrarRespaldos } from "@/lib/portal/permisos";
 import { RESPALDOS_POR_PAGINA, rutaDeRespaldos } from "@/lib/portal/reglas-respaldos";
@@ -86,6 +95,74 @@ async function Estado() {
   }
 
   return <EstadoDeRespaldos estado={resultado.datos} ahora={resultado.consultadoEn} />;
+}
+
+function EsqueletoDeCorreo() {
+  return (
+    <div aria-busy="true">
+      <p className="sr-only" role="status">
+        Cargando la configuración del correo.
+      </p>
+      <div aria-hidden="true" className="rounded-pieza bg-superficie p-5 motion-safe:animate-pulse sm:p-6">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
+          <div>
+            <div className="h-6 w-72 max-w-full rounded-full bg-superficie-alta" />
+            <div className="mt-3 h-4 w-[28rem] max-w-full rounded-full bg-superficie-alta" />
+          </div>
+          <div className="h-11 rounded-control bg-superficie-alta" />
+        </div>
+        <div className="mt-8 grid gap-5 border-t border-linea pt-6 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((indice) => (
+            <div key={indice}>
+              <div className="h-3.5 w-28 rounded-full bg-superficie-alta" />
+              <div className="mt-2.5 h-4 w-44 rounded-full bg-superficie-alta" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function AvisosPorCorreo() {
+  const [estado, avisos] = await Promise.all([consultarEstadoDeCorreo(), listarAvisosDeCorreo()]);
+
+  if (estado.estado === "denegado" || avisos.estado === "denegado") {
+    return (
+      <AvisoDeLista urgente icono={<ShieldAlert size={20} />} titulo="No tienes acceso a los avisos por correo">
+        {estado.estado === "denegado" ? estado.mensaje : "Solo el administrador puede consultar los avisos por correo."}
+      </AvisoDeLista>
+    );
+  }
+
+  if (estado.estado === "sin-servicio") {
+    return (
+      <AvisoDeLista
+        urgente
+        icono={<MailWarning size={20} />}
+        titulo="No pudimos leer la configuración del correo"
+        accion={<BotonReintentar />}
+      >
+        El servidor de TIPI 3.0 no responde en este momento. Los respaldos siguen funcionando.
+      </AvisoDeLista>
+    );
+  }
+
+  return (
+    <>
+      <EstadoDeAvisosPorCorreo estado={estado.datos} />
+      <h3 className="mt-8 font-medium">Avisos y pruebas recientes</h3>
+      <div className="mt-3">
+        {avisos.estado === "ok" ? (
+          <ListaDeAvisosDeCorreo avisos={avisos.datos.elementos} />
+        ) : (
+          <p role="alert" className="text-[0.9375rem] text-error">
+            No pudimos cargar el historial de avisos. Vuelve a intentarlo en unos minutos.
+          </p>
+        )}
+      </div>
+    </>
+  );
 }
 
 async function Historial({ parametros }: PropsConParametros) {
@@ -181,6 +258,16 @@ async function Contenido({ parametros }: PropsConParametros) {
       <Suspense fallback={<EsqueletoDeEstado />}>
         <Estado />
       </Suspense>
+      <section aria-labelledby="avisos-por-correo" className="mt-12">
+        <h2 id="avisos-por-correo" className="text-lg font-medium">
+          Avisos por correo
+        </h2>
+        <div className="mt-3">
+          <Suspense fallback={<EsqueletoDeCorreo />}>
+            <AvisosPorCorreo />
+          </Suspense>
+        </div>
+      </section>
       <section aria-labelledby="historial-de-respaldos" className="mt-12">
         <h2 id="historial-de-respaldos" className="text-lg font-medium">
           Historial

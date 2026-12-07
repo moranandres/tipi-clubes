@@ -43,9 +43,13 @@ spring:
           auth: ${MAIL_SMTP_AUTH:false}
           starttls:
             enable: ${MAIL_STARTTLS:false}
-          connectiontimeout: 5000
-          timeout: 5000
-          writetimeout: 5000
+            required: ${MAIL_STARTTLS:false}
+          ssl:
+            enable: ${MAIL_SSL:false}
+            checkserveridentity: true
+          connectiontimeout: ${MAIL_TIEMPO_ESPERA_MS:5000}
+          timeout: ${MAIL_TIEMPO_ESPERA_MS:5000}
+          writetimeout: ${MAIL_TIEMPO_ESPERA_MS:5000}
 
 tipi:
   security:
@@ -58,8 +62,11 @@ tipi:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
   frontend:
     base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
-  recuperacion:
+  correo:
     remitente: "${MAIL_FROM:TIPI 3.0 <no-responder@tipi.local>}"
+    avisos: "${TIPI_CORREO_AVISOS:}"
+    avisos-cron: "${AVISO_RESPALDOS_CRON:0 0 8 * * *}"
+  recuperacion:
     minutos-validez: ${RECUPERACION_MINUTOS_VALIDEZ:30}
     max-por-cuenta-hora: 3
     max-por-ip-15-minutos: 10

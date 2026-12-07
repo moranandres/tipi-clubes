@@ -300,3 +300,150 @@ export function rutaDeRespaldo(id: number): string {
 export function rutaDeAuditoriaDeRespaldo(id: number): string {
   return rutaConConsulta("/portal/auditoria", { entidad: "RESPALDO", registro: id });
 }
+
+export const AVISOS_DE_CORREO_RECIENTES = 10;
+export const VARIABLE_AVISOS = "TIPI_CORREO_AVISOS";
+
+export type TipoDeAviso = "RESPALDO_FALLIDO" | "VERIFICACION_FALLIDA" | "SIN_RESPALDO_RECIENTE" | "PRUEBA";
+export type EstadoDeAviso = "ENVIADO" | "FALLIDO" | "OMITIDO" | "SIN_DESTINATARIOS";
+export type SeguridadDeCorreo = "STARTTLS" | "TLS" | "NINGUNO";
+
+export const NOMBRES_DE_TIPO_DE_AVISO: Record<TipoDeAviso, string> = {
+  RESPALDO_FALLIDO: "Respaldo fallido",
+  VERIFICACION_FALLIDA: "Verificación fallida",
+  SIN_RESPALDO_RECIENTE: `Sin respaldo en ${HORAS_MAXIMAS_SIN_RESPALDO} horas`,
+  PRUEBA: "Correo de prueba",
+};
+
+export const NOMBRES_DE_ESTADO_DE_AVISO: Record<EstadoDeAviso, string> = {
+  ENVIADO: "Enviado",
+  FALLIDO: "Falló",
+  OMITIDO: "Omitido",
+  SIN_DESTINATARIOS: "Sin destinatarios",
+};
+
+export const PUNTOS_DE_ESTADO_DE_AVISO: Record<EstadoDeAviso, string> = {
+  ENVIADO: "bg-exito",
+  FALLIDO: "bg-error",
+  OMITIDO: "bg-tenue",
+  SIN_DESTINATARIOS: "bg-aviso",
+};
+
+export const NOMBRES_DE_SEGURIDAD: Record<SeguridadDeCorreo, string> = {
+  STARTTLS: "STARTTLS obligatorio",
+  TLS: "TLS directo",
+  NINGUNO: "Sin cifrado",
+};
+
+export type AvisoParaReglas = {
+  tipo?: TipoDeAviso;
+  estado?: EstadoDeAviso;
+  destinatarios?: number;
+  enviados?: number;
+  mensajeError?: string;
+  fecha?: string;
+};
+
+export type EstadoDeCorreoParaReglas = {
+  seguridad?: SeguridadDeCorreo;
+  destinatarios?: number;
+  direccionesDeEjemplo?: number;
+  ultimoAviso?: AvisoParaReglas;
+  ultimaPrueba?: AvisoParaReglas;
+};
+
+export type SaludDeCorreo = "listo" | "atencion" | "sin-destinatarios";
+
+export type DiagnosticoDeCorreo = {
+  salud: SaludDeCorreo;
+  titulo: string;
+  motivos: string[];
+};
+
+export const PUNTOS_DE_SALUD_DE_CORREO: Record<SaludDeCorreo, string> = {
+  listo: "bg-exito",
+  atencion: "bg-aviso",
+  "sin-destinatarios": "bg-error",
+};
+
+function cantidad(valor: number | undefined, singular: string, plural: string): string {
+  const total = valor ?? 0;
+  return `${new Intl.NumberFormat("es-EC").format(total)} ${total === 1 ? singular : plural}`;
+}
+
+export function textoDeDestinatarios(total?: number): string {
+  if (!total) {
+    return "Nadie recibe los avisos";
+  }
+  return `Se avisa a ${cantidad(total, "persona", "personas")}`;
+}
+
+export function detalleDeDestinatarios(administradores?: number, adicionales?: number): string {
+  const partes = [cantidad(administradores, "administrador activo", "administradores activos")];
+  if (adicionales) {
+    partes.push(`${cantidad(adicionales, "dirección", "direcciones")} de ${VARIABLE_AVISOS}`);
+  }
+  return partes.join(" y ");
+}
+
+export function textoDeEnvios(aviso: AvisoParaReglas): string {
+  const destinatarios = aviso.destinatarios ?? 0;
+  const enviados = aviso.enviados ?? 0;
+  if (aviso.estado === "SIN_DESTINATARIOS" || destinatarios === 0) {
+    return "Sin destinatarios";
+  }
+  if (aviso.estado === "OMITIDO") {
+    return "No se envió";
+  }
+  if (enviados === destinatarios) {
+    return destinatarios === 1 ? "A 1 persona" : `A las ${destinatarios} personas`;
+  }
+  return `A ${enviados} de ${destinatarios} ${destinatarios === 1 ? "persona" : "personas"}`;
+}
+
+function masReciente(a?: AvisoParaReglas, b?: AvisoParaReglas): AvisoParaReglas | undefined {
+  const fechaA = instante(a?.fecha);
+  const fechaB = instante(b?.fecha);
+  if (fechaA === null) {
+    return fechaB === null ? undefined : b;
+  }
+  if (fechaB === null) {
+    return a;
+  }
+  return fechaA >= fechaB ? a : b;
+}
+
+export function diagnosticarCorreo(estado: EstadoDeCorreoParaReglas): DiagnosticoDeCorreo {
+  if (!estado.destinatarios) {
+    return {
+      salud: "sin-destinatarios",
+      titulo: "Nadie recibirá los avisos por correo",
+      motivos: [
+        `No hay administradores activos ni direcciones en ${VARIABLE_AVISOS}. Los avisos se registran, pero no se envían.`,
+      ],
+    };
+  }
+  const motivos: string[] = [];
+  const ultimo = masReciente(estado.ultimoAviso, estado.ultimaPrueba);
+  if (ultimo?.estado === "FALLIDO") {
+    motivos.push(
+      ultimo.tipo === "PRUEBA"
+        ? "La última prueba de correo falló. Revisa el mensaje más abajo y la configuración SMTP del servidor."
+        : "El último aviso no se pudo enviar. Revisa el mensaje más abajo y la configuración SMTP del servidor.",
+    );
+  }
+  if (estado.direccionesDeEjemplo) {
+    motivos.push(
+      `${cantidad(estado.direccionesDeEjemplo, "dirección usa", "direcciones usan")} un dominio de ejemplo y no ${
+        estado.direccionesDeEjemplo === 1 ? "recibirá" : "recibirán"
+      } los avisos. Actualiza el correo de esas cuentas.`,
+    );
+  }
+  if (estado.seguridad === "NINGUNO") {
+    motivos.push("El correo sale sin cifrado. Solo es aceptable en desarrollo, con Mailpit.");
+  }
+  if (motivos.length > 0) {
+    return { salud: "atencion", titulo: "Los avisos por correo necesitan atención", motivos };
+  }
+  return { salud: "listo", titulo: "Los avisos por correo están activos", motivos: [] };
+}

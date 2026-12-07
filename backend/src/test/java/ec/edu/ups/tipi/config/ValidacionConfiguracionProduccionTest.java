@@ -1,11 +1,15 @@
 package ec.edu.ups.tipi.config;
 
+import ec.edu.ups.tipi.correo.ConfiguracionCorreo;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.security.SecureRandom;
 import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ValidacionConfiguracionProduccionTest {
@@ -15,6 +19,10 @@ class ValidacionConfiguracionProduccionTest {
     private static final String CLAVE_RESPALDO = claveAleatoria();
     private static final String RESPALDOS = "/var/lib/tipi/respaldos";
     private static final String ARCHIVOS = "/var/lib/tipi/archivos";
+    private static final String CONTRASENA_SMTP = "Contrasena-SMTP-de-prueba-2026";
+    private static final ValidacionConfiguracionProduccion.Correo CORREO = new ValidacionConfiguracionProduccion.Correo(
+            "smtp.uni.edu.ec", "TIPI 3.0 <no-responder@uni.edu.ec>", true, "tipi@uni.edu.ec", CONTRASENA_SMTP,
+            false, true);
 
     @Test
     void aceptaUnaConfiguracionCompleta() {
@@ -90,7 +98,8 @@ class ValidacionConfiguracionProduccionTest {
     @Test
     void detieneElArranqueSiFaltaAlgo() {
         ValidacionConfiguracionProduccion validacion =
-                new ValidacionConfiguracionProduccion(SECRETO_FUERTE, "", WEB, true, CLAVE_RESPALDO, RESPALDOS, ARCHIVOS);
+                new ValidacionConfiguracionProduccion(SECRETO_FUERTE, "", WEB, true, CLAVE_RESPALDO, RESPALDOS, ARCHIVOS,
+                        CORREO);
         assertThatThrownBy(validacion::afterPropertiesSet)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("FRONTEND_BASE_URL");
@@ -100,11 +109,94 @@ class ValidacionConfiguracionProduccionTest {
     void detieneElArranqueSinClaveDeRespaldoYNuncaLaMuestra() {
         String clave = Base64.getEncoder().encodeToString(new byte[20]);
         ValidacionConfiguracionProduccion validacion =
-                new ValidacionConfiguracionProduccion(SECRETO_FUERTE, WEB, WEB, true, clave, RESPALDOS, ARCHIVOS);
+                new ValidacionConfiguracionProduccion(SECRETO_FUERTE, WEB, WEB, true, clave, RESPALDOS, ARCHIVOS,
+                        CORREO);
         assertThatThrownBy(validacion::afterPropertiesSet)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("RESPALDO_CLAVE")
                 .hasMessageNotContaining(clave);
+    }
+
+    @Test
+    void aceptaUnCorreoRealConStarttlsOTlsDirecto() {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeCorreo(CORREO)).isEmpty();
+        assertThat(ValidacionConfiguracionProduccion.problemasDeCorreo(new ValidacionConfiguracionProduccion.Correo(
+                "smtp.uni.edu.ec", "avisos@uni.edu.ec", true, "tipi", CONTRASENA_SMTP, true, false))).isEmpty();
+        ValidacionConfiguracionProduccion validacion = new ValidacionConfiguracionProduccion(SECRETO_FUERTE, WEB, WEB,
+                true, CLAVE_RESPALDO, RESPALDOS, ARCHIVOS, CORREO);
+        assertThatCode(validacion::afterPropertiesSet).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"localhost", "127.0.0.1", "mailpit", "MailPit", " ", ""})
+    void rechazaUnServidorSmtpDeDesarrollo(String servidor) {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeCorreo(correo(servidor, "avisos@uni.edu.ec", true,
+                "tipi", CONTRASENA_SMTP, false, true)))
+                .containsExactly("MAIL_HOST debe ser el servidor SMTP real (no localhost, 127.0.0.1 ni mailpit).");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TIPI 3.0 <no-responder@tipi.local>", "no-responder@ejemplo.ec", "avisos@example.com",
+            "avisos@correo.example.com"})
+    void rechazaUnRemitenteDeEjemplo(String remitente) {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeCorreo(correo("smtp.uni.edu.ec", remitente, true,
+                "tipi", CONTRASENA_SMTP, false, true)))
+                .singleElement().asString().contains("MAIL_FROM usa un dominio de ejemplo");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "no-es-correo", "TIPI <sin-dominio>", "a@b"})
+    void rechazaUnRemitenteVacioOInvalido(String remitente) {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeCorreo(correo("smtp.uni.edu.ec", remitente, true,
+                "tipi", CONTRASENA_SMTP, false, true)))
+                .singleElement().asString().startsWith("MAIL_FROM");
+    }
+
+    @Test
+    void rechazaLaAutenticacionSinUsuarioOContrasena() {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeCorreo(correo("smtp.uni.edu.ec", "avisos@uni.edu.ec",
+                true, "tipi", "", false, true)))
+                .containsExactly("MAIL_SMTP_AUTH=true exige MAIL_USERNAME y MAIL_PASSWORD.");
+        assertThat(ValidacionConfiguracionProduccion.problemasDeCorreo(correo("smtp.uni.edu.ec", "avisos@uni.edu.ec",
+                true, null, CONTRASENA_SMTP, false, true)))
+                .containsExactly("MAIL_SMTP_AUTH=true exige MAIL_USERNAME y MAIL_PASSWORD.");
+        assertThat(ValidacionConfiguracionProduccion.problemasDeCorreo(correo("smtp.uni.edu.ec", "avisos@uni.edu.ec",
+                false, "", "", false, true))).isEmpty();
+    }
+
+    @Test
+    void rechazaSslYStarttlsALaVez() {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeCorreo(correo("smtp.uni.edu.ec", "avisos@uni.edu.ec",
+                true, "tipi", CONTRASENA_SMTP, true, true)))
+                .containsExactly(ConfiguracionCorreo.MENSAJE_SSL_Y_STARTTLS);
+    }
+
+    @Test
+    void rechazaElCorreoSinCifrado() {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeCorreo(correo("smtp.uni.edu.ec", "avisos@uni.edu.ec",
+                true, "tipi", CONTRASENA_SMTP, false, false)))
+                .singleElement().asString().startsWith("Producción exige correo cifrado");
+    }
+
+    @Test
+    void detieneElArranqueConUnCorreoDeEjemploYNuncaMuestraLaContrasena() {
+        ValidacionConfiguracionProduccion validacion = new ValidacionConfiguracionProduccion(SECRETO_FUERTE, WEB, WEB,
+                true, CLAVE_RESPALDO, RESPALDOS, ARCHIVOS, correo("localhost", "TIPI 3.0 <no-responder@tipi.local>",
+                true, "tipi", CONTRASENA_SMTP, false, false));
+        assertThatThrownBy(validacion::afterPropertiesSet)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("MAIL_HOST")
+                .hasMessageContaining("MAIL_FROM")
+                .hasMessageContaining("cifrado")
+                .hasMessageNotContaining(CONTRASENA_SMTP);
+        assertThat(CORREO.toString()).doesNotContain(CONTRASENA_SMTP);
+    }
+
+    private static ValidacionConfiguracionProduccion.Correo correo(String servidor, String remitente,
+                                                                    boolean autenticacion, String usuario,
+                                                                    String contrasena, boolean ssl, boolean starttls) {
+        return new ValidacionConfiguracionProduccion.Correo(servidor, remitente, autenticacion, usuario, contrasena,
+                ssl, starttls);
     }
 
     private static String claveAleatoria() {

@@ -802,6 +802,57 @@ export interface paths {
         patch: operations["contenidoCatalogoCambiarEstado"];
         trace?: never;
     };
+    "/api/correo/avisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial paginado de avisos y pruebas de correo, del más reciente al más antiguo */
+        get: operations["correoAvisos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/correo/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configuración SMTP sin credenciales, cantidad de destinatarios de los avisos y últimos resultados de avisos y pruebas */
+        get: operations["correoEstado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/correo/prueba": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envía al momento un correo de prueba a la dirección del administrador que lo pide; máximo 3 cada 10 minutos */
+        post: operations["correoProbar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cursos": {
         parameters: {
             query?: never;
@@ -2522,6 +2573,24 @@ export interface components {
             registradoPorNombre?: string;
             resultados?: string;
         };
+        AvisoCorreoResponse: {
+            /** Format: int32 */
+            destinatarios?: number;
+            /** Format: int32 */
+            enviados?: number;
+            /** @enum {string} */
+            estado?: "ENVIADO" | "FALLIDO" | "OMITIDO" | "SIN_DESTINATARIOS";
+            /** Format: date-time */
+            fecha?: string;
+            /** Format: int64 */
+            id?: number;
+            mensajeError?: string;
+            /** Format: int64 */
+            respaldoId?: number;
+            solicitadoPor?: string;
+            /** @enum {string} */
+            tipo?: "RESPALDO_FALLIDO" | "VERIFICACION_FALLIDA" | "SIN_RESPALDO_RECIENTE" | "PRUEBA";
+        };
         CambiarPasswordRequest: {
             passwordActual: string;
             passwordNueva: string;
@@ -3299,6 +3368,32 @@ export interface components {
         EstadoCatalogoRequest: {
             activa: boolean;
         };
+        EstadoCorreoResponse: {
+            /** Format: int32 */
+            adicionales?: number;
+            /** Format: int32 */
+            administradores?: number;
+            autenticacion?: boolean;
+            correoDePrueba?: string;
+            /** Format: int32 */
+            destinatarios?: number;
+            /** Format: int32 */
+            direccionesDeEjemplo?: number;
+            /** Format: int32 */
+            minutosEntrePruebas?: number;
+            /** Format: int32 */
+            pruebasPermitidas?: number;
+            /** Format: int32 */
+            puerto?: number;
+            remitente?: string;
+            /** @enum {string} */
+            seguridad?: "STARTTLS" | "TLS" | "NINGUNO";
+            servidor?: string;
+            /** Format: int32 */
+            tiempoEsperaSegundos?: number;
+            ultimaPrueba?: components["schemas"]["AvisoCorreoResponse"];
+            ultimoAviso?: components["schemas"]["AvisoCorreoResponse"];
+        };
         EstadoRequest: {
             activo: boolean;
         };
@@ -3926,6 +4021,17 @@ export interface components {
             /** Format: int32 */
             totalPaginas?: number;
         };
+        PaginaResponseAvisoCorreoResponse: {
+            contenido?: components["schemas"]["AvisoCorreoResponse"][];
+            /** Format: int32 */
+            pagina?: number;
+            /** Format: int32 */
+            tamano?: number;
+            /** Format: int64 */
+            totalElementos?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+        };
         PaginaResponseCatalogoClubResponse: {
             contenido?: components["schemas"]["CatalogoClubResponse"][];
             /** Format: int32 */
@@ -4477,6 +4583,18 @@ export interface components {
             /** @enum {string} */
             tipo?: "PROTOTIPO" | "SOFTWARE" | "OTRO";
             titulo?: string;
+        };
+        PruebaCorreoResponse: {
+            /** Format: int64 */
+            avisoId?: number;
+            destinatario?: string;
+            /** @enum {string} */
+            estado?: "ENVIADO" | "FALLIDO" | "OMITIDO" | "SIN_DESTINATARIOS";
+            /** Format: date-time */
+            fecha?: string;
+            /** @enum {string} */
+            seguridad?: "STARTTLS" | "TLS" | "NINGUNO";
+            servidor?: string;
         };
         RecuperarRequest: {
             identificador: string;
@@ -6640,6 +6758,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContenidoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    correoAvisos: {
+        parameters: {
+            query?: {
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaResponseAvisoCorreoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    correoEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstadoCorreoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    correoProbar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El servidor SMTP aceptó el correo de prueba */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PruebaCorreoResponse"];
+                };
+            };
+            /** @description Se alcanzó el límite de pruebas para este administrador */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description El servidor SMTP rechazó el correo o no respondió */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaResponse"];
                 };
             };
             default: components["responses"]["Problema"];

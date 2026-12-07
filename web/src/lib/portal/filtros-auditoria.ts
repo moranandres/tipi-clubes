@@ -146,6 +146,10 @@ const DEFINICIONES_DE_ACCION: readonly DefinicionDeAccion[] = [
   ["RESPALDO_VERIFICADO", "RESPALDO", "Respaldo verificado sin cambios"],
   ["RESPALDO_VERIFICACION_FALLIDA", "RESPALDO", "Verificación de respaldo fallida"],
   ["RESPALDO_RESTAURADO", "RESPALDO", "Respaldo restaurado en el servidor"],
+  ["CORREO_AVISO_ENVIADO", "RESPALDO", "Aviso de respaldos enviado por correo"],
+  ["CORREO_AVISO_FALLIDO", "RESPALDO", "Aviso de respaldos por correo fallido"],
+  ["CORREO_PRUEBA_ENVIADA", null, "Correo de prueba enviado"],
+  ["CORREO_PRUEBA_FALLIDA", null, "Correo de prueba fallido"],
 ];
 
 export type AccionDeAuditoria = {

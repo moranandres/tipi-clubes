@@ -3,6 +3,7 @@ package ec.edu.ups.tipi.respaldos;
 import ec.edu.ups.tipi.auditoria.AuditoriaService;
 import ec.edu.ups.tipi.common.ApiException;
 import ec.edu.ups.tipi.common.PaginaResponse;
+import ec.edu.ups.tipi.correo.TipoAviso;
 import ec.edu.ups.tipi.respaldos.dto.EstadoRespaldosResponse;
 import ec.edu.ups.tipi.respaldos.dto.RespaldoResponse;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
@@ -11,6 +12,7 @@ import ec.edu.ups.tipi.usuarios.UsuarioRepository;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -67,13 +69,14 @@ public class RespaldoService {
     private final AuditoriaService auditoria;
     private final UsuarioRepository usuarios;
     private final JdbcTemplate jdbc;
+    private final ApplicationEventPublisher eventos;
     private final ExecutorService ejecutor;
     private final AtomicReference<Long> enVerificacion = new AtomicReference<>();
 
     public RespaldoService(RespaldoRepository repository, RespaldoPropiedades propiedades,
                            DirectorioRespaldos directorios, GeneradorRespaldo generador, EjecutorPgDump pgDump,
                            CerrojoRespaldos cerrojos, AuditoriaService auditoria, UsuarioRepository usuarios,
-                           JdbcTemplate jdbc) {
+                           JdbcTemplate jdbc, ApplicationEventPublisher eventos) {
         this.repository = repository;
         this.propiedades = propiedades;
         this.directorios = directorios;
@@ -83,6 +86,7 @@ public class RespaldoService {
         this.auditoria = auditoria;
         this.usuarios = usuarios;
         this.jdbc = jdbc;
+        this.eventos = eventos;
         this.ejecutor = Executors.newSingleThreadExecutor(tarea -> {
             Thread hilo = new Thread(tarea, "respaldo");
             hilo.setDaemon(true);
@@ -390,6 +394,7 @@ public class RespaldoService {
             auditoria.registrarComo(null, IDENTIFICADOR_SISTEMA, ACCION_VERIFICACION_FALLIDA, ENTIDAD, id,
                     "nombre=" + respaldo.getNombreArchivo() + ", motivo=" + falla);
             log.error("La verificación del respaldo {} falló: {}", respaldo.getNombreArchivo(), falla);
+            avisar(TipoAviso.VERIFICACION_FALLIDA, id);
         } else {
             if (manual) {
                 auditoria.registrarComo(null, IDENTIFICADOR_SISTEMA, ACCION_VERIFICADO, ENTIDAD, id,
@@ -465,9 +470,18 @@ public class RespaldoService {
                 respaldo.setMensajeError(mensaje);
                 repository.saveAndFlush(respaldo);
                 auditoria.registrarComo(null, IDENTIFICADOR_SISTEMA, ACCION_FALLIDO, ENTIDAD, id, mensaje);
+                avisar(TipoAviso.RESPALDO_FALLIDO, id);
             });
         } catch (RuntimeException e) {
             log.error("No se pudo registrar el fallo del respaldo {}: {}", id, e.getMessage());
+        }
+    }
+
+    private void avisar(TipoAviso tipo, Long id) {
+        try {
+            eventos.publishEvent(new AvisoDeRespaldo(tipo, id));
+        } catch (RuntimeException e) {
+            log.error("No se pudo programar el aviso por correo {} del respaldo {}: {}", tipo, id, e.getMessage());
         }
     }
 
@@ -481,6 +495,7 @@ public class RespaldoService {
                     MENSAJE_INTERRUMPIDO);
             log.warn("El respaldo {} quedó interrumpido por un reinicio y se marcó como FALLIDO.",
                     interrumpido.getNombreArchivo());
+            avisar(TipoAviso.RESPALDO_FALLIDO, interrumpido.getId());
         }
         try {
             int parciales = generador.borrarParciales();
