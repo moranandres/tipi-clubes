@@ -1,9 +1,16 @@
 name: tipi-clubes
 
+x-registro: &registro
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *registro
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-tipi_clubes}
       POSTGRES_USER: ${POSTGRES_USER:-tipi}
@@ -22,6 +29,7 @@ services:
       context: ./backend
     image: tipi-backend:${TIPI_VERSION:-latest}
     restart: unless-stopped
+    logging: *registro
     depends_on:
       db:
         condition: service_healthy
@@ -66,6 +74,7 @@ services:
       context: ./web
     image: tipi-web:${TIPI_VERSION:-latest}
     restart: unless-stopped
+    logging: *registro
     depends_on:
       - backend
     environment:
@@ -77,6 +86,7 @@ services:
   proxy:
     image: caddy:2.11.9-alpine
     restart: unless-stopped
+    logging: *registro
     depends_on:
       - web
     environment:

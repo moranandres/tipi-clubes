@@ -41,7 +41,17 @@ class ValidacionConfiguracionProduccionTest {
     @Test
     void rechazaUnSecretoCorto() {
         assertThat(ValidacionConfiguracionProduccion.problemas("corto", WEB, WEB))
-                .anyMatch(problema -> problema.startsWith("JWT_SECRET debe tener"));
+                .contains("JWT_SECRET debe tener al menos 64 bytes aleatorios (64 caracteres ASCII, por ejemplo la "
+                        + "salida de openssl rand -base64 48).");
+    }
+
+    @Test
+    void mideElSecretoEnBytesYNoEnCaracteres() {
+        String sesentaYDosLetrasYUnaEnie = "q7Vt9pZr2LmX4wNc8KbY1sHd6FgJ3aQe5TuR0oPiWzMnBvCxElKjHgFdSaQwEr" + "ñ";
+        assertThat(sesentaYDosLetrasYUnaEnie).hasSize(63);
+        assertThat(ValidacionConfiguracionProduccion.problemas(sesentaYDosLetrasYUnaEnie, WEB, WEB)).isEmpty();
+        assertThat(ValidacionConfiguracionProduccion.problemas(SECRETO_FUERTE.substring(1), WEB, WEB))
+                .anyMatch(problema -> problema.contains("64 bytes"));
     }
 
     @Test

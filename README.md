@@ -41,6 +41,14 @@ Requisitos: JDK 17 o superior, Node.js 20.9 o superior y PostgreSQL 15 o superio
 
 4. Tras cambiar DTOs del backend, regenerar los tipos con `npm run api:tipos` desde `web/` (con el backend levantado).
 
+5. Correo en desarrollo (opcional): el perfil `dev` envía a `localhost:1025` sin autenticación ni cifrado. Para ver los correos de recuperación, de prueba y de avisos sin enviarlos a nadie, levante Mailpit con Docker:
+
+   ```powershell
+   docker run -d --name tipi-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.34.1
+   ```
+
+   Los mensajes quedan en el buzón web `http://localhost:8025`. Para detenerlo y borrarlo: `docker rm -f tipi-mailpit`. Mailpit solo sirve en desarrollo: con el perfil `prod` el backend rechaza `MAIL_HOST` igual a `localhost` o `mailpit`.
+
 ### Verificaciones
 
 Las pruebas automatizadas corren aisladas sobre la base `tipi_clubes_test` con el perfil `test` (`backend/src/main/resources/application-test.yml`), sin variables de entorno y sin tocar la base real `tipi_clubes`. Basta crear la base una sola vez; Flyway la migra desde cero en la primera ejecución:
@@ -107,7 +115,9 @@ Pasos:
    openssl rand -base64 32
    ```
 
-El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos de 64 caracteres o parece una clave de ejemplo, si falta `FRONTEND_BASE_URL`, si `CORS_ALLOWED_ORIGINS` está vacío o usa comodines, o si con `RESPALDO_HABILITADO=true` falta `RESPALDO_CLAVE`, no son 32 bytes en Base64 o parece una clave de ejemplo. En cualquier perfil se niega a arrancar si `RESPALDO_DIR` y `APP_STORAGE_DIR` son la misma carpeta o una está dentro de la otra.
+El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos de 64 bytes (64 caracteres ASCII, como la salida de `openssl rand -base64 48`) o parece una clave de ejemplo, si falta `FRONTEND_BASE_URL`, si `CORS_ALLOWED_ORIGINS` está vacío o usa comodines, o si con `RESPALDO_HABILITADO=true` falta `RESPALDO_CLAVE`, no son 32 bytes en Base64 o parece una clave de ejemplo. También se niega con un correo que no sirve en producción: si `MAIL_HOST` está vacío o es un servidor de desarrollo (`localhost`, `127.0.0.1`, `::1` o `mailpit`); si `MAIL_FROM` está vacío, no es una dirección válida o usa un dominio de ejemplo (`tipi.local`, `ejemplo.ec`, `example.com` o sus subdominios); si `MAIL_SMTP_AUTH=true` y falta `MAIL_USERNAME` o `MAIL_PASSWORD`; o si el correo va sin cifrar (`MAIL_SSL` y `MAIL_STARTTLS` en `false`) o pide las dos cosas a la vez (`MAIL_SSL` y `MAIL_STARTTLS` en `true`, rechazado en cualquier perfil). El certificado del servidor SMTP siempre se valida contra su nombre (`checkserveridentity`), así que `MAIL_HOST` debe ser el nombre que figura en ese certificado. En cualquier perfil se niega a arrancar si `RESPALDO_DIR` y `APP_STORAGE_DIR` son la misma carpeta o una está dentro de la otra.
+
+Requisitos mínimos del servidor, medidos en un ensayo completo con `docker-compose.prod.yml` (sin carga sintética): en reposo el backend usa entre 0,6 y 0,9 GB de memoria, PostgreSQL unos 70 MB, `web` entre 60 y 150 MB y Caddy unos 20 MB; el backend arranca en unos 8 a 10 s y la CPU solo sube durante la navegación, el respaldo y el arranque. Para las siete instituciones se recomiendan 2 vCPU, 4 GB de RAM y un disco SSD de 120 GB: las imágenes ocupan unos 1,5 GB y cada respaldo diario copia todos los archivos subidos, así que con la retención de 14 días el volumen `tipi_respaldos` llega a unas 17 veces el tamaño de `tipi_archivos`. Sin límite de memoria la JVM se reserva el 75 % de la RAM del equipo; si el servidor comparte memoria con otros servicios, limite el backend con un archivo de Compose adicional (por ejemplo `mem_limit: 1536m`, que deja un heap máximo de 1,1 GB).
 
 ### Variables de entorno del backend
 
@@ -119,7 +129,7 @@ El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos 
 | `SPRING_DATASOURCE_USERNAME` | Sí | `postgres` | Usuario de la base. |
 | `SPRING_DATASOURCE_PASSWORD` | Sí | Clave local de desarrollo | Contraseña de la base. |
 | `DB_POOL_MAX` | No | `10` | Conexiones máximas del pool en producción. |
-| `JWT_SECRET` | Sí | Clave de desarrollo | Secreto HMAC del JWT; en prod mínimo 64 caracteres aleatorios. |
+| `JWT_SECRET` | Sí | Clave de desarrollo | Secreto HMAC del JWT; en prod mínimo 64 bytes aleatorios (64 caracteres ASCII, por ejemplo la salida de `openssl rand -base64 48`). |
 | `JWT_EXPIRATION_MINUTES` | No | `30` | Vigencia de la sesión en minutos. |
 | `TOKENS_LIMPIEZA_CRON` | No | `0 0 3 * * *` | Cron de limpieza de tokens revocados y de recuperación. |
 | `FRONTEND_BASE_URL` | Sí | `http://localhost:3000` | URL pública de `web/`; arma los enlaces y QR de certificados (`/verificar`) y de recuperación (`/restablecer`). |
@@ -134,10 +144,16 @@ El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos 
 | `RESPALDO_PG_RESTORE` | No | `pg_restore` | Ruta de `pg_restore` que usa la herramienta de restauración; su versión mayor debe ser igual o superior a la del `pg_dump` que creó el respaldo. En la imagen Docker es `/usr/lib/postgresql/16/bin/pg_restore`. |
 | `RESPALDO_TIEMPO_MAXIMO_MINUTOS` | No | `30` | Tiempo máximo de `pg_dump` y, en la herramienta de restauración, de `pg_restore`; si se supera, el proceso se detiene: el respaldo queda FALLIDO o la restauración se revierte. |
 | `ADMIN_INITIAL_PASSWORD` | Solo con base vacía | `Cambiar#2026` | Clave temporal del usuario `admin` inicial. En prod no tiene valor por defecto. |
-| `MAIL_HOST`, `MAIL_PORT` | Sí, para recuperar contraseñas | `localhost`, `1025` | Servidor SMTP. |
-| `MAIL_USERNAME`, `MAIL_PASSWORD` | Según el SMTP | Vacíos | Credenciales SMTP. |
-| `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | Según el SMTP | `false`, `false` | Autenticación y STARTTLS. |
-| `MAIL_FROM` | No | `TIPI 3.0 <no-responder@tipi.local>` | Remitente de los correos. |
+| `MAIL_HOST` | Sí | `localhost` en dev; sin valor en el compose de prod | Servidor SMTP de la recuperación de contraseñas y de los avisos. En prod no puede ser `localhost`, `127.0.0.1`, `::1` ni `mailpit`, y debe coincidir con el nombre del certificado del servidor. |
+| `MAIL_PORT` | No | `1025` en dev; `587` en el compose de prod | Puerto SMTP: `587` con STARTTLS o `465` con `MAIL_SSL=true`. |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | Sí, si `MAIL_SMTP_AUTH=true` | Vacíos | Credenciales SMTP. Nunca aparecen en los registros ni en los mensajes de error. |
+| `MAIL_SMTP_AUTH` | No | `false` en dev; `true` en el compose de prod | Autenticación SMTP. |
+| `MAIL_STARTTLS` | No | `false` en dev; `true` en el compose de prod | STARTTLS obligatorio (si el servidor no lo ofrece, el envío falla). |
+| `MAIL_SSL` | No | `false` | TLS directo (puerto 465). No se combina con `MAIL_STARTTLS`; en prod debe estar activo uno de los dos. |
+| `MAIL_TIEMPO_ESPERA_MS` | No | `5000` en dev; `10000` en prod | Tiempo máximo de conexión, lectura y escritura con el servidor SMTP. |
+| `MAIL_FROM` | Sí | `TIPI 3.0 <no-responder@tipi.local>` en dev; sin valor en el compose de prod | Remitente de los correos. En prod debe ser válido y no usar `tipi.local`, `ejemplo.ec` ni `example.com`. |
+| `TIPI_CORREO_AVISOS` | No | Vacía | Direcciones adicionales, separadas por comas, que reciben los avisos de respaldos fallidos, verificaciones fallidas y falta de un respaldo reciente. Los administradores activos los reciben siempre. |
+| `AVISO_RESPALDOS_CRON` | No | `0 0 8 * * *` | Hora en que se revisa si hay un respaldo completado en las últimas 26 horas (cron de seis campos, zona America/Guayaquil). |
 | `RECUPERACION_MINUTOS_VALIDEZ` | No | `30` | Vigencia del enlace de recuperación. |
 | `OPENAPI_ENABLED` | No | `true` en dev, `false` en prod | Publica `/v3/api-docs` y Swagger UI. |
 | `PUBLIC_STATS_CACHE_SECONDS` | No | `300` | Caché de las estadísticas públicas. |
@@ -153,7 +169,9 @@ El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos 
 
 ### Variables del `docker-compose.prod.yml`
 
-Además de las anteriores, el archivo `.env` de la raíz define `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD` (usadas por `db` y por el backend), `TIPI_VERSION` (etiqueta de las imágenes) y las del proxy:
+Además de las anteriores, el archivo `.env` de la raíz define `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD` (usadas por `db` y por el backend), `TIPI_VERSION` (etiqueta de las imágenes), `SESION_COOKIE_SEGURA` (para `web`) y las del proxy. Son obligatorias, y Compose se detiene si faltan: `POSTGRES_PASSWORD`, `JWT_SECRET`, `FRONTEND_BASE_URL`, `CORS_ALLOWED_ORIGINS`, `MAIL_HOST`, `MAIL_FROM`, `RESPALDO_CLAVE`, `TIPI_SITIO` y `TIPI_CORREO_ACME`.
+
+El compose fija en el backend `SPRING_PROFILES_ACTIVE=prod`, `SERVER_PORT=8080`, `OPENAPI_ENABLED=false`, `RESPALDO_HABILITADO=true`, `APP_STORAGE_DIR=/var/lib/tipi/archivos` y `RESPALDO_DIR=/var/lib/tipi/respaldos`, y solo reenvía desde el `.env` `JWT_EXPIRATION_MINUTES`, `FRONTEND_BASE_URL`, `CORS_ALLOWED_ORIGINS`, `ADMIN_INITIAL_PASSWORD`, las `MAIL_*`, `TIPI_CORREO_AVISOS`, `AVISO_RESPALDOS_CRON`, `RESPALDO_CLAVE`, `RESPALDO_CRON`, `RESPALDO_RETENCION_DIAS` y `TIPI_PROXIES_INTERNOS`. Las demás variables del backend (`DB_POOL_MAX`, `TOKENS_LIMPIEZA_CRON`, `RECUPERACION_MINUTOS_VALIDEZ`, `PUBLIC_STATS_CACHE_SECONDS`, `RESPALDO_TIEMPO_MAXIMO_MINUTOS`) toman en Docker su valor por defecto aunque se escriban en el `.env`. Los cuatro servicios rotan sus registros (`json-file`, 5 archivos de 10 MB como máximo por servicio).
 
 | Variable | Obligatoria | Valor por defecto | Descripción |
 | --- | --- | --- | --- |

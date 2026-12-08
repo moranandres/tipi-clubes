@@ -6,6 +6,7 @@ import ec.edu.ups.tipi.respaldos.ClaveRespaldo;
 import ec.edu.ups.tipi.respaldos.DirectorioRespaldos;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -35,6 +36,7 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
     private final String directorioArchivos;
     private final Correo correo;
 
+    @Autowired
     public ValidacionConfiguracionProduccion(@Value("${tipi.security.jwt-secret}") String jwtSecret,
                                              @Value("${tipi.frontend.base-url}") String frontendBaseUrl,
                                              @Value("${tipi.cors.allowed-origins}") String origenesCors,
@@ -123,7 +125,8 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
         List<String> problemas = new ArrayList<>();
         String secreto = jwtSecret == null ? "" : jwtSecret;
         if (secreto.getBytes(StandardCharsets.UTF_8).length < LONGITUD_MINIMA_SECRETO) {
-            problemas.add("JWT_SECRET debe tener al menos " + LONGITUD_MINIMA_SECRETO + " caracteres aleatorios.");
+            problemas.add("JWT_SECRET debe tener al menos " + LONGITUD_MINIMA_SECRETO + " bytes aleatorios ("
+                    + LONGITUD_MINIMA_SECRETO + " caracteres ASCII, por ejemplo la salida de openssl rand -base64 48).");
         }
         String minusculas = secreto.toLowerCase(Locale.ROOT);
         if (MARCAS_DE_DESARROLLO.stream().anyMatch(minusculas::contains)) {
