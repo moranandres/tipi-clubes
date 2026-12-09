@@ -54,7 +54,7 @@ Requisitos: JDK 17 o superior, Node.js 20.9 o superior y PostgreSQL 15 o superio
 Las pruebas automatizadas corren aisladas sobre la base `tipi_clubes_test` con el perfil `test` (`backend/src/main/resources/application-test.yml`), sin variables de entorno y sin tocar la base real `tipi_clubes`. Basta crear la base una sola vez; Flyway la migra desde cero en la primera ejecución:
 
 ```powershell
-& "C:\Program Files\PostgreSQL\15\bin\createdb.exe" -h localhost -U postgres -E UTF8 -T template0 tipi_clubes_test
+& (Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\createdb.exe" | Sort-Object { [int]$_.Directory.Parent.Name } | Select-Object -Last 1).FullName -h localhost -U postgres -E UTF8 -T template0 tipi_clubes_test
 ```
 
 ```powershell
