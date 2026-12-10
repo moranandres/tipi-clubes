@@ -90,13 +90,14 @@ class CertificadoAlteradoTest {
 
     private DatosDePrueba datos;
     private ClienteApi api;
+    private Cuenta admin;
     private String tokenAdmin;
 
     @BeforeEach
     void preparar() {
         datos = new DatosDePrueba(jdbc, codificador, directorio);
         api = new ClienteApi(puerto);
-        Cuenta admin = datos.usuario("ADMIN", null);
+        admin = datos.usuario("ADMIN", null);
         tokenAdmin = api.token(admin.usuario(), DatosDePrueba.CLAVE);
     }
 
@@ -197,38 +198,76 @@ class CertificadoAlteradoTest {
     }
 
     @Test
-    void unPdfAlteradoEnDiscoNoSeEntregaYQuedaEnElLog(CapturedOutput salida) throws Exception {
-        Emitido emitido = emitir(false);
+    void unPdfAlteradoEnDiscoNoSeEntregaYQuedaEnElLogYEnLaAuditoria(CapturedOutput salida) throws Exception {
+        Emitido emitido = emitir(true);
         byte[] original = descargar(emitido);
         long descargasAntes = auditoria(emitido.id(), "CERTIFICADO_DESCARGADO");
+        String ipDeLaDescarga = jdbc.queryForObject("""
+                select ip from auditoria where entidad = 'CERTIFICADO' and entidad_id = ?
+                    and accion = 'CERTIFICADO_DESCARGADO' and usuario_id = ?
+                order by id desc limit 1
+                """, String.class, emitido.id(), admin.id());
         String ruta = jdbc.queryForObject("select archivo_ruta from certificados where id = ?", String.class,
                 emitido.id());
         Path archivo = datos.almacenamiento().resolve(ruta);
         assertArrayEquals(original, Files.readAllBytes(archivo));
-        Files.write(archivo, unByteCambiado(original));
+        byte[] alterado = unByteCambiado(original);
+        Files.write(archivo, alterado);
 
         int inicioLog = salida.getAll().length();
         Respuesta descarga = api.get("/api/certificados/" + emitido.id() + "/pdf", tokenAdmin);
         String log = salida.getAll().substring(inicioLog);
 
-        anotar(3, "PDF alterado en el almacenamiento", "Descarga autenticada como ADMIN", "500",
-                String.valueOf(descarga.estado()));
-        anotar(3, "PDF alterado en el almacenamiento", "Mensaje al usuario", "huella no coincide",
+        String variante = "PDF alterado en el almacenamiento";
+        anotar(3, variante, "Descarga autenticada como ADMIN", "500", String.valueOf(descarga.estado()));
+        anotar(3, variante, "Mensaje al usuario", "huella no coincide",
                 descarga.detalle().contains("no coincide con su huella registrada") ? "huella no coincide"
                         : descarga.detalle());
-        anotar(3, "PDF alterado en el almacenamiento", "Línea ERROR en el log con el id del certificado", "sí",
+        anotar(3, variante, "Línea ERROR en el log con el id del certificado", "sí",
                 log.contains("El PDF del certificado " + emitido.id() + " no coincide con su huella registrada")
                         ? "sí" : "no");
-        anotar(3, "PDF alterado en el almacenamiento", "Bytes entregados al cliente", "ninguno del PDF",
+        anotar(3, variante, "Bytes entregados al cliente", "ninguno del PDF",
                 descarga.texto().startsWith("%PDF") ? "PDF entregado" : "ninguno del PDF");
-        anotar(3, "PDF alterado en el almacenamiento", "Nuevos registros CERTIFICADO_DESCARGADO en auditoría", "0",
+        anotar(3, variante, "Nuevos registros CERTIFICADO_DESCARGADO en auditoría", "0",
                 String.valueOf(auditoria(emitido.id(), "CERTIFICADO_DESCARGADO") - descargasAntes));
-        observar(3, "PDF alterado en el almacenamiento", "Registro en auditoría del intento con huella distinta",
-                "se registra", auditoriaDeHuella(emitido.id()) == 0 ? "no se registra" : "se registra");
+        anotar(3, variante, "Registro en auditoría del intento con huella distinta", "se registra",
+                auditoriaDeHuella(emitido.id()) == 0 ? "no se registra" : "se registra");
+
+        List<Map<String, Object>> intentos = registrosDeHuella(emitido.id());
+        anotar(3, variante, "Registros del intento en auditoría", "1", String.valueOf(intentos.size()));
+        Map<String, Object> intento = intentos.get(0);
+        anotar(3, variante, "Acción del registro del intento", "CERTIFICADO_HUELLA_ALTERADA",
+                String.valueOf(intento.get("accion")));
+        anotar(3, variante, "usuario_id del registro", String.valueOf(admin.id()),
+                String.valueOf(intento.get("usuario_id")));
+        anotar(3, variante, "Identificador del registro", admin.usuario(), String.valueOf(intento.get("identificador")));
+        Object ip = intento.get("ip");
+        anotar(3, variante, "IP del registro", "no nula", ip == null ? "nula" : "no nula");
+        anotar(3, variante, "IP igual a la de CERTIFICADO_DESCARGADO del mismo ADMIN", ipDeLaDescarga,
+                String.valueOf(ip));
+
+        String detalle = String.valueOf(intento.get("detalle"));
+        String codigoInterno = jdbc.queryForObject("select codigo_interno from estudiantes where id = ?",
+                String.class, emitido.estudianteId());
+        String esperado = "codigo=" + codigoInterno + ", verificacion=" + emitido.codigo()
+                + ", huellaRegistrada=" + DatosDePrueba.sha256Hex(original)
+                + ", huellaCalculada=" + DatosDePrueba.sha256Hex(alterado)
+                + ", tamanoRegistrado=" + original.length + ", tamanoLeido=" + alterado.length;
+        anotar(3, variante, "Detalle con el código EST-, las dos huellas y los dos tamaños", esperado, detalle);
+        anotar(3, variante, "Huella registrada y huella calculada en el detalle", "distintas",
+                detalle.contains("huellaRegistrada=" + DatosDePrueba.sha256Hex(alterado)) ? "iguales" : "distintas");
+        boolean exponeDatos = detalle.contains(emitido.nombres()) || detalle.contains(emitido.apellidos())
+                || detalle.contains(emitido.cedulaRepresentante());
+        anotar(3, variante, "Nombres, apellidos y cédula del representante en el detalle", "ausentes",
+                exponeDatos ? "presentes" : "ausentes");
+        anotar(3, variante, "Ruta del almacenamiento en el detalle", "ausente",
+                detalle.contains(ruta) || detalle.contains(datos.almacenamiento().toString()) ? "presente" : "ausente");
 
         Files.write(archivo, original);
         anotar(3, "PDF restaurado", "Descarga después de restaurar el archivo original", "200",
                 String.valueOf(api.get("/api/certificados/" + emitido.id() + "/pdf", tokenAdmin).estado()));
+        anotar(3, "PDF restaurado", "Nuevos registros CERTIFICADO_HUELLA_ALTERADA tras la descarga correcta", "0",
+                String.valueOf(auditoria(emitido.id(), "CERTIFICADO_HUELLA_ALTERADA") - intentos.size()));
     }
 
     @Test
@@ -450,6 +489,15 @@ class CertificadoAlteradoTest {
                 """, Long.class, certificado);
     }
 
+    private List<Map<String, Object>> registrosDeHuella(Long certificado) {
+        return jdbc.queryForList("""
+                select accion, usuario_id, identificador, ip, detalle from auditoria
+                where entidad = 'CERTIFICADO' and entidad_id = ?
+                    and accion not in ('CERTIFICADO_EMITIDO', 'CERTIFICADO_DESCARGADO')
+                order by id
+                """, certificado);
+    }
+
     private static byte[] unByteCambiado(byte[] original) {
         byte[] copia = original.clone();
         int posicion = copia.length / 2;
@@ -518,13 +566,6 @@ class CertificadoAlteradoTest {
             FILAS.add(List.of(caso, variante, control, esperado, obtenido, pasa ? "PASA" : "FALLA"));
         }
         assertEquals(esperado, obtenido, variante + " / " + control);
-    }
-
-    private void observar(int caso, String variante, String control, String deseable, String obtenido) {
-        synchronized (FILAS) {
-            FILAS.add(List.of(caso, variante, control, deseable, obtenido,
-                    deseable.equals(obtenido) ? "PASA" : "OBSERVACION"));
-        }
     }
 
     private record Emitido(Long id, String codigo, Long estudianteId, String nombres, String apellidos,

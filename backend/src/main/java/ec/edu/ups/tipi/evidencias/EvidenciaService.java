@@ -94,6 +94,8 @@ public class EvidenciaService {
     private static final String INDICE_ARCHIVO = "ux_evidencias_archivo_activo";
     private static final String INDICE_URL = "ux_evidencias_url_activa";
     private static final String ENTIDAD = "EVIDENCIA";
+    private static final String SOLO_DATOS_DE_LA_EVIDENCIA =
+            "Su rol permite consultar los datos de la evidencia, pero no abrir ni descargar su archivo.";
 
     private final EvidenciaRepository evidenciaRepository;
     private final ActividadRepository actividadRepository;
@@ -322,7 +324,7 @@ public class EvidenciaService {
             throw new ApiException(HttpStatus.NOT_FOUND, "La evidencia es un enlace y no tiene un archivo.");
         }
         Set<Long> autorizados = autorizadosDeImagen(evidencia.getEstudianteIds());
-        String motivo = motivoNoDescargable(evidencia, autorizados);
+        String motivo = motivoNoDescargable(evidencia, autorizados, false);
         if (motivo != null) {
             throw new ApiException(HttpStatus.CONFLICT, motivo);
         }
@@ -469,7 +471,7 @@ public class EvidenciaService {
                             : new EstudianteEvidenciaResponse(est.getId(), est.getCodigoInterno(), est.getNombres(),
                             est.getApellidos(), autorizados.contains(est.getId())))
                     .toList();
-            String motivo = motivoNoDescargable(e, autorizados);
+            String motivo = motivoNoDescargable(e, autorizados, minima);
             boolean descargable = motivo == null;
             return new EvidenciaResponse(e.getId(), act.getId(), act.getTema(), act.getFecha(),
                     responsables.get(act.getResponsableId()), e.getClubId(), clubes.get(e.getClubId()),
@@ -484,12 +486,15 @@ public class EvidenciaService {
         }).toList();
     }
 
-    private String motivoNoDescargable(Evidencia evidencia, Set<Long> autorizados) {
+    private String motivoNoDescargable(Evidencia evidencia, Set<Long> autorizados, boolean minima) {
         if (evidencia.getEstado() == EstadoEvidencia.RETIRADA) {
             return "La evidencia fue retirada y su archivo se eliminó.";
         }
         if (evidencia.getArchivoRuta() == null) {
             return "La evidencia es un enlace y no tiene un archivo.";
+        }
+        if (minima) {
+            return SOLO_DATOS_DE_LA_EVIDENCIA;
         }
         if (evidencia.getTipo() == TipoEvidencia.FOTOGRAFIA && !autorizados.containsAll(evidencia.getEstudianteIds())) {
             return "La fotografía no se muestra: al menos un estudiante que aparece en ella ya no tiene otorgada "

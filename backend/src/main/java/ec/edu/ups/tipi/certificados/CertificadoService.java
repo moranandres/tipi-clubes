@@ -354,15 +354,33 @@ public class CertificadoService {
     }
 
     private void verificarHuella(Certificado certificado, Resource recurso) {
+        byte[] contenido;
         try (InputStream entrada = recurso.getInputStream()) {
-            String huella = Hashes.sha256Hex(entrada.readAllBytes());
-            if (!huella.equals(certificado.getArchivoHash())) {
-                log.error("El PDF del certificado {} no coincide con su huella registrada", certificado.getId());
-                throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "El archivo del certificado no coincide "
-                        + "con su huella registrada. Informe al Administrador del sistema.");
-            }
+            contenido = entrada.readAllBytes();
         } catch (IOException e) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo leer el archivo del certificado.");
+        }
+        String huella = Hashes.sha256Hex(contenido);
+        if (!huella.equals(certificado.getArchivoHash())) {
+            log.error("El PDF del certificado {} no coincide con su huella registrada", certificado.getId());
+            registrarHuellaAlterada(certificado, huella, contenido.length);
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "El archivo del certificado no coincide "
+                    + "con su huella registrada. Informe al Administrador del sistema.");
+        }
+    }
+
+    private void registrarHuellaAlterada(Certificado certificado, String huellaCalculada, long tamanoLeido) {
+        try {
+            auditoria.registrarAunqueFalle("CERTIFICADO_HUELLA_ALTERADA", ENTIDAD, certificado.getId(),
+                    "codigo=" + codigoEstudiante(certificado)
+                            + ", verificacion=" + certificado.getCodigoVerificacion()
+                            + ", huellaRegistrada=" + certificado.getArchivoHash()
+                            + ", huellaCalculada=" + huellaCalculada
+                            + ", tamanoRegistrado=" + certificado.getArchivoTamano()
+                            + ", tamanoLeido=" + tamanoLeido);
+        } catch (RuntimeException e) {
+            log.error("No se pudo registrar en la auditoría la huella alterada del certificado {}",
+                    certificado.getId(), e);
         }
     }
 

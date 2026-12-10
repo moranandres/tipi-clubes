@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, ExternalLink, Eye, FileText, ImageIcon, Link2, Package, TriangleAlert } from "lucide-react";
+import { Download, ExternalLink, Eye, FileText, ImageIcon, Info, Link2, Package, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { PuntoDeEstado } from "@/components/portal/PuntoDeEstado";
 import { BASE_BOTON, TAMANOS_BOTON, VARIANTES_BOTON } from "@/components/ui/estilos-boton";
@@ -73,7 +73,7 @@ function Estudiantes({ evidencia, minima }: { evidencia: Evidencia; minima: bool
   );
 }
 
-function Contenido({ evidencia }: { evidencia: Evidencia }) {
+function Contenido({ evidencia, minima }: { evidencia: Evidencia; minima: boolean }) {
   const actividadId = evidencia.actividadId ?? 0;
   const evidenciaId = evidencia.id ?? 0;
 
@@ -122,6 +122,11 @@ function Contenido({ evidencia }: { evidencia: Evidencia }) {
             <span className="sr-only"> {evidencia.titulo}</span>
           </a>
         </div>
+      ) : evidencia.motivoNoDescargable && minima ? (
+        <p className="mt-2 flex items-start gap-2 text-sm text-tenue">
+          <Info aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
+          <span className="min-w-0">{evidencia.motivoNoDescargable}</span>
+        </p>
       ) : evidencia.motivoNoDescargable ? (
         <p className="mt-2 flex items-start gap-2 text-sm text-aviso">
           <TriangleAlert aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
@@ -174,7 +179,7 @@ export function TarjetaDeEvidencia({ evidencia, minima, conSesion, acciones }: P
         </p>
       ) : null}
       <Estudiantes evidencia={evidencia} minima={minima} />
-      <Contenido evidencia={evidencia} />
+      <Contenido evidencia={evidencia} minima={minima} />
       {retirada ? (
         <p className="mt-3 break-words text-sm text-tenue">
           Retirada {[momentoCorto(evidencia.fechaRetiro), evidencia.retiradaPorNombre ? `por ${evidencia.retiradaPorNombre}` : null]

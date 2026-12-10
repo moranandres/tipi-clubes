@@ -392,7 +392,7 @@ public final class TablaMatrizAcceso {
         lista.add(op("POST", "/api/evidencias/{id}/retiro", Tipo.ESCRITURA, GESTION, Alcance.CLUB,
                 (e, m) -> escribir("/api/evidencias/" + m.evidencia() + "/retiro", mapa("motivo", "Retiro intruso"),
                         "select * from evidencias where id = ?", m.evidencia())));
-        lista.add(op("GET", "/api/evidencias/{id}/archivo", Tipo.DESCARGA, LECTURA, Alcance.CLUB,
+        lista.add(op("GET", "/api/evidencias/{id}/archivo", Tipo.DESCARGA, GESTION, Alcance.CLUB,
                 (e, m) -> leer("/api/evidencias/" + m.evidencia() + "/archivo")));
 
         lista.add(op("GET", "/api/estudiantes/{id}/historial", Tipo.LECTURA, LECTURA, Alcance.INSTITUCION,

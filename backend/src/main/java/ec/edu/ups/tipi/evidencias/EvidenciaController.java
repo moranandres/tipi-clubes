@@ -42,6 +42,7 @@ public class EvidenciaController {
     private static final String LECTURA =
             "hasAnyRole('ADMIN','COORDINADOR','CONSULTA','RESP_INSTITUCIONAL','DOCENTE')";
     private static final String GESTION = "hasAnyRole('ADMIN','RESP_INSTITUCIONAL','DOCENTE')";
+    private static final String DESCARGA = "hasAnyRole('ADMIN','RESP_INSTITUCIONAL','DOCENTE')";
     private static final String RUTA_EVIDENCIAS = "/api/evidencias";
 
     private final EvidenciaService service;
@@ -129,7 +130,7 @@ public class EvidenciaController {
             content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
                     schema = @Schema(type = "string", format = "binary")))
     @GetMapping("/evidencias/{id}/archivo")
-    @PreAuthorize(LECTURA)
+    @PreAuthorize(DESCARGA)
     public ResponseEntity<Resource> descargar(@PathVariable Long id,
                                               @AuthenticationPrincipal UsuarioPrincipal usuario) {
         DocumentoDescarga archivo = service.descargar(id, usuario);

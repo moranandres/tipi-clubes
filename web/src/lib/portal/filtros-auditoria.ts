@@ -124,6 +124,7 @@ const DEFINICIONES_DE_ACCION: readonly DefinicionDeAccion[] = [
   ["PARTICIPACION_COMPETENCIA_ELIMINADA", "PARTICIPACION_COMPETENCIA", "Participación eliminada"],
   ["CERTIFICADO_EMITIDO", "CERTIFICADO", "Certificado emitido"],
   ["CERTIFICADO_DESCARGADO", "CERTIFICADO", "Certificado descargado"],
+  ["CERTIFICADO_HUELLA_ALTERADA", "CERTIFICADO", "Certificado con huella alterada"],
   ["CERTIFICADO_ANULADO", "CERTIFICADO", "Certificado anulado"],
   ["PROYECTO_REGISTRADO", "PROYECTO", "Proyecto registrado"],
   ["PROYECTO_ACTUALIZADO", "PROYECTO", "Proyecto actualizado"],

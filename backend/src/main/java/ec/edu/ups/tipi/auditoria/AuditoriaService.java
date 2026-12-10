@@ -10,6 +10,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -27,32 +28,20 @@ public class AuditoriaService {
 
     private final AuditoriaRepository repository;
 
-    /** Registra una acción atribuida al usuario autenticado en la petición actual. */
     @Transactional
     public void registrar(String accion, String entidad, Long entidadId, String detalle) {
-        Long usuarioId = null;
-        String identificador = null;
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof UsuarioPrincipal p) {
-            usuarioId = p.getId();
-            identificador = p.getUsername();
-        }
-        registrarComo(usuarioId, identificador, accion, entidad, entidadId, detalle);
+        guardarDelUsuarioActual(accion, entidad, entidadId, detalle);
     }
 
-    /** Registra una acción indicando explícitamente el actor (por ejemplo, en el login). */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void registrarAunqueFalle(String accion, String entidad, Long entidadId, String detalle) {
+        guardarDelUsuarioActual(accion, entidad, entidadId, detalle);
+    }
+
     @Transactional
     public void registrarComo(Long usuarioId, String identificador, String accion,
                               String entidad, Long entidadId, String detalle) {
-        Auditoria a = new Auditoria();
-        a.setUsuarioId(usuarioId);
-        a.setIdentificador(recortar(identificador, 150));
-        a.setAccion(accion);
-        a.setEntidad(entidad);
-        a.setEntidadId(entidadId);
-        a.setDetalle(recortar(detalle, 4000));
-        a.setIp(ipActual());
-        repository.save(a);
+        guardar(usuarioId, identificador, accion, entidad, entidadId, detalle);
     }
 
     @Transactional(readOnly = true)
@@ -88,6 +77,30 @@ public class AuditoriaService {
         Pageable pageable = PageRequest.of(Math.max(pagina, 0),
                 Math.min(Math.max(tamano, 1), 100), Sort.by(Sort.Direction.DESC, "fecha"));
         return PaginaResponse.de(repository.findAll(spec, pageable).map(AuditoriaResponse::de));
+    }
+
+    private void guardarDelUsuarioActual(String accion, String entidad, Long entidadId, String detalle) {
+        Long usuarioId = null;
+        String identificador = null;
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof UsuarioPrincipal p) {
+            usuarioId = p.getId();
+            identificador = p.getUsername();
+        }
+        guardar(usuarioId, identificador, accion, entidad, entidadId, detalle);
+    }
+
+    private void guardar(Long usuarioId, String identificador, String accion,
+                         String entidad, Long entidadId, String detalle) {
+        Auditoria a = new Auditoria();
+        a.setUsuarioId(usuarioId);
+        a.setIdentificador(recortar(identificador, 150));
+        a.setAccion(accion);
+        a.setEntidad(entidad);
+        a.setEntidadId(entidadId);
+        a.setDetalle(recortar(detalle, 4000));
+        a.setIp(ipActual());
+        repository.save(a);
     }
 
     private String ipActual() {
