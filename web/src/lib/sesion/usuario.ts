@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { cache } from "react";
+import { cache, cacheSignal } from "react";
 import { api, type Esquemas } from "@/lib/api/cliente";
 import { COOKIE_SESION, RUTA_CAMBIO_DE_CLAVE, RUTA_SESION_EXPIRADA } from "./cookie";
 
@@ -18,7 +18,19 @@ export async function leerToken(): Promise<string | undefined> {
   return (await cookies()).get(COOKIE_SESION)?.value;
 }
 
+function soltarPilaAlTerminarElRender(): void {
+  const senal = cacheSignal() as AbortSignal | null;
+  senal?.addEventListener(
+    "abort",
+    () => {
+      void (senal.reason as Error | undefined)?.stack;
+    },
+    { once: true },
+  );
+}
+
 export const leerSesion = cache(async (): Promise<ResultadoSesion> => {
+  soltarPilaAlTerminarElRender();
   const token = await leerToken();
   if (!token) {
     return { estado: "ausente" };
