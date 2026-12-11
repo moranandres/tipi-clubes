@@ -34,6 +34,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -101,6 +103,37 @@ public class InscripcionService {
         Page<Inscripcion> resultado = inscripcionRepository.findAll(spec, pageable);
         return PaginaResponse.de(new PageImpl<>(armar(resultado.getContent(), alcance.soloDatosMinimos(usuario)),
                 pageable, resultado.getTotalElements()));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, Map<EstadoInscripcion, Long>> contarPorClubYEstado(Collection<Long> clubIds,
+                                                                       UsuarioPrincipal usuario) {
+        if (clubIds.isEmpty()) {
+            return Map.of();
+        }
+        Long institucionId = null;
+        Long docenteId = null;
+        if (!alcance.esGlobal(usuario)) {
+            if ("DOCENTE".equals(usuario.getRolCodigo())) {
+                docenteId = docentePropio(usuario).getId();
+            } else {
+                institucionId = alcance.institucionPropia(usuario);
+            }
+        }
+        Map<Long, Map<EstadoInscripcion, Long>> conteos = new HashMap<>();
+        List<ConteoInscripciones> filas = inscripcionRepository.contarPorClubYEstado(clubIds, institucionId, docenteId);
+        for (ConteoInscripciones fila : filas) {
+            conteos.computeIfAbsent(fila.clubId(), id -> sinInscripciones()).put(fila.estado(), fila.total());
+        }
+        return conteos;
+    }
+
+    private static Map<EstadoInscripcion, Long> sinInscripciones() {
+        Map<EstadoInscripcion, Long> conteos = new EnumMap<>(EstadoInscripcion.class);
+        for (EstadoInscripcion estado : EstadoInscripcion.values()) {
+            conteos.put(estado, 0L);
+        }
+        return conteos;
     }
 
     private Docente docentePropio(UsuarioPrincipal usuario) {

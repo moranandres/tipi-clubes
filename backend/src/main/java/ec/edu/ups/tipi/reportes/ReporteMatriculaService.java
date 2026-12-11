@@ -73,17 +73,7 @@ public class ReporteMatriculaService {
             alcance.verificar(usuario, institucionId);
         }
         PeriodoAcademico periodo = periodo(periodoId);
-        List<ClubResponse> clubes = todas(pagina -> clubService.listar(null, institucionId, periodo.getId(), null,
-                pagina, TAMANO_PAGINA, usuario));
-        List<ClubMatricula> matricula = new ArrayList<>();
-        for (ClubResponse club : clubes) {
-            Map<EstadoInscripcion, Long> conteos = new EnumMap<>(EstadoInscripcion.class);
-            for (EstadoInscripcion estado : EstadoInscripcion.values()) {
-                conteos.put(estado, inscripcionService.listar(null, club.id(), null, null, estado, 0, 1, usuario)
-                        .totalElementos());
-            }
-            matricula.add(new ClubMatricula(club, cursosDelClub(club.id(), usuario), conteos));
-        }
+        List<ClubMatricula> matricula = matricula(periodo, institucionId, usuario);
         LocalDateTime ahora = LocalDateTime.now(ZONA);
         InstitucionReporte institucion = apoyo.institucion(institucionId, usuario);
 
@@ -116,6 +106,25 @@ public class ReporteMatriculaService {
                 + ", clubId=" + club.id() + ", estado=" + (estado == null ? "todas" : estado.name())
                 + ", archivo=" + nombre);
         return new ArchivoReporte(nombre, formato, contenido);
+    }
+
+    List<ClubMatricula> matricula(PeriodoAcademico periodo, Long institucionId, UsuarioPrincipal usuario) {
+        List<ClubResponse> clubes = todas(pagina -> clubService.listar(null, institucionId, periodo.getId(), null,
+                pagina, TAMANO_PAGINA, usuario));
+        List<Long> ids = clubes.stream().map(ClubResponse::id).toList();
+        Map<Long, Map<EstadoInscripcion, Long>> conteosPorClub = inscripcionService.contarPorClubYEstado(ids, usuario);
+        Map<Long, List<CursoResponse>> cursosPorClub = cursoService.listarDeClubes(ids, usuario).stream()
+                .collect(Collectors.groupingBy(CursoResponse::clubId));
+        List<ClubMatricula> matricula = new ArrayList<>();
+        for (ClubResponse club : clubes) {
+            Map<EstadoInscripcion, Long> delClub = conteosPorClub.getOrDefault(club.id(), Map.of());
+            Map<EstadoInscripcion, Long> conteos = new EnumMap<>(EstadoInscripcion.class);
+            for (EstadoInscripcion estado : EstadoInscripcion.values()) {
+                conteos.put(estado, delClub.getOrDefault(estado, 0L));
+            }
+            matricula.add(new ClubMatricula(club, cursosPorClub.getOrDefault(club.id(), List.of()), conteos));
+        }
+        return matricula;
     }
 
     DocumentoReporte documentoResumen(String periodoNombre, InstitucionReporte institucion,

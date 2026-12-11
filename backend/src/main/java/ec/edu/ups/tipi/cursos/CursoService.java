@@ -70,24 +70,7 @@ public class CursoService {
     public PaginaResponse<CursoResponse> listar(String q, Long institucionId, Long clubId, NivelCurso nivel,
                                                 ModalidadCurso modalidad, EstadoCurso estado,
                                                 int pagina, int tamano, UsuarioPrincipal usuario) {
-        Specification<Curso> spec = (root, cq, cb) -> cb.conjunction();
-
-        if (alcance.esGlobal(usuario)) {
-            if (institucionId != null) {
-                spec = spec.and((root, cq, cb) -> cb.equal(root.get("institucionId"), institucionId));
-            }
-        } else if (esDocente(usuario)) {
-            Long docenteId = docentePropio(usuario).getId();
-            spec = spec.and((root, cq, cb) -> {
-                Subquery<Long> clubesDelDocente = cq.subquery(Long.class);
-                Root<Club> club = clubesDelDocente.from(Club.class);
-                clubesDelDocente.select(club.get("id")).where(cb.equal(club.get("docenteId"), docenteId));
-                return root.get("clubId").in(clubesDelDocente);
-            });
-        } else {
-            Long propia = alcance.institucionPropia(usuario);
-            spec = spec.and((root, cq, cb) -> cb.equal(root.get("institucionId"), propia));
-        }
+        Specification<Curso> spec = alcanceDeLectura(institucionId, usuario);
         if (StringUtils.hasText(q)) {
             String patron = "%" + q.trim().toLowerCase() + "%";
             spec = spec.and((root, cq, cb) -> cb.like(cb.lower(root.get("nombre")), patron));
@@ -112,6 +95,17 @@ public class CursoService {
                 armar(resultado.getContent(), alcance.soloDatosMinimos(usuario)),
                 pageable, resultado.getTotalElements());
         return PaginaResponse.de(respuesta);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CursoResponse> listarDeClubes(Collection<Long> clubIds, UsuarioPrincipal usuario) {
+        if (clubIds.isEmpty()) {
+            return List.of();
+        }
+        Specification<Curso> spec = alcanceDeLectura(null, usuario)
+                .and((root, cq, cb) -> root.get("clubId").in(clubIds));
+        Sort orden = Sort.by("fechaInicio").descending().and(Sort.by("nombre"));
+        return armar(cursoRepository.findAll(spec, orden), alcance.soloDatosMinimos(usuario));
     }
 
     @Transactional(readOnly = true)
@@ -256,6 +250,27 @@ public class CursoService {
 
         auditoria.registrar("CURSO_ELIMINADO", "CURSO", id,
                 "nombre=" + curso.getNombre() + ", clubId=" + curso.getClubId());
+    }
+
+    private Specification<Curso> alcanceDeLectura(Long institucionId, UsuarioPrincipal usuario) {
+        Specification<Curso> spec = (root, cq, cb) -> cb.conjunction();
+        if (alcance.esGlobal(usuario)) {
+            if (institucionId != null) {
+                spec = spec.and((root, cq, cb) -> cb.equal(root.get("institucionId"), institucionId));
+            }
+        } else if (esDocente(usuario)) {
+            Long docenteId = docentePropio(usuario).getId();
+            spec = spec.and((root, cq, cb) -> {
+                Subquery<Long> clubesDelDocente = cq.subquery(Long.class);
+                Root<Club> club = clubesDelDocente.from(Club.class);
+                clubesDelDocente.select(club.get("id")).where(cb.equal(club.get("docenteId"), docenteId));
+                return root.get("clubId").in(clubesDelDocente);
+            });
+        } else {
+            Long propia = alcance.institucionPropia(usuario);
+            spec = spec.and((root, cq, cb) -> cb.equal(root.get("institucionId"), propia));
+        }
+        return spec;
     }
 
     private Curso buscar(Long id) {

@@ -42,13 +42,19 @@ import org.springframework.http.HttpStatus;
 import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.contains;
@@ -79,6 +85,8 @@ class ReporteMatriculaServiceTest {
     private GeneradorXlsxReporte generadorXlsx;
     private AuditoriaService auditoria;
     private ReporteMatriculaService service;
+    private Map<UsuarioPrincipal, Map<Long, Map<EstadoInscripcion, Long>>> conteosSimulados;
+    private Map<UsuarioPrincipal, List<CursoResponse>> cursosSimulados;
 
     @BeforeEach
     void preparar() {
@@ -103,8 +111,22 @@ class ReporteMatriculaServiceTest {
         when(institucionRepository.findById(8L)).thenReturn(Optional.of(eloy));
         when(cursoService.listar(isNull(), isNull(), anyLong(), isNull(), isNull(), isNull(), anyInt(), anyInt(),
                 any())).thenReturn(pagina(List.of(), 0, 0));
-        when(inscripcionService.listar(isNull(), anyLong(), isNull(), isNull(), any(), eq(0), eq(1), any()))
-                .thenReturn(pagina(List.of(), 0, 0));
+        conteosSimulados = new IdentityHashMap<>();
+        cursosSimulados = new IdentityHashMap<>();
+        when(inscripcionService.contarPorClubYEstado(anyCollection(), any())).thenAnswer(invocacion -> {
+            Collection<Long> ids = invocacion.getArgument(0);
+            Map<Long, Map<EstadoInscripcion, Long>> delUsuario =
+                    conteosSimulados.getOrDefault(invocacion.getArgument(1), Map.of());
+            Map<Long, Map<EstadoInscripcion, Long>> respuesta = new HashMap<>();
+            ids.stream().filter(delUsuario::containsKey).forEach(id -> respuesta.put(id, delUsuario.get(id)));
+            return respuesta;
+        });
+        when(cursoService.listarDeClubes(anyCollection(), any())).thenAnswer(invocacion -> {
+            Collection<Long> ids = invocacion.getArgument(0);
+            return cursosSimulados.getOrDefault(invocacion.getArgument(1), List.of()).stream()
+                    .filter(c -> ids.contains(c.clubId()))
+                    .toList();
+        });
     }
 
     @Test
@@ -113,9 +135,9 @@ class ReporteMatriculaServiceTest {
         when(clubService.listar(null, null, 2, null, 0, 100, admin)).thenReturn(pagina(List.of(
                 club(7L, "Robótica básica", 8L, ELOY, 10, 9, 1, EstadoClub.ACTIVO),
                 club(9L, "Programación creativa", 9L, ROLDOS, 20, 6, 0, EstadoClub.SUSPENDIDO)), 0, 1));
-        when(cursoService.listar(null, null, 7L, null, null, null, 0, 100, admin)).thenReturn(pagina(List.of(
+        cursos(admin,
                 curso(40L, 7L, "Arduino I", 10, 9, EstadoCurso.EN_CURSO, LocalDate.of(2026, 9, 1)),
-                curso(41L, 7L, "Arduino II", 5, 0, EstadoCurso.PLANIFICADO, LocalDate.of(2027, 1, 10))), 0, 1));
+                curso(41L, 7L, "Arduino II", 5, 0, EstadoCurso.PLANIFICADO, LocalDate.of(2027, 1, 10)));
         conteos(7L, admin, 9, 2, 1, 0);
         conteos(9L, admin, 6, 1, 0, 3);
 
@@ -193,6 +215,44 @@ class ReporteMatriculaServiceTest {
         TablaReporte inscritos = documento(generadorPdf).secciones().get(2).tabla();
         assertThat(inscritos.filas()).extracting(f -> f.get(0)).containsExactly("EST-0002", "EST-0001");
         verify(inscripcionService, never()).listar(null, 7L, null, null, null, 2, 100, admin);
+    }
+
+    @Test
+    void elConsolidadoPideConteosYCursosUnaSolaVezParaTodosLosClubes() {
+        UsuarioPrincipal admin = usuario("ADMIN", null);
+        when(clubService.listar(null, null, 2, null, 0, 100, admin)).thenReturn(pagina(List.of(
+                club(7L, "Robótica básica", 8L, ELOY, 10, 9, 1, EstadoClub.ACTIVO),
+                club(9L, "Programación creativa", 9L, ROLDOS, 20, 6, 14, EstadoClub.ACTIVO)), 0, 2));
+        when(clubService.listar(null, null, 2, null, 1, 100, admin)).thenReturn(pagina(List.of(
+                club(11L, "Robótica avanzada", 8L, ELOY, 10, 4, 6, EstadoClub.ACTIVO)), 1, 2));
+
+        service.resumen(FormatoReporte.PDF, null, null, admin);
+
+        verify(inscripcionService, times(1)).contarPorClubYEstado(List.of(7L, 9L, 11L), admin);
+        verify(cursoService, times(1)).listarDeClubes(List.of(7L, 9L, 11L), admin);
+        verify(inscripcionService, never()).listar(any(), any(), any(), any(), any(), anyInt(), anyInt(), any());
+        verify(cursoService, never()).listar(any(), any(), any(), any(), any(), any(), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    void unClubSinInscripcionesTieneLosCuatroEstadosEnCeroYUnoSinCursosNoTieneFilasDeCursos() {
+        UsuarioPrincipal admin = usuario("ADMIN", null);
+        when(clubService.listar(null, null, 2, null, 0, 100, admin)).thenReturn(pagina(List.of(
+                club(7L, "Robótica básica", 8L, ELOY, 10, 9, 1, EstadoClub.ACTIVO),
+                club(9L, "Programación creativa", 9L, ROLDOS, 20, 0, 20, EstadoClub.ACTIVO)), 0, 1));
+        cursos(admin, curso(40L, 9L, "Scratch", 10, 0, EstadoCurso.PLANIFICADO, LocalDate.of(2026, 9, 1)));
+        conteo(7L, admin, EstadoInscripcion.RETIRADA, 2);
+        PeriodoAcademico periodo = periodoRepository.findById(2).orElseThrow();
+
+        List<ReporteMatriculaService.ClubMatricula> matricula = service.matricula(periodo, null, admin);
+
+        assertThat(matricula).extracting(m -> m.club().id()).containsExactly(7L, 9L);
+        assertThat(matricula.get(0).conteos()).isEqualTo(Map.of(EstadoInscripcion.ACTIVA, 0L,
+                EstadoInscripcion.RETIRADA, 2L, EstadoInscripcion.TRASLADADA, 0L, EstadoInscripcion.FINALIZADA, 0L));
+        assertThat(matricula.get(0).cursos()).isEmpty();
+        assertThat(matricula.get(1).conteos()).containsOnlyKeys(EstadoInscripcion.values())
+                .allSatisfy((estado, total) -> assertThat(total).isZero());
+        assertThat(matricula.get(1).cursos()).extracting(CursoResponse::id).containsExactly(40L);
     }
 
     @Test
@@ -402,8 +462,13 @@ class ReporteMatriculaServiceTest {
     }
 
     private void conteo(Long clubId, UsuarioPrincipal usuario, EstadoInscripcion estado, long total) {
-        when(inscripcionService.listar(null, clubId, null, null, estado, 0, 1, usuario))
-                .thenReturn(new PaginaResponse<>(List.of(), 0, 1, total, (int) total));
+        conteosSimulados.computeIfAbsent(usuario, u -> new HashMap<>())
+                .computeIfAbsent(clubId, id -> new EnumMap<>(EstadoInscripcion.class))
+                .put(estado, total);
+    }
+
+    private void cursos(UsuarioPrincipal usuario, CursoResponse... cursos) {
+        cursosSimulados.computeIfAbsent(usuario, u -> new ArrayList<>()).addAll(List.of(cursos));
     }
 
     private static <T> PaginaResponse<T> pagina(List<T> contenido, int pagina, int totalPaginas) {
