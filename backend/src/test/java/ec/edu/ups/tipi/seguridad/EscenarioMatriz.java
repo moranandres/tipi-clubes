@@ -194,19 +194,21 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                     insert into evidencias (actividad_id, club_id, institucion_id, tipo, titulo, descripcion,
                         fecha_evidencia, archivo_ruta, archivo_nombre, archivo_tipo, archivo_tamano, archivo_hash,
                         registrado_por)
-                    values (?, ?, ?, 'DOCUMENTO', ?, 'Informe de la sesión', current_date - 3, ?, 'informe.pdf',
-                        'application/pdf', ?, ?, 1)
+                    values (?, ?, ?, 'DOCUMENTO', ?, ?, current_date - 3, ?, ?, 'application/pdf', ?, ?, 1)
                     returning id
-                    """, Long.class, actividad, club, institucion, "Informe " + marca, rutaEvidencia,
-                    archivoEvidencia.length, DatosDePrueba.sha256Hex(archivoEvidencia));
+                    """, Long.class, actividad, club, institucion, "Informe " + marca,
+                    "Informe de la sesión que presentó Ariana Zambrano " + personal, rutaEvidencia,
+                    "informe-zambrano-" + personal + ".pdf", archivoEvidencia.length,
+                    DatosDePrueba.sha256Hex(archivoEvidencia));
 
             Long evidenciaProducto = jdbc.queryForObject("""
                     insert into evidencias (actividad_id, club_id, institucion_id, tipo, titulo, descripcion,
                         fecha_evidencia, url, registrado_por)
-                    values (?, ?, ?, 'PRODUCTO', ?, 'Prototipo construido', current_date - 3,
+                    values (?, ?, ?, 'PRODUCTO', ?, ?, current_date - 3,
                         'https://repositorio.prueba.tipi.test/prototipo', 1)
                     returning id
-                    """, Long.class, actividad, club, institucion, "Prototipo " + marca);
+                    """, Long.class, actividad, club, institucion, "Prototipo " + marca,
+                    "Prototipo construido por Ariana Zambrano " + personal);
             Cuenta cuentaLibre = datos.usuario("DOCENTE", institucion);
             jdbc.update("update usuarios set apellidos = ? where id = ?", "Cuenta " + marca, cuentaLibre.id());
 

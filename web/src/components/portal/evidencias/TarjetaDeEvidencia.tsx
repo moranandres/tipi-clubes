@@ -22,6 +22,8 @@ type Props = {
   acciones?: ReactNode;
 };
 
+const ARCHIVO_SIN_NOMBRE = "Archivo adjunto";
+
 const ENLACE = `${BASE_BOTON} ${TAMANOS_BOTON.compacto} ${VARIANTES_BOTON.elevado} whitespace-nowrap`;
 
 const ICONOS: Record<TipoEvidencia, typeof FileText> = {
@@ -92,14 +94,15 @@ function Contenido({ evidencia, minima }: { evidencia: Evidencia; minima: boolea
       </div>
     );
   }
-  if (!evidencia.archivoNombre) {
+  const nombreDelArchivo = evidencia.archivoNombre ?? (evidencia.archivoTipo ? ARCHIVO_SIN_NOMBRE : null);
+  if (!nombreDelArchivo) {
     return null;
   }
   return (
     <div className="mt-4">
       <p className="flex min-w-0 items-center gap-2 text-sm text-tenue">
         <FileText aria-hidden="true" size={16} className="shrink-0" />
-        <span className="min-w-0 truncate">{evidencia.archivoNombre}</span>
+        <span className="min-w-0 truncate">{nombreDelArchivo}</span>
         {typeof evidencia.archivoTamano === "number" ? (
           <span className="cifras shrink-0">{tamanoLegible(evidencia.archivoTamano)}</span>
         ) : null}
@@ -161,9 +164,11 @@ export function TarjetaDeEvidencia({ evidencia, minima, conSesion, acciones }: P
       <h3 id={`titulo-evidencia-${evidencia.id}`} className="mt-2 break-words font-medium">
         {evidencia.titulo}
       </h3>
-      <p className="mt-1 whitespace-pre-line break-words text-[0.9375rem] text-tenue">
-        {evidencia.descripcion}
-      </p>
+      {evidencia.descripcion ? (
+        <p className="mt-1 whitespace-pre-line break-words text-[0.9375rem] text-tenue">
+          {evidencia.descripcion}
+        </p>
+      ) : null}
       {conSesion ? (
         <p className="mt-2 break-words text-sm">
           <Link
