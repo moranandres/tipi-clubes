@@ -29,6 +29,10 @@ public final class HistorialDeAvisosEnMemoria {
                 filas.stream().anyMatch(fila -> fila.getTipo() == invocacion.getArgument(0)
                         && Objects.equals(fila.getRespaldoId(), invocacion.getArgument(1))
                         && fila.getEstado() == invocacion.getArgument(2)));
+        when(repositorio.existsByTipoAndCertificadoIdAndEstado(any(), any(), any())).thenAnswer(invocacion ->
+                filas.stream().anyMatch(fila -> fila.getTipo() == invocacion.getArgument(0)
+                        && Objects.equals(fila.getCertificadoId(), invocacion.getArgument(1))
+                        && fila.getEstado() == invocacion.getArgument(2)));
         when(repositorio.existsByTipoAndEstadoAndFechaGreaterThanEqual(any(), any(), any())).thenAnswer(invocacion ->
                 filas.stream().anyMatch(fila -> fila.getTipo() == invocacion.getArgument(0)
                         && fila.getEstado() == invocacion.getArgument(1)
@@ -56,8 +60,17 @@ public final class HistorialDeAvisosEnMemoria {
     }
 
     public void agregar(TipoAviso tipo, Long respaldoId, EstadoAviso estado, Instant fecha) {
-        AvisoCorreo aviso = AvisoCorreo.nuevo(tipo, respaldoId, estado, 1, estado == EstadoAviso.ENVIADO ? 1 : 0,
-                estado == EstadoAviso.FALLIDO ? "Fallo anterior." : null, null, fecha);
+        agregar(tipo, respaldoId, null, estado, fecha);
+    }
+
+    public void agregarDeCertificado(Long certificadoId, EstadoAviso estado, Instant fecha) {
+        agregar(TipoAviso.CERTIFICADO_ALTERADO, null, certificadoId, estado, fecha);
+    }
+
+    private void agregar(TipoAviso tipo, Long respaldoId, Long certificadoId, EstadoAviso estado, Instant fecha) {
+        AvisoCorreo aviso = AvisoCorreo.nuevo(tipo, respaldoId, certificadoId, estado, 1,
+                estado == EstadoAviso.ENVIADO ? 1 : 0, estado == EstadoAviso.FALLIDO ? "Fallo anterior." : null, null,
+                fecha);
         aviso.setId(secuencia.incrementAndGet());
         filas.add(aviso);
     }

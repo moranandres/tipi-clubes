@@ -2574,6 +2574,8 @@ export interface components {
             resultados?: string;
         };
         AvisoCorreoResponse: {
+            /** Format: int64 */
+            certificadoId?: number;
             /** Format: int32 */
             destinatarios?: number;
             /** Format: int32 */
@@ -2589,7 +2591,7 @@ export interface components {
             respaldoId?: number;
             solicitadoPor?: string;
             /** @enum {string} */
-            tipo?: "RESPALDO_FALLIDO" | "VERIFICACION_FALLIDA" | "SIN_RESPALDO_RECIENTE" | "PRUEBA";
+            tipo?: "RESPALDO_FALLIDO" | "VERIFICACION_FALLIDA" | "SIN_RESPALDO_RECIENTE" | "PRUEBA" | "CERTIFICADO_ALTERADO";
         };
         CambiarPasswordRequest: {
             passwordActual: string;

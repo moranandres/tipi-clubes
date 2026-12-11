@@ -1008,6 +1008,10 @@
       },
       "AvisoCorreoResponse": {
         "properties": {
+          "certificadoId": {
+            "format": "int64",
+            "type": "integer"
+          },
           "destinatarios": {
             "format": "int32",
             "type": "integer"
@@ -1048,7 +1052,8 @@
               "RESPALDO_FALLIDO",
               "VERIFICACION_FALLIDA",
               "SIN_RESPALDO_RECIENTE",
-              "PRUEBA"
+              "PRUEBA",
+              "CERTIFICADO_ALTERADO"
             ],
             "type": "string"
           }

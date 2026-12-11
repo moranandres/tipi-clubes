@@ -45,6 +45,7 @@ import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -81,6 +82,10 @@ public class CertificadoService {
     private static final ZoneId ZONA = ZoneId.of("America/Guayaquil");
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String ENTIDAD = "CERTIFICADO";
+    static final String ACCION_ARCHIVO_NO_DISPONIBLE = "CERTIFICADO_ARCHIVO_NO_DISPONIBLE";
+    static final String MOTIVO_ARCHIVO_INEXISTENTE = "ARCHIVO_INEXISTENTE";
+    static final String MOTIVO_RUTA_FUERA = "RUTA_FUERA_DEL_ALMACENAMIENTO";
+    static final String MOTIVO_ERROR_DE_LECTURA = "ERROR_DE_LECTURA";
 
     private final CertificadoRepository certificadoRepository;
     private final InscripcionCursoRepository inscripcionCursoRepository;
@@ -98,6 +103,7 @@ public class CertificadoService {
     private final GeneradorPdfCertificado generadorPdf;
     private final AlcanceInstitucional alcance;
     private final AuditoriaService auditoria;
+    private final ApplicationEventPublisher eventos;
 
     @Value("${tipi.certificados.url-verificacion:${tipi.frontend.base-url}/verificar}")
     private String urlVerificacion;
@@ -278,8 +284,8 @@ public class CertificadoService {
                     + " se eliminó al anonimizar al estudiante. El certificado sigue registrado y su código "
                     + "puede verificarse públicamente.");
         }
-        Resource recurso = almacenamiento.abrir(certificado.getArchivoRuta());
-        verificarHuella(certificado, recurso);
+        Resource recurso = abrirArchivo(certificado);
+        verificarHuella(certificado, recurso, usuario);
         auditoria.registrar("CERTIFICADO_DESCARGADO", ENTIDAD, id,
                 "codigo=" + codigoEstudiante(certificado) + ", verificacion=" + certificado.getCodigoVerificacion());
         return new CertificadoDescarga(recurso, "certificado-" + certificado.getCodigoVerificacion() + ".pdf",
@@ -353,19 +359,62 @@ public class CertificadoService {
                         club.getNombre()));
     }
 
-    private void verificarHuella(Certificado certificado, Resource recurso) {
+    private Resource abrirArchivo(Certificado certificado) {
+        try {
+            return almacenamiento.abrir(certificado.getArchivoRuta());
+        } catch (ApiException e) {
+            String motivo = switch (e.getStatus()) {
+                case NOT_FOUND -> MOTIVO_ARCHIVO_INEXISTENTE;
+                case BAD_REQUEST -> MOTIVO_RUTA_FUERA;
+                default -> null;
+            };
+            if (motivo != null) {
+                log.error("El PDF del certificado {} no se pudo abrir: {}", certificado.getId(), motivo);
+                registrarArchivoNoDisponible(certificado, motivo, null);
+            }
+            throw e;
+        }
+    }
+
+    private void verificarHuella(Certificado certificado, Resource recurso, UsuarioPrincipal usuario) {
         byte[] contenido;
         try (InputStream entrada = recurso.getInputStream()) {
             contenido = entrada.readAllBytes();
         } catch (IOException e) {
+            log.error("El PDF del certificado {} no se pudo leer: {}", certificado.getId(), MOTIVO_ERROR_DE_LECTURA, e);
+            registrarArchivoNoDisponible(certificado, MOTIVO_ERROR_DE_LECTURA, e.getClass().getSimpleName());
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo leer el archivo del certificado.");
         }
         String huella = Hashes.sha256Hex(contenido);
         if (!huella.equals(certificado.getArchivoHash())) {
             log.error("El PDF del certificado {} no coincide con su huella registrada", certificado.getId());
             registrarHuellaAlterada(certificado, huella, contenido.length);
+            publicarAlteracion(certificado, usuario, contenido.length);
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "El archivo del certificado no coincide "
                     + "con su huella registrada. Informe al Administrador del sistema.");
+        }
+    }
+
+    private void publicarAlteracion(Certificado certificado, UsuarioPrincipal usuario, long tamanoLeido) {
+        try {
+            eventos.publishEvent(new CertificadoAlterado(certificado.getId(), usuario.getUsername(),
+                    certificado.getArchivoTamano(), tamanoLeido, Instant.now()));
+        } catch (RuntimeException e) {
+            log.error("No se pudo programar el aviso por correo del certificado alterado {}: {}",
+                    certificado.getId(), e.getMessage());
+        }
+    }
+
+    private void registrarArchivoNoDisponible(Certificado certificado, String motivo, String error) {
+        try {
+            auditoria.registrarAunqueFalle(ACCION_ARCHIVO_NO_DISPONIBLE, ENTIDAD, certificado.getId(),
+                    "codigo=" + codigoEstudiante(certificado)
+                            + ", verificacion=" + certificado.getCodigoVerificacion()
+                            + ", motivo=" + motivo
+                            + (error == null ? "" : ", error=" + error));
+        } catch (RuntimeException e) {
+            log.error("No se pudo registrar en la auditoría que el PDF del certificado {} no está disponible",
+                    certificado.getId(), e);
         }
     }
 

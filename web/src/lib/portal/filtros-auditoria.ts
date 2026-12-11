@@ -125,6 +125,17 @@ const DEFINICIONES_DE_ACCION: readonly DefinicionDeAccion[] = [
   ["CERTIFICADO_EMITIDO", "CERTIFICADO", "Certificado emitido"],
   ["CERTIFICADO_DESCARGADO", "CERTIFICADO", "Certificado descargado"],
   ["CERTIFICADO_HUELLA_ALTERADA", "CERTIFICADO", "Certificado con huella alterada"],
+  ["CERTIFICADO_ARCHIVO_NO_DISPONIBLE", "CERTIFICADO", "PDF de certificado no disponible"],
+  [
+    "CORREO_AVISO_CERTIFICADO_ENVIADO",
+    "CERTIFICADO",
+    "Aviso de certificado alterado enviado por correo",
+  ],
+  [
+    "CORREO_AVISO_CERTIFICADO_FALLIDO",
+    "CERTIFICADO",
+    "Aviso de certificado alterado por correo fallido",
+  ],
   ["CERTIFICADO_ANULADO", "CERTIFICADO", "Certificado anulado"],
   ["PROYECTO_REGISTRADO", "PROYECTO", "Proyecto registrado"],
   ["PROYECTO_ACTUALIZADO", "PROYECTO", "Proyecto actualizado"],

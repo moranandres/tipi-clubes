@@ -9,6 +9,8 @@ public interface AvisoCorreoRepository extends JpaRepository<AvisoCorreo, Long> 
 
     boolean existsByTipoAndRespaldoIdAndEstado(TipoAviso tipo, Long respaldoId, EstadoAviso estado);
 
+    boolean existsByTipoAndCertificadoIdAndEstado(TipoAviso tipo, Long certificadoId, EstadoAviso estado);
+
     boolean existsByTipoAndEstadoAndFechaGreaterThanEqual(TipoAviso tipo, EstadoAviso estado, Instant desde);
 
     long countByTipoAndEstadoAndFechaAfter(TipoAviso tipo, EstadoAviso estado, Instant desde);

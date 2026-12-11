@@ -11,6 +11,10 @@ import ec.edu.ups.tipi.apoyo.DatosDePrueba;
 import ec.edu.ups.tipi.apoyo.DatosDePrueba.Cuenta;
 import ec.edu.ups.tipi.apoyo.Respuesta;
 import ec.edu.ups.tipi.apoyo.ResultadosB7;
+import ec.edu.ups.tipi.correo.AvisoCorreoRepository;
+import ec.edu.ups.tipi.correo.TipoAviso;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -31,8 +35,11 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import tools.jackson.databind.JsonNode;
 
 import java.awt.image.BufferedImage;
@@ -44,6 +51,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.SQLException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -52,6 +61,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -61,6 +71,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.when;
 
 @ActiveProfiles("test")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -72,6 +88,7 @@ class CertificadoAlteradoTest {
             "ComprobarArchivo.tsx");
     private static final List<List<Object>> FILAS = new ArrayList<>();
     private static final String ESTADO_RECHAZO_BD = "23TP1";
+    private static final Duration ESPERA_DEL_AVISO = Duration.ofSeconds(30);
 
     @LocalServerPort
     private int puerto;
@@ -88,6 +105,12 @@ class CertificadoAlteradoTest {
     @Value("${tipi.frontend.base-url}")
     private String baseFrontend;
 
+    @MockitoBean
+    private JavaMailSender remitente;
+
+    @MockitoSpyBean
+    private AvisoCorreoRepository historial;
+
     private DatosDePrueba datos;
     private ClienteApi api;
     private Cuenta admin;
@@ -99,6 +122,10 @@ class CertificadoAlteradoTest {
         api = new ClienteApi(puerto);
         admin = datos.usuario("ADMIN", null);
         tokenAdmin = api.token(admin.usuario(), DatosDePrueba.CLAVE);
+        when(remitente.createMimeMessage()).thenAnswer(i -> new MimeMessage(Session.getInstance(new Properties())));
+        doReturn(0L).when(historial).countByTipoAndEstadoAndFechaAfter(eq(TipoAviso.CERTIFICADO_ALTERADO), any(),
+                any());
+        clearInvocations(remitente);
     }
 
     @AfterAll
@@ -263,11 +290,32 @@ class CertificadoAlteradoTest {
         anotar(3, variante, "Ruta del almacenamiento en el detalle", "ausente",
                 detalle.contains(ruta) || detalle.contains(datos.almacenamiento().toString()) ? "presente" : "ausente");
 
+        Map<String, Object> aviso = esperarAvisos(emitido.id(), 1).get(0);
+        boolean correoEnviado = "ENVIADO".equals(aviso.get("estado")) && seEnvioCorreo();
+        anotar(3, variante, "Aviso por correo a los administradores", "se envía",
+                correoEnviado ? "se envía" : "no se envía (" + aviso.get("estado") + ")");
+
+        clearInvocations(remitente);
+        String segundo = "Segundo intento sobre el mismo PDF alterado";
+        Respuesta repeticion = api.get("/api/certificados/" + emitido.id() + "/pdf", tokenAdmin);
+        anotar(3, segundo, "Descarga autenticada como ADMIN", "500", String.valueOf(repeticion.estado()));
+        Map<String, Object> repetido = esperarAvisos(emitido.id(), 2).get(1);
+        boolean omitido = "OMITIDO".equals(repetido.get("estado"))
+                && "Este certificado ya se avisó por correo.".equals(repetido.get("mensaje_error"))
+                && !seEnvioCorreo();
+        anotar(3, segundo, "Un solo aviso por certificado", "el segundo intento queda OMITIDO",
+                omitido ? "el segundo intento queda OMITIDO"
+                        : repetido.get("estado") + ", " + repetido.get("mensaje_error") + ", correo "
+                          + (seEnvioCorreo() ? "enviado" : "no enviado"));
+        long huellasAlteradas = auditoria(emitido.id(), "CERTIFICADO_HUELLA_ALTERADA");
+        anotar(3, segundo, "Registros CERTIFICADO_HUELLA_ALTERADA tras los dos intentos", "2",
+                String.valueOf(huellasAlteradas));
+
         Files.write(archivo, original);
         anotar(3, "PDF restaurado", "Descarga después de restaurar el archivo original", "200",
                 String.valueOf(api.get("/api/certificados/" + emitido.id() + "/pdf", tokenAdmin).estado()));
         anotar(3, "PDF restaurado", "Nuevos registros CERTIFICADO_HUELLA_ALTERADA tras la descarga correcta", "0",
-                String.valueOf(auditoria(emitido.id(), "CERTIFICADO_HUELLA_ALTERADA") - intentos.size()));
+                String.valueOf(auditoria(emitido.id(), "CERTIFICADO_HUELLA_ALTERADA") - huellasAlteradas));
     }
 
     @Test
@@ -485,7 +533,8 @@ class CertificadoAlteradoTest {
     private long auditoriaDeHuella(Long certificado) {
         return jdbc.queryForObject("""
                 select count(*) from auditoria where entidad = 'CERTIFICADO' and entidad_id = ?
-                    and accion not in ('CERTIFICADO_EMITIDO', 'CERTIFICADO_DESCARGADO')
+                    and accion not in ('CERTIFICADO_EMITIDO', 'CERTIFICADO_DESCARGADO',
+                        'CORREO_AVISO_CERTIFICADO_ENVIADO', 'CORREO_AVISO_CERTIFICADO_FALLIDO')
                 """, Long.class, certificado);
     }
 
@@ -493,9 +542,29 @@ class CertificadoAlteradoTest {
         return jdbc.queryForList("""
                 select accion, usuario_id, identificador, ip, detalle from auditoria
                 where entidad = 'CERTIFICADO' and entidad_id = ?
-                    and accion not in ('CERTIFICADO_EMITIDO', 'CERTIFICADO_DESCARGADO')
+                    and accion not in ('CERTIFICADO_EMITIDO', 'CERTIFICADO_DESCARGADO',
+                        'CORREO_AVISO_CERTIFICADO_ENVIADO', 'CORREO_AVISO_CERTIFICADO_FALLIDO')
                 order by id
                 """, certificado);
+    }
+
+    private List<Map<String, Object>> esperarAvisos(Long certificado, int cantidad) throws InterruptedException {
+        Instant limite = Instant.now().plus(ESPERA_DEL_AVISO);
+        while (Instant.now().isBefore(limite)) {
+            List<Map<String, Object>> filas = jdbc.queryForList(
+                    "select estado, mensaje_error from avisos_correo where certificado_id = ? order by id", certificado);
+            if (filas.size() >= cantidad) {
+                return filas;
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("No se registraron " + cantidad + " avisos por correo del certificado " + certificado
+                + " en " + ESPERA_DEL_AVISO.toSeconds() + " segundos");
+    }
+
+    private boolean seEnvioCorreo() {
+        return mockingDetails(remitente).getInvocations().stream()
+                .anyMatch(invocacion -> invocacion.getMethod().getName().equals("send"));
     }
 
     private static byte[] unByteCambiado(byte[] original) {

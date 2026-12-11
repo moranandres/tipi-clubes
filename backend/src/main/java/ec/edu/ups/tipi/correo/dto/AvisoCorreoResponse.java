@@ -10,6 +10,7 @@ public record AvisoCorreoResponse(Long id,
                                   TipoAviso tipo,
                                   EstadoAviso estado,
                                   Long respaldoId,
+                                  Long certificadoId,
                                   int destinatarios,
                                   int enviados,
                                   String mensajeError,
@@ -18,7 +19,7 @@ public record AvisoCorreoResponse(Long id,
 
     public static AvisoCorreoResponse de(AvisoCorreo aviso, String solicitadoPor) {
         return new AvisoCorreoResponse(aviso.getId(), aviso.getTipo(), aviso.getEstado(), aviso.getRespaldoId(),
-                aviso.getDestinatarios(), aviso.getEnviados(), aviso.getMensajeError(), solicitadoPor,
-                aviso.getFecha());
+                aviso.getCertificadoId(), aviso.getDestinatarios(), aviso.getEnviados(), aviso.getMensajeError(),
+                solicitadoPor, aviso.getFecha());
     }
 }

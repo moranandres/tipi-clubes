@@ -31,6 +31,9 @@ public class AvisoCorreo {
     @Column(name = "respaldo_id", updatable = false)
     private Long respaldoId;
 
+    @Column(name = "certificado_id", updatable = false)
+    private Long certificadoId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20, updatable = false)
     private EstadoAviso estado;
@@ -52,9 +55,16 @@ public class AvisoCorreo {
 
     public static AvisoCorreo nuevo(TipoAviso tipo, Long respaldoId, EstadoAviso estado, int destinatarios,
                                     int enviados, String mensajeError, Long solicitadoPor, Instant fecha) {
+        return nuevo(tipo, respaldoId, null, estado, destinatarios, enviados, mensajeError, solicitadoPor, fecha);
+    }
+
+    public static AvisoCorreo nuevo(TipoAviso tipo, Long respaldoId, Long certificadoId, EstadoAviso estado,
+                                    int destinatarios, int enviados, String mensajeError, Long solicitadoPor,
+                                    Instant fecha) {
         AvisoCorreo aviso = new AvisoCorreo();
         aviso.setTipo(tipo);
         aviso.setRespaldoId(respaldoId);
+        aviso.setCertificadoId(certificadoId);
         aviso.setEstado(estado);
         aviso.setDestinatarios(destinatarios);
         aviso.setEnviados(enviados);

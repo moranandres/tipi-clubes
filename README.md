@@ -154,7 +154,7 @@ La prueba de carga con JMeter está en `docs/pruebas/carga/tipi-carga.jmx` y los
 | `MAIL_SSL` | No | `false` | TLS directo (puerto 465). No se combina con `MAIL_STARTTLS`; en prod debe estar activo uno de los dos. |
 | `MAIL_TIEMPO_ESPERA_MS` | No | `5000` en dev; `10000` en prod | Tiempo máximo de conexión, lectura y escritura con el servidor SMTP. |
 | `MAIL_FROM` | Sí | `TIPI 3.0 <no-responder@tipi.local>` en dev; sin valor en el compose de prod | Remitente de los correos. En prod debe ser válido y no usar `tipi.local`, `ejemplo.ec` ni `example.com`. |
-| `TIPI_CORREO_AVISOS` | No | Vacía | Direcciones adicionales, separadas por comas, que reciben los avisos de respaldos fallidos, verificaciones fallidas y falta de un respaldo reciente. Los administradores activos los reciben siempre. |
+| `TIPI_CORREO_AVISOS` | No | Vacía | Direcciones adicionales, separadas por comas, que reciben los avisos de respaldos fallidos, verificaciones fallidas, falta de un respaldo reciente y de certificados alterados. Los administradores activos los reciben siempre. |
 | `AVISO_RESPALDOS_CRON` | No | `0 0 8 * * *` | Hora en que se revisa si hay un respaldo completado en las últimas 26 horas (cron de seis campos, zona America/Guayaquil). |
 | `RECUPERACION_MINUTOS_VALIDEZ` | No | `30` | Vigencia del enlace de recuperación. |
 | `OPENAPI_ENABLED` | No | `true` en dev, `false` en prod | Publica `/v3/api-docs` y Swagger UI. |

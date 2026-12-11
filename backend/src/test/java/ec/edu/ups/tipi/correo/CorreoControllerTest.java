@@ -46,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CorreoControllerTest {
 
     private static final AvisoCorreoResponse AVISO = new AvisoCorreoResponse(5L, TipoAviso.RESPALDO_FALLIDO,
-            EstadoAviso.ENVIADO, 41L, 2, 2, null, null, Instant.parse("2026-12-07T13:00:00Z"));
+            EstadoAviso.ENVIADO, 41L, null, 2, 2, null, null, Instant.parse("2026-12-07T13:00:00Z"));
 
     private CorreoService service;
     private MockMvc mockMvc;
