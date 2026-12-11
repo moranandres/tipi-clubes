@@ -11,7 +11,7 @@ import {
   PUNTOS_DE_SALUD_DE_CORREO,
   detalleDeDestinatarios,
   diagnosticarCorreo,
-  rutaDeAuditoriaDeCertificadoAlterado,
+  rutaDeAuditoriaDeCertificado,
   rutaDeRespaldo,
   textoDeDestinatarios,
   textoDeEnvios,
@@ -92,7 +92,7 @@ function Origen({ aviso }: { aviso: AvisoDeCorreo }) {
   if (aviso.certificadoId) {
     return (
       <Link
-        href={rutaDeAuditoriaDeCertificadoAlterado(aviso.certificadoId)}
+        href={rutaDeAuditoriaDeCertificado(aviso.certificadoId, aviso.tipo)}
         className="-my-3 inline-flex min-h-11 items-center text-sm text-acento"
       >
         Certificado n.º {aviso.certificadoId} en la auditoría
@@ -163,8 +163,8 @@ export function EstadoDeAvisosPorCorreo({ estado }: { estado: EstadoDeCorreo }) 
           ) : (
             <p className="mt-2 max-w-[65ch] text-tenue">
               Si un respaldo o su verificación fallan, si pasan más de {HORAS_MAXIMAS_SIN_RESPALDO} horas sin
-              un respaldo completado o si se detecta un certificado alterado, el sistema escribe a cada
-              destinatario por separado.
+              un respaldo completado, si se detecta un certificado alterado o si falta el PDF de un
+              certificado, el sistema escribe a cada destinatario por separado.
             </p>
           )}
         </div>

@@ -58,15 +58,18 @@ public class AvisosCorreo {
         if (tipo == TipoAviso.PRUEBA) {
             throw new IllegalArgumentException("Los correos de prueba no son avisos.");
         }
-        if (tipo == TipoAviso.CERTIFICADO_ALTERADO) {
-            throw new IllegalArgumentException("Los avisos de certificado se envían con avisarCertificadoAlterado.");
+        if (tipo.deCertificado()) {
+            throw new IllegalArgumentException("Los avisos de certificado se envían con avisarCertificado.");
         }
         return avisar(tipo, Referencia.deRespaldo(respaldoId), mensaje);
     }
 
-    public AvisoCorreo avisarCertificadoAlterado(Long certificadoId, MensajeCorreo mensaje) {
+    public AvisoCorreo avisarCertificado(TipoAviso tipo, Long certificadoId, MensajeCorreo mensaje) {
         Objects.requireNonNull(certificadoId, "certificadoId");
-        return avisar(TipoAviso.CERTIFICADO_ALTERADO, Referencia.deCertificado(certificadoId), mensaje);
+        if (!tipo.deCertificado()) {
+            throw new IllegalArgumentException("El aviso " + tipo + " no es de un certificado.");
+        }
+        return avisar(tipo, Referencia.deCertificado(certificadoId), mensaje);
     }
 
     private AvisoCorreo avisar(TipoAviso tipo, Referencia referencia, MensajeCorreo mensaje) {

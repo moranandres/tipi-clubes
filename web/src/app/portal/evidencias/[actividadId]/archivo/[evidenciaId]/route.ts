@@ -1,10 +1,12 @@
 import type { NextRequest } from "next/server";
 import { api } from "@/lib/api/cliente";
-import { RUTA_EVIDENCIAS, rutaDeEvidenciasDeSesion } from "@/lib/portal/filtros-evidencias";
+import {
+  RUTA_EVIDENCIAS,
+  avisoDeArchivoSegunEstado,
+  rutaDeEvidenciasDeSesion,
+} from "@/lib/portal/filtros-evidencias";
 import { idDe } from "@/lib/portal/validacion";
-import { redirigir, reenviarArchivo } from "@/lib/sesion/descarga";
-
-const AVISO_SIN_ARCHIVO = "archivo-no-disponible";
+import { SIN_RESPUESTA, redirigir, reenviarArchivo } from "@/lib/sesion/descarga";
 
 export async function GET(
   request: NextRequest,
@@ -19,7 +21,8 @@ export async function GET(
   }
 
   return reenviarArchivo(request, {
-    rutaDeVuelta: rutaDeEvidenciasDeSesion(actividadId, AVISO_SIN_ARCHIVO),
+    rutaDeVuelta: rutaDeEvidenciasDeSesion(actividadId, avisoDeArchivoSegunEstado(SIN_RESPUESTA)),
+    rutaSegunEstado: (estado) => rutaDeEvidenciasDeSesion(actividadId, avisoDeArchivoSegunEstado(estado)),
     pedir: (opciones) =>
       api.GET("/api/evidencias/{id}/archivo", {
         ...opciones,

@@ -27,6 +27,7 @@ import { anularCertificado } from "@/lib/acciones/certificados";
 import { obtenerCertificado } from "@/lib/api/certificados";
 import {
   RUTA_CERTIFICADOS,
+  mensajeDeAvisoDePdf,
   rutaDeCertificado,
   rutaDePdfDeCertificado,
 } from "@/lib/portal/filtros-certificados";
@@ -51,7 +52,6 @@ type Props = PageProps<"/portal/certificados/[id]">;
 
 const RECURSO = { recurso: "certificados", rutaDeLista: RUTA_CERTIFICADOS };
 const NO_ENCONTRADO = "Este certificado no existe";
-const AVISO_SIN_PDF = "pdf-no-disponible";
 const ENLACE_PDF = `${BASE_BOTON} ${TAMANOS_BOTON.normal} w-full`;
 
 const AVISOS: Record<string, string> = {
@@ -92,7 +92,7 @@ async function Contenido({ params, searchParams }: Props) {
   const descarga = puedeDescargarCertificados(usuario.rol);
   const anula = puedeEmitirCertificados(usuario.rol) && vigente;
   const aviso = typeof consulta.aviso === "string" ? AVISOS[consulta.aviso] : undefined;
-  const sinPdf = consulta.aviso === AVISO_SIN_PDF;
+  const avisoDePdf = mensajeDeAvisoDePdf(consulta.aviso);
   const identidad = identidadDe(
     {
       nombres: certificado.estudianteNombres,
@@ -111,16 +111,13 @@ async function Contenido({ params, searchParams }: Props) {
           .join(" · ")}
       />
       {aviso ? <AvisoDeResultado>{aviso}</AvisoDeResultado> : null}
-      {sinPdf ? (
+      {avisoDePdf ? (
         <p
           role="alert"
           className="entrada-mensaje mt-6 flex items-start gap-2.5 rounded-control bg-superficie px-4 py-3 text-[0.9375rem]"
         >
           <TriangleAlert aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-aviso" />
-          <span className="min-w-0">
-            No pudimos abrir el PDF. Puede que el certificado se haya anulado o que el archivo no
-            coincida con su huella registrada; en ese caso avisa al administrador del sistema.
-          </span>
+          <span className="min-w-0">{avisoDePdf}</span>
         </p>
       ) : null}
       <div className={COLUMNAS_DE_GESTION}>

@@ -1053,7 +1053,8 @@
               "VERIFICACION_FALLIDA",
               "SIN_RESPALDO_RECIENTE",
               "PRUEBA",
-              "CERTIFICADO_ALTERADO"
+              "CERTIFICADO_ALTERADO",
+              "CERTIFICADO_SIN_ARCHIVO"
             ],
             "type": "string"
           }

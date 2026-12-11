@@ -139,3 +139,54 @@ export function rutaDeParticipantesDeCurso(cursoId: number): string {
 export function rutaDeEmision(origen: "curso" | "competencia", participacion?: number): string {
   return rutaConConsulta(RUTA_EMITIR_CERTIFICADO, { origen, participacion });
 }
+
+export const AVISOS_DE_PDF = [
+  "pdf-faltante",
+  "pdf-anulado",
+  "pdf-eliminado",
+  "pdf-sin-verificar",
+  "pdf-sin-permiso",
+  "pdf-no-disponible",
+] as const;
+
+export type AvisoDePdf = (typeof AVISOS_DE_PDF)[number];
+
+export const MENSAJES_DE_AVISO_DE_PDF: Record<AvisoDePdf, string> = {
+  "pdf-faltante":
+    "El PDF de este certificado no está disponible en el servidor. El certificado sigue registrado y su código puede verificarse públicamente. Avisa al administrador del sistema.",
+  "pdf-anulado": "El certificado está anulado y su PDF ya no se entrega.",
+  "pdf-eliminado":
+    "El PDF se eliminó al anonimizar los datos personales del estudiante. El certificado conserva su código para la verificación pública.",
+  "pdf-sin-verificar":
+    "No pudimos entregar el PDF porque no coincide con su huella registrada o no se pudo leer. El intento quedó registrado; avisa al administrador del sistema.",
+  "pdf-sin-permiso": "Tu rol permite consultar el registro del certificado, pero no abrir ni descargar su PDF.",
+  "pdf-no-disponible": "No pudimos abrir el PDF en este momento. Inténtalo de nuevo en unos minutos.",
+};
+
+const PROHIBIDO = 403;
+const NO_ENCONTRADO = 404;
+const CONFLICTO = 409;
+const ELIMINADO = 410;
+const ERROR_DEL_SERVIDOR = 500;
+
+export function avisoDePdfSegunEstado(estado: number): AvisoDePdf {
+  switch (estado) {
+    case PROHIBIDO:
+      return "pdf-sin-permiso";
+    case NO_ENCONTRADO:
+      return "pdf-faltante";
+    case CONFLICTO:
+      return "pdf-anulado";
+    case ELIMINADO:
+      return "pdf-eliminado";
+    case ERROR_DEL_SERVIDOR:
+      return "pdf-sin-verificar";
+    default:
+      return "pdf-no-disponible";
+  }
+}
+
+export function mensajeDeAvisoDePdf(aviso: string | string[] | undefined): string | null {
+  const clave = typeof aviso === "string" ? opcionValida(AVISOS_DE_PDF, aviso) : null;
+  return clave ? MENSAJES_DE_AVISO_DE_PDF[clave] : null;
+}

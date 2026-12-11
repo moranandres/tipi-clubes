@@ -125,6 +125,8 @@ class CertificadoAlteradoTest {
         when(remitente.createMimeMessage()).thenAnswer(i -> new MimeMessage(Session.getInstance(new Properties())));
         doReturn(0L).when(historial).countByTipoAndEstadoAndFechaAfter(eq(TipoAviso.CERTIFICADO_ALTERADO), any(),
                 any());
+        doReturn(0L).when(historial).countByTipoAndEstadoAndFechaAfter(eq(TipoAviso.CERTIFICADO_SIN_ARCHIVO), any(),
+                any());
         clearInvocations(remitente);
     }
 
@@ -316,6 +318,41 @@ class CertificadoAlteradoTest {
                 String.valueOf(api.get("/api/certificados/" + emitido.id() + "/pdf", tokenAdmin).estado()));
         anotar(3, "PDF restaurado", "Nuevos registros CERTIFICADO_HUELLA_ALTERADA tras la descarga correcta", "0",
                 String.valueOf(auditoria(emitido.id(), "CERTIFICADO_HUELLA_ALTERADA") - huellasAlteradas));
+    }
+
+    @Test
+    void unPdfBorradoDelAlmacenamientoSeExplicaAlUsuarioYSeAvisaUnaSolaVezPorCorreo() throws Exception {
+        Emitido emitido = emitir(true);
+        byte[] original = descargar(emitido);
+        String ruta = jdbc.queryForObject("select archivo_ruta from certificados where id = ?", String.class,
+                emitido.id());
+        Path archivo = datos.almacenamiento().resolve(ruta);
+        Files.delete(archivo);
+
+        String variante = "PDF borrado del almacenamiento";
+        Respuesta descarga = api.get("/api/certificados/" + emitido.id() + "/pdf", tokenAdmin);
+        anotar(3, variante, "Descarga autenticada como ADMIN", "404", String.valueOf(descarga.estado()));
+        anotar(3, variante, "Mensaje al usuario", "PDF no disponible en el servidor",
+                descarga.detalle().contains("El PDF del certificado " + emitido.codigo()
+                        + " no está disponible en el servidor") ? "PDF no disponible en el servidor"
+                        : descarga.detalle());
+        Map<String, Object> primero = esperarAvisos(emitido.id(), 1).get(0);
+        boolean primeroEnviado = "ENVIADO".equals(primero.get("estado")) && seEnvioCorreo();
+
+        clearInvocations(remitente);
+        api.get("/api/certificados/" + emitido.id() + "/pdf", tokenAdmin);
+        Map<String, Object> segundo = esperarAvisos(emitido.id(), 2).get(1);
+        boolean segundoOmitido = "OMITIDO".equals(segundo.get("estado")) && !seEnvioCorreo();
+        String tipos = String.join(",", jdbc.queryForList(
+                "select tipo from avisos_correo where certificado_id = ? order by id", String.class, emitido.id()));
+        anotar(3, variante, "Aviso por correo del PDF que falta", "se envía una sola vez",
+                primeroEnviado && segundoOmitido && "CERTIFICADO_SIN_ARCHIVO,CERTIFICADO_SIN_ARCHIVO".equals(tipos)
+                        ? "se envía una sola vez"
+                        : primero.get("estado") + " y " + segundo.get("estado") + " (" + tipos + ")");
+
+        Files.write(archivo, original);
+        anotar(3, "PDF restaurado tras el borrado", "Descarga después de restaurar el archivo original", "200",
+                String.valueOf(api.get("/api/certificados/" + emitido.id() + "/pdf", tokenAdmin).estado()));
     }
 
     @Test

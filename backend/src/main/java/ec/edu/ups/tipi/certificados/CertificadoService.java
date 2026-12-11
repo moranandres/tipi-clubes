@@ -284,7 +284,7 @@ public class CertificadoService {
                     + " se eliminó al anonimizar al estudiante. El certificado sigue registrado y su código "
                     + "puede verificarse públicamente.");
         }
-        Resource recurso = abrirArchivo(certificado);
+        Resource recurso = abrirArchivo(certificado, usuario);
         verificarHuella(certificado, recurso, usuario);
         auditoria.registrar("CERTIFICADO_DESCARGADO", ENTIDAD, id,
                 "codigo=" + codigoEstudiante(certificado) + ", verificacion=" + certificado.getCodigoVerificacion());
@@ -359,7 +359,7 @@ public class CertificadoService {
                         club.getNombre()));
     }
 
-    private Resource abrirArchivo(Certificado certificado) {
+    private Resource abrirArchivo(Certificado certificado, UsuarioPrincipal usuario) {
         try {
             return almacenamiento.abrir(certificado.getArchivoRuta());
         } catch (ApiException e) {
@@ -372,7 +372,26 @@ public class CertificadoService {
                 log.error("El PDF del certificado {} no se pudo abrir: {}", certificado.getId(), motivo);
                 registrarArchivoNoDisponible(certificado, motivo, null);
             }
+            if (MOTIVO_ARCHIVO_INEXISTENTE.equals(motivo)) {
+                publicarFaltaDeArchivo(certificado, usuario);
+                throw new ApiException(HttpStatus.NOT_FOUND, mensajeDeArchivoFaltante(certificado));
+            }
             throw e;
+        }
+    }
+
+    private static String mensajeDeArchivoFaltante(Certificado certificado) {
+        return "El PDF del certificado " + certificado.getCodigoVerificacion() + " no está disponible en el "
+                + "servidor. El certificado sigue registrado y su código puede verificarse públicamente. Informe al "
+                + "Administrador del sistema.";
+    }
+
+    private void publicarFaltaDeArchivo(Certificado certificado, UsuarioPrincipal usuario) {
+        try {
+            eventos.publishEvent(new CertificadoSinArchivo(certificado.getId(), usuario.getUsername(), Instant.now()));
+        } catch (RuntimeException e) {
+            log.error("No se pudo programar el aviso por correo del PDF que falta del certificado {}: {}",
+                    certificado.getId(), e.getMessage());
         }
     }
 

@@ -153,7 +153,7 @@ class AvisosCorreoTest {
 
     @Test
     void unCertificadoAlteradoSeAvisaConSuReferenciaYSeAuditaConLaEntidadCertificado() {
-        AvisoCorreo aviso = avisos.avisarCertificadoAlterado(77L, MENSAJE);
+        AvisoCorreo aviso = avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, 77L, MENSAJE);
 
         assertThat(aviso.getTipo()).isEqualTo(TipoAviso.CERTIFICADO_ALTERADO);
         assertThat(aviso.getEstado()).isEqualTo(EstadoAviso.ENVIADO);
@@ -171,7 +171,7 @@ class AvisosCorreoTest {
         when(usuarios.correosActivosDeRol("ADMIN")).thenReturn(List.of());
         AvisosCorreo sinNadie = crear(List.of());
 
-        AvisoCorreo aviso = sinNadie.avisarCertificadoAlterado(77L, MENSAJE);
+        AvisoCorreo aviso = sinNadie.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, 77L, MENSAJE);
 
         assertThat(aviso.getEstado()).isEqualTo(EstadoAviso.SIN_DESTINATARIOS);
         assertThat(aviso.getCertificadoId()).isEqualTo(77L);
@@ -182,9 +182,9 @@ class AvisosCorreoTest {
 
     @Test
     void elMismoCertificadoNoSeAvisaDosVecesYElSegundoIntentoQuedaOmitido() {
-        AvisoCorreo primero = avisos.avisarCertificadoAlterado(77L, MENSAJE);
-        AvisoCorreo repetido = avisos.avisarCertificadoAlterado(77L, MENSAJE);
-        AvisoCorreo otroCertificado = avisos.avisarCertificadoAlterado(78L, MENSAJE);
+        AvisoCorreo primero = avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, 77L, MENSAJE);
+        AvisoCorreo repetido = avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, 77L, MENSAJE);
+        AvisoCorreo otroCertificado = avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, 78L, MENSAJE);
 
         assertThat(primero.getEstado()).isEqualTo(EstadoAviso.ENVIADO);
         assertThat(repetido.getEstado()).isEqualTo(EstadoAviso.OMITIDO);
@@ -202,7 +202,7 @@ class AvisosCorreoTest {
     void unAvisoFallidoDeUnCertificadoNoImpideReintentarlo() {
         historial.agregarDeCertificado(77L, EstadoAviso.FALLIDO, AHORA.minus(Duration.ofMinutes(5)));
 
-        AvisoCorreo aviso = avisos.avisarCertificadoAlterado(77L, MENSAJE);
+        AvisoCorreo aviso = avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, 77L, MENSAJE);
 
         assertThat(aviso.getEstado()).isEqualTo(EstadoAviso.ENVIADO);
     }
@@ -210,10 +210,11 @@ class AvisosCorreoTest {
     @Test
     void elSextoCertificadoAlteradoEnVeinticuatroHorasQuedaOmitidoPorElLimite() {
         for (long id = 1; id <= 5; id++) {
-            assertThat(avisos.avisarCertificadoAlterado(id, MENSAJE).getEstado()).isEqualTo(EstadoAviso.ENVIADO);
+            assertThat(avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, id, MENSAJE).getEstado())
+                    .isEqualTo(EstadoAviso.ENVIADO);
         }
 
-        AvisoCorreo sexto = avisos.avisarCertificadoAlterado(6L, MENSAJE);
+        AvisoCorreo sexto = avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, 6L, MENSAJE);
 
         assertThat(sexto.getEstado()).isEqualTo(EstadoAviso.OMITIDO);
         assertThat(sexto.getMensajeError()).isEqualTo(AvisosCorreo.MOTIVO_LIMITE);
@@ -227,7 +228,8 @@ class AvisosCorreoTest {
             historial.agregarDeCertificado(id, EstadoAviso.ENVIADO, AHORA.minus(Duration.ofHours(25)));
         }
 
-        assertThat(avisos.avisarCertificadoAlterado(6L, MENSAJE).getEstado()).isEqualTo(EstadoAviso.ENVIADO);
+        assertThat(avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, 6L, MENSAJE).getEstado())
+                .isEqualTo(EstadoAviso.ENVIADO);
     }
 
     @Test
@@ -236,9 +238,9 @@ class AvisosCorreoTest {
             assertThat(avisos.avisar(TipoAviso.RESPALDO_FALLIDO, id, MENSAJE).getEstado())
                     .isEqualTo(EstadoAviso.ENVIADO);
         }
-        AvisoCorreo certificado = avisos.avisarCertificadoAlterado(41L, MENSAJE);
+        AvisoCorreo certificado = avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, 41L, MENSAJE);
         for (long id = 100; id <= 104; id++) {
-            avisos.avisarCertificadoAlterado(id, MENSAJE);
+            avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, id, MENSAJE);
         }
         AvisoCorreo respaldoConElMismoId = avisos.avisar(TipoAviso.VERIFICACION_FALLIDA, 41L, MENSAJE);
 
@@ -254,9 +256,91 @@ class AvisosCorreoTest {
     }
 
     @Test
-    void unAvisoDeRespaldoNoAceptaElTipoDeCertificadoAlterado() {
+    void unCertificadoSinPdfSeAvisaConSuTipoYSeAuditaConLaEntidadCertificado() {
+        AvisoCorreo aviso = avisos.avisarCertificado(TipoAviso.CERTIFICADO_SIN_ARCHIVO, 77L, MENSAJE);
+
+        assertThat(aviso.getTipo()).isEqualTo(TipoAviso.CERTIFICADO_SIN_ARCHIVO);
+        assertThat(aviso.getEstado()).isEqualTo(EstadoAviso.ENVIADO);
+        assertThat(aviso.getCertificadoId()).isEqualTo(77L);
+        assertThat(aviso.getRespaldoId()).isNull();
+        verify(auditoria).registrarComo(isNull(), eq("sistema"), eq(AvisosCorreo.ACCION_AVISO_CERTIFICADO_ENVIADO),
+                eq("CERTIFICADO"), eq(77L), eq("tipo=CERTIFICADO_SIN_ARCHIVO, destinatarios=3, enviados=3"));
+    }
+
+    @Test
+    void elMismoCertificadoSinPdfNoSeAvisaDosVecesYElSegundoIntentoQuedaOmitido() {
+        AvisoCorreo primero = avisos.avisarCertificado(TipoAviso.CERTIFICADO_SIN_ARCHIVO, 77L, MENSAJE);
+        AvisoCorreo repetido = avisos.avisarCertificado(TipoAviso.CERTIFICADO_SIN_ARCHIVO, 77L, MENSAJE);
+
+        assertThat(primero.getEstado()).isEqualTo(EstadoAviso.ENVIADO);
+        assertThat(repetido.getEstado()).isEqualTo(EstadoAviso.OMITIDO);
+        assertThat(repetido.getTipo()).isEqualTo(TipoAviso.CERTIFICADO_SIN_ARCHIVO);
+        assertThat(repetido.getMensajeError()).isEqualTo("Este certificado ya se avisó por correo.");
+        verify(servicio, times(1)).enviar(anyCollection(), any());
+    }
+
+    @Test
+    void unCertificadoAlteradoYSinPdfDelMismoCertificadoNoSeBloqueanEntreSi() {
+        AvisoCorreo alterado = avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, 77L, MENSAJE);
+        AvisoCorreo sinPdf = avisos.avisarCertificado(TipoAviso.CERTIFICADO_SIN_ARCHIVO, 77L, MENSAJE);
+        AvisoCorreo alteradoOtraVez = avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, 77L, MENSAJE);
+        AvisoCorreo sinPdfOtraVez = avisos.avisarCertificado(TipoAviso.CERTIFICADO_SIN_ARCHIVO, 77L, MENSAJE);
+
+        assertThat(alterado.getEstado()).isEqualTo(EstadoAviso.ENVIADO);
+        assertThat(sinPdf.getEstado()).isEqualTo(EstadoAviso.ENVIADO);
+        assertThat(alteradoOtraVez.getEstado()).isEqualTo(EstadoAviso.OMITIDO);
+        assertThat(sinPdfOtraVez.getEstado()).isEqualTo(EstadoAviso.OMITIDO);
+        verify(servicio, times(2)).enviar(anyCollection(), any());
+    }
+
+    @Test
+    void elSextoCertificadoSinPdfEnVeinticuatroHorasQuedaOmitidoYElLimiteNoCuentaLosAlterados() {
+        for (long id = 1; id <= 5; id++) {
+            assertThat(avisos.avisarCertificado(TipoAviso.CERTIFICADO_ALTERADO, id, MENSAJE).getEstado())
+                    .isEqualTo(EstadoAviso.ENVIADO);
+        }
+        for (long id = 11; id <= 15; id++) {
+            assertThat(avisos.avisarCertificado(TipoAviso.CERTIFICADO_SIN_ARCHIVO, id, MENSAJE).getEstado())
+                    .isEqualTo(EstadoAviso.ENVIADO);
+        }
+
+        AvisoCorreo sexto = avisos.avisarCertificado(TipoAviso.CERTIFICADO_SIN_ARCHIVO, 16L, MENSAJE);
+
+        assertThat(sexto.getEstado()).isEqualTo(EstadoAviso.OMITIDO);
+        assertThat(sexto.getMensajeError()).isEqualTo(AvisosCorreo.MOTIVO_LIMITE);
+        assertThat(sexto.getCertificadoId()).isEqualTo(16L);
+        verify(servicio, times(10)).enviar(anyCollection(), any());
+    }
+
+    @Test
+    void losCertificadosSinPdfDeHaceMasDeVeinticuatroHorasNoCuentanParaElLimite() {
+        for (long id = 1; id <= 5; id++) {
+            historial.agregarDeCertificado(TipoAviso.CERTIFICADO_SIN_ARCHIVO, id, EstadoAviso.ENVIADO,
+                    AHORA.minus(Duration.ofHours(25)));
+        }
+
+        assertThat(avisos.avisarCertificado(TipoAviso.CERTIFICADO_SIN_ARCHIVO, 6L, MENSAJE).getEstado())
+                .isEqualTo(EstadoAviso.ENVIADO);
+    }
+
+    @Test
+    void unAvisoDeRespaldoNoAceptaNingunoDeLosTiposDeCertificado() {
         assertThatThrownBy(() -> avisos.avisar(TipoAviso.CERTIFICADO_ALTERADO, 41L, MENSAJE))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> avisos.avisar(TipoAviso.CERTIFICADO_SIN_ARCHIVO, 41L, MENSAJE))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(servicio, never()).enviar(anyCollection(), any());
+        assertThat(historial.filas()).isEmpty();
+    }
+
+    @Test
+    void unAvisoDeCertificadoNoAceptaLosTiposDeRespaldoNiElDePrueba() {
+        for (TipoAviso tipo : List.of(TipoAviso.RESPALDO_FALLIDO, TipoAviso.VERIFICACION_FALLIDA,
+                TipoAviso.SIN_RESPALDO_RECIENTE, TipoAviso.PRUEBA)) {
+            assertThatThrownBy(() -> avisos.avisarCertificado(tipo, 77L, MENSAJE))
+                    .as(tipo.name())
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
         verify(servicio, never()).enviar(anyCollection(), any());
         assertThat(historial.filas()).isEmpty();
     }

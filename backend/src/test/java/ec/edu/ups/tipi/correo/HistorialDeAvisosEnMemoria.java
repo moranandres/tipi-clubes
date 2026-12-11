@@ -64,7 +64,11 @@ public final class HistorialDeAvisosEnMemoria {
     }
 
     public void agregarDeCertificado(Long certificadoId, EstadoAviso estado, Instant fecha) {
-        agregar(TipoAviso.CERTIFICADO_ALTERADO, null, certificadoId, estado, fecha);
+        agregarDeCertificado(TipoAviso.CERTIFICADO_ALTERADO, certificadoId, estado, fecha);
+    }
+
+    public void agregarDeCertificado(TipoAviso tipo, Long certificadoId, EstadoAviso estado, Instant fecha) {
+        agregar(tipo, null, certificadoId, estado, fecha);
     }
 
     private void agregar(TipoAviso tipo, Long respaldoId, Long certificadoId, EstadoAviso estado, Instant fecha) {

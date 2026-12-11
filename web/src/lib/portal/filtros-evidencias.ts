@@ -121,3 +121,44 @@ export function rutaDeArchivoDeEvidencia(
     descargar: descargar ? 1 : null,
   });
 }
+
+export const AVISOS_DE_ARCHIVO = [
+  "archivo-sin-permiso",
+  "archivo-faltante",
+  "archivo-no-disponible",
+  "archivo-sin-abrir",
+] as const;
+
+export type AvisoDeArchivo = (typeof AVISOS_DE_ARCHIVO)[number];
+
+export const MENSAJES_DE_AVISO_DE_ARCHIVO: Record<AvisoDeArchivo, string> = {
+  "archivo-sin-permiso":
+    "Tu rol permite consultar los datos de la evidencia, pero no abrir ni descargar su archivo.",
+  "archivo-faltante":
+    "No encontramos el archivo de esta evidencia en el servidor. Avisa al administrador del sistema.",
+  "archivo-no-disponible":
+    "No pudimos abrir el archivo. Puede que se haya retirado o que una fotografía ya no tenga la autorización de uso de imagen vigente. Revisa el estado de la evidencia abajo.",
+  "archivo-sin-abrir": "No pudimos abrir el archivo en este momento. Inténtalo de nuevo en unos minutos.",
+};
+
+const PROHIBIDO = 403;
+const NO_ENCONTRADO = 404;
+const CONFLICTO = 409;
+
+export function avisoDeArchivoSegunEstado(estado: number): AvisoDeArchivo {
+  switch (estado) {
+    case PROHIBIDO:
+      return "archivo-sin-permiso";
+    case NO_ENCONTRADO:
+      return "archivo-faltante";
+    case CONFLICTO:
+      return "archivo-no-disponible";
+    default:
+      return "archivo-sin-abrir";
+  }
+}
+
+export function mensajeDeAvisoDeArchivo(aviso: string | string[] | undefined): string | null {
+  const clave = typeof aviso === "string" ? opcionValida(AVISOS_DE_ARCHIVO, aviso) : null;
+  return clave ? MENSAJES_DE_AVISO_DE_ARCHIVO[clave] : null;
+}

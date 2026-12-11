@@ -54,7 +54,6 @@ class AvisoCertificadoAlteradoTest {
 
     private static final String MENSAJE_HUELLA = "El archivo del certificado no coincide con su huella registrada. "
             + "Informe al Administrador del sistema.";
-    private static final String MENSAJE_INEXISTENTE = "El archivo no se encuentra en el repositorio.";
     private static final Duration ESPERA_MAXIMA = Duration.ofSeconds(30);
 
     @LocalServerPort
@@ -90,6 +89,8 @@ class AvisoCertificadoAlteradoTest {
         tokenAdmin = api.token(admin.usuario(), DatosDePrueba.CLAVE);
         when(remitente.createMimeMessage()).thenAnswer(i -> new MimeMessage(Session.getInstance(new Properties())));
         doReturn(0L).when(historial).countByTipoAndEstadoAndFechaAfter(eq(TipoAviso.CERTIFICADO_ALTERADO), any(),
+                any());
+        doReturn(0L).when(historial).countByTipoAndEstadoAndFechaAfter(eq(TipoAviso.CERTIFICADO_SIN_ARCHIVO), any(),
                 any());
         clearInvocations(remitente);
     }
@@ -165,7 +166,7 @@ class AvisoCertificadoAlteradoTest {
     }
 
     @Test
-    void unPdfBorradoRespondeElMismo404QuedaEnElLogYEnLaAuditoriaYNoAvisaPorCorreo(CapturedOutput salida)
+    void unPdfBorradoRespondeUn404QueLoExplicaQuedaEnLaAuditoriaYAvisaUnaSolaVez(CapturedOutput salida)
             throws Exception {
         Emitido emitido = emitir();
         byte[] original = descargar(emitido);
@@ -178,7 +179,7 @@ class AvisoCertificadoAlteradoTest {
         String log = salida.getAll().substring(inicioLog);
 
         assertThat(descarga.estado()).isEqualTo(404);
-        assertThat(descarga.detalle()).isEqualTo(MENSAJE_INEXISTENTE);
+        assertThat(descarga.detalle()).isEqualTo(mensajeInexistente(emitido));
         assertThat(log).contains("El PDF del certificado " + emitido.id() + " no se pudo abrir: ARCHIVO_INEXISTENTE");
         String ruta = jdbc.queryForObject("select archivo_ruta from certificados where id = ?", String.class,
                 emitido.id());
@@ -192,12 +193,61 @@ class AvisoCertificadoAlteradoTest {
                 });
         assertThat(accionesDelCertificado(emitido.id(), "CERTIFICADO_DESCARGADO")).hasSize((int) descargasAntes);
         assertThat(accionesDelCertificado(emitido.id(), "CERTIFICADO_HUELLA_ALTERADA")).isEmpty();
-        assertThat(avisosDe(emitido.id())).isEmpty();
+
+        Map<String, Object> aviso = esperarAvisos(emitido.id(), 1).get(0);
+        assertThat(aviso).containsEntry("tipo", "CERTIFICADO_SIN_ARCHIVO").containsEntry("estado", "ENVIADO")
+                .containsEntry("certificado_id", emitido.id());
+        assertThat(aviso.get("respaldo_id")).isNull();
+        assertThat(aviso.get("solicitado_por")).isNull();
+        ArgumentCaptor<MimeMessage> enviados = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(remitente, atLeastOnce()).send(enviados.capture());
+        assertThat(enviados.getAllValues()).hasSize(((Number) aviso.get("enviados")).intValue());
+        MimeMessage correo = enviados.getAllValues().get(0);
+        assertThat(correo.getSubject()).isEqualTo("TIPI 3.0: falta el PDF de un certificado");
+        List<String> cuerpos = cuerpos(correo);
+        assertThat(cuerpos).hasSize(2);
+        String enlace = baseFrontend + "/portal/auditoria?entidad=CERTIFICADO&accion=CERTIFICADO_ARCHIVO_NO_DISPONIBLE"
+                + "&registro=" + emitido.id();
+        String texto = cuerpos.get(0);
+        String html = cuerpos.get(1);
+        assertThat(texto).contains(emitido.codigo(), emitido.institucion(), "Falta el PDF de un certificado",
+                "ya no está en el servidor de archivos", "no pudo entregarlo", "Usuario que intentó descargarlo",
+                "restaure un respaldo verificado", "anule el certificado con un motivo y emita uno nuevo", enlace);
+        assertThat(texto).doesNotContain("Tamaño registrado", "huella SHA-256");
+        assertThat(html).contains(emitido.codigo(), enlace.replace("&", "&amp;"));
+        for (String cuerpo : cuerpos) {
+            assertThat(cuerpo).doesNotContain(emitido.nombres(), emitido.apellidos(), emitido.codigoInterno(),
+                    "EST-", ruta, datos.almacenamiento().toString(), DatosDePrueba.sha256Hex(original));
+            assertThat(cuerpo).doesNotContainPattern("[0-9a-f]{64}");
+            if (!emitido.cedula().isEmpty()) {
+                assertThat(cuerpo).doesNotContain(emitido.cedula());
+            }
+        }
+        assertThat(accionesDelCertificado(emitido.id(), "CORREO_AVISO_CERTIFICADO_ENVIADO")).singleElement()
+                .satisfies(fila -> {
+                    assertThat(fila).containsEntry("identificador", "sistema");
+                    assertThat(fila.get("usuario_id")).isNull();
+                    assertThat((String) fila.get("detalle")).startsWith("tipo=CERTIFICADO_SIN_ARCHIVO, destinatarios=");
+                });
+
+        clearInvocations(remitente);
+        Respuesta segunda = api.get("/api/certificados/" + emitido.id() + "/pdf", tokenAdmin);
+
+        assertThat(segunda.estado()).isEqualTo(404);
+        assertThat(segunda.detalle()).isEqualTo(mensajeInexistente(emitido));
+        Map<String, Object> repetido = esperarAvisos(emitido.id(), 2).get(1);
+        assertThat(repetido).containsEntry("tipo", "CERTIFICADO_SIN_ARCHIVO").containsEntry("estado", "OMITIDO")
+                .containsEntry("enviados", 0)
+                .containsEntry("mensaje_error", "Este certificado ya se avisó por correo.");
         verify(remitente, never()).send(any(MimeMessage.class));
+        assertThat(accionesDelCertificado(emitido.id(), "CERTIFICADO_ARCHIVO_NO_DISPONIBLE")).hasSize(2);
+        assertThat(accionesDelCertificado(emitido.id(), "CORREO_AVISO_CERTIFICADO_ENVIADO")).hasSize(1);
 
         Files.write(archivo, original);
         assertThat(api.get("/api/certificados/" + emitido.id() + "/pdf", tokenAdmin).estado()).isEqualTo(200);
-        assertThat(accionesDelCertificado(emitido.id(), "CERTIFICADO_ARCHIVO_NO_DISPONIBLE")).hasSize(1);
+        assertThat(accionesDelCertificado(emitido.id(), "CERTIFICADO_ARCHIVO_NO_DISPONIBLE")).hasSize(2);
+        assertThat(avisosDe(emitido.id())).hasSize(2);
+        verify(remitente, never()).send(any(MimeMessage.class));
     }
 
     @Test
@@ -279,6 +329,12 @@ class AvisoCertificadoAlteradoTest {
         assertThat(descarga.estado()).as(descarga.texto()).isEqualTo(200);
         assertThat(descarga.texto()).startsWith("%PDF");
         return descarga.cuerpo();
+    }
+
+    private static String mensajeInexistente(Emitido emitido) {
+        return "El PDF del certificado " + emitido.codigo() + " no está disponible en el servidor. El certificado "
+                + "sigue registrado y su código puede verificarse públicamente. Informe al Administrador del "
+                + "sistema.";
     }
 
     private Path archivoDe(Emitido emitido) {

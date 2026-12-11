@@ -129,12 +129,12 @@ const DEFINICIONES_DE_ACCION: readonly DefinicionDeAccion[] = [
   [
     "CORREO_AVISO_CERTIFICADO_ENVIADO",
     "CERTIFICADO",
-    "Aviso de certificado alterado enviado por correo",
+    "Aviso de certificado enviado por correo",
   ],
   [
     "CORREO_AVISO_CERTIFICADO_FALLIDO",
     "CERTIFICADO",
-    "Aviso de certificado alterado por correo fallido",
+    "Aviso de certificado por correo fallido",
   ],
   ["CERTIFICADO_ANULADO", "CERTIFICADO", "Certificado anulado"],
   ["PROYECTO_REGISTRADO", "PROYECTO", "Proyecto registrado"],

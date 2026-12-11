@@ -25,6 +25,7 @@ import { listarAutorizadosDeImagen, obtenerEvidenciasDeSesion, type Evidencia } 
 import { rutaDeActividad } from "@/lib/portal/filtros-actividades";
 import { rutaDePlanilla } from "@/lib/portal/filtros-asistencia";
 import {
+  mensajeDeAvisoDeArchivo,
   PLURALES_DE_TIPO_DE_EVIDENCIA,
   PUNTOS_DE_TIPO_DE_EVIDENCIA,
   RUTA_EVIDENCIAS,
@@ -45,7 +46,6 @@ type Props = PageProps<"/portal/evidencias/[actividadId]">;
 
 const RECURSO = { recurso: "evidencias", rutaDeLista: RUTA_EVIDENCIAS };
 const NO_ENCONTRADA = "Esta sesión no existe";
-const AVISO_SIN_ARCHIVO = "archivo-no-disponible";
 
 const CLAVES_DE_CONTEO: Record<TipoEvidencia, "fotografias" | "documentos" | "enlaces" | "productos"> = {
   FOTOGRAFIA: "fotografias",
@@ -152,7 +152,7 @@ async function Contenido({ params, searchParams }: Props) {
   const conCupo = activas < maximo;
   const candidatos = editable ? await candidatosDe(id, sesion.institucionId) : [];
   const fechaActividad = sesion.actividadFecha ?? "";
-  const archivoNoDisponible = consulta.aviso === AVISO_SIN_ARCHIVO;
+  const avisoDeArchivo = mensajeDeAvisoDeArchivo(consulta.aviso);
 
   return (
     <>
@@ -162,16 +162,13 @@ async function Contenido({ params, searchParams }: Props) {
           .filter(Boolean)
           .join(" · ")}
       />
-      {archivoNoDisponible ? (
+      {avisoDeArchivo ? (
         <p
           role="alert"
           className="entrada-mensaje mt-6 flex items-start gap-2.5 rounded-control bg-superficie px-4 py-3 text-[0.9375rem]"
         >
           <TriangleAlert aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-aviso" />
-          <span className="min-w-0">
-            No pudimos abrir el archivo. Puede que se haya retirado o que una fotografía ya no tenga la
-            autorización de uso de imagen vigente. Revisa el estado de la evidencia abajo.
-          </span>
+          <span className="min-w-0">{avisoDeArchivo}</span>
         </p>
       ) : null}
       <div className={COLUMNAS_DE_GESTION}>

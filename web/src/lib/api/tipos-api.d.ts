@@ -2591,7 +2591,7 @@ export interface components {
             respaldoId?: number;
             solicitadoPor?: string;
             /** @enum {string} */
-            tipo?: "RESPALDO_FALLIDO" | "VERIFICACION_FALLIDA" | "SIN_RESPALDO_RECIENTE" | "PRUEBA" | "CERTIFICADO_ALTERADO";
+            tipo?: "RESPALDO_FALLIDO" | "VERIFICACION_FALLIDA" | "SIN_RESPALDO_RECIENTE" | "PRUEBA" | "CERTIFICADO_ALTERADO" | "CERTIFICADO_SIN_ARCHIVO";
         };
         CambiarPasswordRequest: {
             passwordActual: string;

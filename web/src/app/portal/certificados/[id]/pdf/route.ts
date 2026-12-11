@@ -1,10 +1,12 @@
 import type { NextRequest } from "next/server";
 import { api } from "@/lib/api/cliente";
-import { RUTA_CERTIFICADOS, rutaDeCertificado } from "@/lib/portal/filtros-certificados";
+import {
+  RUTA_CERTIFICADOS,
+  avisoDePdfSegunEstado,
+  rutaDeCertificado,
+} from "@/lib/portal/filtros-certificados";
 import { idDe } from "@/lib/portal/validacion";
-import { redirigir, reenviarArchivo } from "@/lib/sesion/descarga";
-
-const AVISO_SIN_PDF = "pdf-no-disponible";
+import { SIN_RESPUESTA, redirigir, reenviarArchivo } from "@/lib/sesion/descarga";
 
 export async function GET(request: NextRequest, { params }: RouteContext<"/portal/certificados/[id]/pdf">) {
   const { id: segmento } = await params;
@@ -15,7 +17,8 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/porta
   }
 
   return reenviarArchivo(request, {
-    rutaDeVuelta: rutaDeCertificado(id, AVISO_SIN_PDF),
+    rutaDeVuelta: rutaDeCertificado(id, avisoDePdfSegunEstado(SIN_RESPUESTA)),
+    rutaSegunEstado: (estado) => rutaDeCertificado(id, avisoDePdfSegunEstado(estado)),
     pedir: (opciones) =>
       api.GET("/api/certificados/{id}/pdf", {
         ...opciones,

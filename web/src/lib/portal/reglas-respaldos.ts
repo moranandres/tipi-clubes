@@ -302,11 +302,16 @@ export function rutaDeAuditoriaDeRespaldo(id: number): string {
   return rutaConConsulta("/portal/auditoria", { entidad: "RESPALDO", registro: id });
 }
 
-export function rutaDeAuditoriaDeCertificadoAlterado(id: number): string {
+const ACCIONES_DE_AVISO_DE_CERTIFICADO: Partial<Record<TipoDeAviso, string>> = {
+  CERTIFICADO_ALTERADO: "CERTIFICADO_HUELLA_ALTERADA",
+  CERTIFICADO_SIN_ARCHIVO: "CERTIFICADO_ARCHIVO_NO_DISPONIBLE",
+};
+
+export function rutaDeAuditoriaDeCertificado(id: number, tipo?: TipoDeAviso): string {
   return rutaDeAuditoria({
     ...FILTROS_DE_AUDITORIA_VACIOS,
     entidad: "CERTIFICADO",
-    accion: "CERTIFICADO_HUELLA_ALTERADA",
+    accion: tipo ? (ACCIONES_DE_AVISO_DE_CERTIFICADO[tipo] ?? null) : null,
     registro: id,
   });
 }
@@ -319,7 +324,8 @@ export type TipoDeAviso =
   | "VERIFICACION_FALLIDA"
   | "SIN_RESPALDO_RECIENTE"
   | "PRUEBA"
-  | "CERTIFICADO_ALTERADO";
+  | "CERTIFICADO_ALTERADO"
+  | "CERTIFICADO_SIN_ARCHIVO";
 export type EstadoDeAviso = "ENVIADO" | "FALLIDO" | "OMITIDO" | "SIN_DESTINATARIOS";
 export type SeguridadDeCorreo = "STARTTLS" | "TLS" | "NINGUNO";
 
@@ -329,6 +335,7 @@ export const NOMBRES_DE_TIPO_DE_AVISO: Record<TipoDeAviso, string> = {
   SIN_RESPALDO_RECIENTE: `Sin respaldo en ${HORAS_MAXIMAS_SIN_RESPALDO} horas`,
   PRUEBA: "Correo de prueba",
   CERTIFICADO_ALTERADO: "Certificado alterado",
+  CERTIFICADO_SIN_ARCHIVO: "Certificado sin PDF",
 };
 
 export const NOMBRES_DE_ESTADO_DE_AVISO: Record<EstadoDeAviso, string> = {
