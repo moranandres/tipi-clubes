@@ -111,7 +111,7 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                          Long inscripcion, Long inscripcionRetiro, Long cursoActivo, Long horario,
                          Long inscripcionCursoActiva, Long cursoFinalizado, Long inscripcionCursoFinalizada,
                          Long actividad, Long actividadProgramada, Long evidencia, Long evidenciaProducto,
-                         Long proyecto, Long avance,
+                         Long evidenciaRetirada, Long proyecto, Long avance,
                          Long participacion, Long certificado, Long solicitudInscripcion, Long solicitudRetiro) {
 
         static Modulo crear(DatosDePrueba datos, String etiqueta, Long institucion, Cuenta cuentaDocente,
@@ -209,6 +209,8 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                     returning id
                     """, Long.class, actividad, club, institucion, "Prototipo " + marca,
                     "Prototipo construido por Ariana Zambrano " + personal);
+            Long evidenciaRetirada = evidenciaRetirada(jdbc, cuentaDocente, actividad, club, institucion, marca,
+                    personal);
             Cuenta cuentaLibre = datos.usuario("DOCENTE", institucion);
             jdbc.update("update usuarios set apellidos = ? where id = ?", "Cuenta " + marca, cuentaLibre.id());
 
@@ -261,8 +263,36 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                     estudiante, estudianteRetiro, estudianteSolicitud, estudianteLibre, inscripcion,
                     inscripcionRetiro, cursoActivo, horario, inscripcionCursoActiva, cursoFinalizado,
                     inscripcionCursoFinalizada, actividad, actividadProgramada, evidencia, evidenciaProducto,
-                    proyecto, avance,
+                    evidenciaRetirada, proyecto, avance,
                     participacion, certificado, solicitudInscripcion, solicitudRetiro);
+        }
+
+        private static Long evidenciaRetirada(JdbcTemplate jdbc, Cuenta cuentaDocente, Long actividad, Long club,
+                                              Long institucion, String marca, String personal) {
+            byte[] foto = ("PNG fotografia retirada " + marca + " " + UUID.randomUUID())
+                    .getBytes(StandardCharsets.UTF_8);
+            String huella = DatosDePrueba.sha256Hex(foto);
+            Long id = jdbc.queryForObject("""
+                    insert into evidencias (actividad_id, club_id, institucion_id, tipo, titulo, descripcion,
+                        fecha_evidencia, archivo_ruta, archivo_nombre, archivo_tipo, archivo_tamano, archivo_hash,
+                        sin_estudiantes_identificables, registrado_por)
+                    values (?, ?, ?, 'FOTOGRAFIA', ?, 'Foto del taller', current_date - 3, ?, 'foto-taller.png',
+                        'image/png', ?, ?, true, 1)
+                    returning id
+                    """, Long.class, actividad, club, institucion, "Foto retirada " + marca,
+                    "evidencias/b12c/" + UUID.randomUUID() + ".png", foto.length, huella);
+            String motivo = "Se retiró porque aparece Ariana Zambrano " + personal;
+            jdbc.update("""
+                    update evidencias set estado = 'RETIRADA', motivo_retiro = ?, retirada_por = ?,
+                        fecha_retiro = now(), archivo_ruta = null, actualizado_en = now()
+                    where id = ?
+                    """, motivo, cuentaDocente.id(), id);
+            jdbc.update("""
+                    insert into auditoria (usuario_id, identificador, accion, entidad, entidad_id, detalle)
+                    values (?, ?, 'EVIDENCIA_RETIRADA', 'EVIDENCIA', ?, ?)
+                    """, cuentaDocente.id(), cuentaDocente.usuario(), id, "actividadId=" + actividad
+                    + "; tipo=FOTOGRAFIA; sha256=" + huella + "; archivo eliminado del repositorio; motivo=" + motivo);
+            return id;
         }
 
         private static Long estudiante(JdbcTemplate jdbc, Long institucion, String personal) {

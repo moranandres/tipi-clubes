@@ -39,7 +39,9 @@ class DescargaDeEvidenciasPorRolTest {
     private static final String MOTIVO_DEL_ROL =
             "Su rol permite consultar los datos de la evidencia, pero no abrir ni descargar su archivo.";
     private static final String MOTIVO_DEL_ENLACE = "La evidencia es un enlace y no tiene un archivo.";
+    private static final String MOTIVO_DE_LA_RETIRADA = "La evidencia fue retirada y su archivo se eliminó.";
     private static final List<String> CAMPOS_DE_SUPERVISION = List.of("titulo", "tipo", "fechaEvidencia", "estado");
+    private static final List<String> CAMPOS_DEL_RETIRO = List.of("estado", "retiradaPorNombre", "fechaRetiro");
 
     @LocalServerPort
     private int puerto;
@@ -109,15 +111,18 @@ class DescargaDeEvidenciasPorRolTest {
             comprobarSinDatosPersonales(sesion.texto(), cuenta.rol());
             comprobarListaSinDescargas(sesion.json().get("evidencias"), cuenta.rol() + " / sesión");
 
-            Respuesta listado = api.get("/api/evidencias?actividadId=" + escenario.actividad() + "&tamano=50", token);
-            assertEquals(200, listado.estado(), cuenta.rol());
-            comprobarSinDatosPersonales(listado.texto(), cuenta.rol());
-            comprobarListaSinDescargas(listado.json().get("contenido"), cuenta.rol() + " / listado");
+            List<JsonNode> listado = new ArrayList<>();
+            for (Respuesta pagina : listados(token)) {
+                assertEquals(200, pagina.estado(), cuenta.rol());
+                comprobarSinDatosPersonales(pagina.texto(), cuenta.rol());
+                pagina.json().get("contenido").forEach(listado::add);
+            }
+            comprobarListaSinDescargas(listado, cuenta.rol() + " / listado");
         }
     }
 
     @Test
-    void coordinadorYConsultaVenTituloTipoFechaYEstadoSinDescripcionNiNombreDelArchivo() {
+    void coordinadorYConsultaVenTituloTipoFechaYEstadoSinDescripcionNombreDelArchivoHuellaNiMotivoDeRetiro() {
         String tokenAdministrador = token(escenario.admin());
         Map<Long, JsonNode> delAdministrador = new HashMap<>();
         for (Long evidencia : escenario.evidencias()) {
@@ -143,7 +148,36 @@ class DescargaDeEvidenciasPorRolTest {
     }
 
     @Test
-    void losRolesConGestionRecibenLaDescripcionYElNombreDelArchivo() {
+    void coordinadorYConsultaVenQuienRetiroLaFotografiaYCuandoPeroNoElMotivoNiLaHuella() {
+        JsonNode delAdministrador = api.get("/api/evidencias/" + escenario.retirada(), token(escenario.admin())).json();
+        assertEquals("RETIRADA", texto(delAdministrador, "estado"));
+        assertEquals(escenario.motivoRetiro(), texto(delAdministrador, "motivoRetiro"));
+        assertNotNull(texto(delAdministrador, "archivoHash"));
+        assertNotNull(texto(delAdministrador, "retiradaPorNombre"));
+        assertNotNull(texto(delAdministrador, "fechaRetiro"));
+        for (Cuenta cuenta : List.of(escenario.coordinador(), escenario.consulta())) {
+            String token = token(cuenta);
+            List<JsonNode> vistas = new ArrayList<>();
+            vistas.add(api.get("/api/evidencias/" + escenario.retirada(), token).json());
+            evidenciasDeLaSesion(token).stream().filter(this::esLaRetirada).forEach(vistas::add);
+            evidenciasDelListado(token).stream().filter(this::esLaRetirada).forEach(vistas::add);
+            assertEquals(3, vistas.size(), cuenta.rol());
+            for (JsonNode retirada : vistas) {
+                assertNull(texto(retirada, "motivoRetiro"), cuenta.rol());
+                assertNull(texto(retirada, "archivoHash"), cuenta.rol());
+                for (String campo : CAMPOS_DEL_RETIRO) {
+                    assertEquals(texto(delAdministrador, campo), texto(retirada, campo), cuenta.rol() + " / " + campo);
+                }
+                assertFalse(retirada.get("descargable").asBoolean(), cuenta.rol());
+                assertEquals(MOTIVO_DE_LA_RETIRADA, texto(retirada, "motivoNoDescargable"), cuenta.rol());
+                assertNull(texto(retirada, "descargaUrl"), cuenta.rol());
+                comprobarSinDatosPersonales(ClienteApi.json(retirada), cuenta.rol());
+            }
+        }
+    }
+
+    @Test
+    void losRolesConGestionRecibenLaDescripcionElNombreDelArchivoLaHuellaYElMotivoDeRetiro() {
         for (Cuenta cuenta : List.of(escenario.admin(), escenario.responsable(), escenario.docente())) {
             String token = token(cuenta);
             for (Long evidencia : escenario.evidencias()) {
@@ -236,6 +270,7 @@ class DescargaDeEvidenciasPorRolTest {
             String caso = "evidencia " + evidencia + ": " + respuesta.estado();
             assertTrue(respuesta.estado() == 403 || respuesta.estado() == 404, caso);
             assertFalse(respuesta.texto().contains(descripcionGuardada(evidencia)), caso);
+            assertFalse(respuesta.texto().contains(escenario.motivoRetiro()), caso);
             comprobarSinDatosPersonales(respuesta.texto(), caso);
         }
     }
@@ -247,9 +282,24 @@ class DescargaDeEvidenciasPorRolTest {
     }
 
     private List<JsonNode> evidenciasDelListado(String token) {
-        Respuesta listado = api.get("/api/evidencias?actividadId=" + escenario.actividad() + "&tamano=50", token);
-        assertEquals(200, listado.estado());
-        return comoLista(listado.json().get("contenido"));
+        List<JsonNode> lista = new ArrayList<>();
+        for (Respuesta listado : listados(token)) {
+            assertEquals(200, listado.estado());
+            JsonNode contenido = listado.json().get("contenido");
+            assertNotNull(contenido);
+            contenido.forEach(lista::add);
+        }
+        assertEquals(escenario.evidencias().size(), lista.size());
+        return lista;
+    }
+
+    private List<Respuesta> listados(String token) {
+        String ruta = "/api/evidencias?actividadId=" + escenario.actividad() + "&tamano=50";
+        return List.of(api.get(ruta, token), api.get(ruta + "&estado=RETIRADA", token));
+    }
+
+    private boolean esLaRetirada(JsonNode evidencia) {
+        return evidencia.get("id").asLong() == escenario.retirada();
     }
 
     private List<JsonNode> comoLista(JsonNode evidencias) {
@@ -263,21 +313,36 @@ class DescargaDeEvidenciasPorRolTest {
     private void comprobarSinTextosLibres(JsonNode evidencia, JsonNode delAdministrador, String caso) {
         assertNull(texto(evidencia, "descripcion"), caso);
         assertNull(texto(evidencia, "archivoNombre"), caso);
+        assertNull(texto(evidencia, "archivoHash"), caso);
+        assertNull(texto(evidencia, "motivoRetiro"), caso);
         assertNotNull(delAdministrador, caso);
         for (String campo : CAMPOS_DE_SUPERVISION) {
             assertNotNull(texto(evidencia, campo), caso + " / " + campo);
             assertEquals(texto(delAdministrador, campo), texto(evidencia, campo), caso + " / " + campo);
         }
+        for (String campo : CAMPOS_DEL_RETIRO) {
+            assertEquals(texto(delAdministrador, campo), texto(evidencia, campo), caso + " / " + campo);
+        }
     }
 
     private void comprobarTextosLibres(JsonNode evidencia, String caso) {
+        long id = evidencia.get("id").asLong();
         Map<String, Object> guardada = jdbc.queryForMap(
-                "select descripcion, archivo_nombre from evidencias where id = ?", evidencia.get("id").asLong());
+                "select descripcion, archivo_nombre, archivo_hash, motivo_retiro from evidencias where id = ?", id);
         assertEquals(guardada.get("descripcion"), texto(evidencia, "descripcion"), caso);
         assertEquals(guardada.get("archivo_nombre"), texto(evidencia, "archivoNombre"), caso);
+        assertEquals(guardada.get("archivo_hash"), texto(evidencia, "archivoHash"), caso);
+        assertEquals(guardada.get("motivo_retiro"), texto(evidencia, "motivoRetiro"), caso);
         assertTrue(texto(evidencia, "descripcion").contains(escenario.nombresEstudiante()), caso);
-        if (evidencia.get("id").asLong() != escenario.enlace()) {
+        if (id != escenario.enlace()) {
             assertTrue(texto(evidencia, "archivoNombre").contains(escenario.apellidosEstudiante()), caso);
+            assertNotNull(texto(evidencia, "archivoHash"), caso);
+        }
+        if (id == escenario.retirada()) {
+            assertEquals(escenario.motivoRetiro(), texto(evidencia, "motivoRetiro"), caso);
+            assertTrue(texto(evidencia, "motivoRetiro").contains(escenario.nombresEstudiante()), caso);
+        } else {
+            assertNull(texto(evidencia, "motivoRetiro"), caso);
         }
     }
 
@@ -285,11 +350,16 @@ class DescargaDeEvidenciasPorRolTest {
         return jdbc.queryForObject("select descripcion from evidencias where id = ?", String.class, evidencia);
     }
 
-    private void comprobarListaSinDescargas(JsonNode evidencias, String caso) {
+    private void comprobarListaSinDescargas(Iterable<JsonNode> evidencias, String caso) {
         assertNotNull(evidencias, caso);
         int conArchivo = 0;
         for (JsonNode evidencia : evidencias) {
             long id = evidencia.get("id").asLong();
+            if (id == escenario.retirada()) {
+                assertEquals(MOTIVO_DE_LA_RETIRADA, texto(evidencia, "motivoNoDescargable"), caso);
+                assertNull(texto(evidencia, "descargaUrl"), caso);
+                continue;
+            }
             if (id == escenario.enlace()) {
                 assertEquals(MOTIVO_DEL_ENLACE, texto(evidencia, "motivoNoDescargable"), caso);
                 assertNull(texto(evidencia, "descargaUrl"), caso);
@@ -387,11 +457,20 @@ class DescargaDeEvidenciasPorRolTest {
                 returning id
                 """, Long.class, actividad, club, institucion, "Video " + marca, "Video de " + nombres,
                 "https://videos.prueba.tipi.test/" + marca);
+        byte[] pngRetirada = ("PNG fotografia retirada " + marca).getBytes(StandardCharsets.UTF_8);
+        Long retirada = evidenciaConArchivo(actividad, club, institucion, "FOTOGRAFIA", "taller.png",
+                "Foto de " + nombres + " en el taller", "foto retirada " + apellidos + ".png",
+                "image/png", ".png", pngRetirada, estudiante);
+        String motivoRetiro = "Se retiró porque aparece " + nombres + " " + apellidos;
+        Respuesta retiro = api.post("/api/evidencias/" + retirada + "/retiro", token(docente),
+                Map.of("motivo", motivoRetiro));
+        assertEquals(200, retiro.estado(), retiro.texto());
+        assertEquals(motivoRetiro, texto(retiro.json(), "motivoRetiro"));
 
         return new Escenario(datos.usuario("ADMIN", null), datos.usuario("COORDINADOR", null),
                 datos.usuario("CONSULTA", null), datos.usuario("RESP_INSTITUCIONAL", institucion), docente,
-                actividad, documento, fotografia, enlace, pdf, png, (String) nombre.get("codigo_interno"),
-                nombres, apellidos);
+                actividad, documento, fotografia, enlace, retirada, pdf, png, (String) nombre.get("codigo_interno"),
+                nombres, apellidos, motivoRetiro);
     }
 
     private static String soloLetras(String marca) {
@@ -438,12 +517,12 @@ class DescargaDeEvidenciasPorRolTest {
     }
 
     private record Escenario(Cuenta admin, Cuenta coordinador, Cuenta consulta, Cuenta responsable, Cuenta docente,
-                             Long actividad, Long documento, Long fotografia, Long enlace,
+                             Long actividad, Long documento, Long fotografia, Long enlace, Long retirada,
                              byte[] contenidoDocumento, byte[] contenidoFotografia, String codigoEstudiante,
-                             String nombresEstudiante, String apellidosEstudiante) {
+                             String nombresEstudiante, String apellidosEstudiante, String motivoRetiro) {
 
         List<Long> evidencias() {
-            return List.of(documento, fotografia, enlace);
+            return List.of(documento, fotografia, enlace, retirada);
         }
     }
 }

@@ -317,7 +317,7 @@ export function FormularioEvidencia({ actividadId, fechaActividad, candidatos }:
           placeholder="https://"
           value={valores.url}
           error={errores.url}
-          ayuda="Video, repositorio o publicación accesible para el equipo del proyecto."
+          ayuda="Video, repositorio o publicación accesible para el equipo. No uses nombres de estudiantes en el enlace."
           onChange={(evento) => cambiar("url", evento.target.value)}
         />
       ) : null}

@@ -152,7 +152,8 @@ public final class TablaMatrizAcceso {
                 (e, m) -> leer("/api/asistencias/resumen?clubId=" + m.club())));
 
         lista.add(op("GET", "/api/auditoria", Tipo.ADMINISTRATIVO, AUDITORIA, Alcance.GLOBAL,
-                (e, m) -> leer("/api/auditoria")));
+                (e, m) -> leer("/api/auditoria?accion=EVIDENCIA_RETIRADA&entidad=EVIDENCIA&entidadId="
+                        + m.evidenciaRetirada())));
 
         lista.add(op("GET", "/api/avances", Tipo.LISTADO, LECTURA, Alcance.CLUB,
                 (e, m) -> leer("/api/avances?institucionId=" + m.institucion() + "&clubId=" + m.club() + "&tamano=100")));

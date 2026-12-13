@@ -478,11 +478,12 @@ public class EvidenciaService {
                     e.getInstitucionId(), instituciones.get(e.getInstitucionId()), e.getTipo(), e.getTitulo(),
                     minima ? null : e.getDescripcion(), e.getFechaEvidencia(), e.getUrl(),
                     minima ? null : e.getArchivoNombre(), e.getArchivoTipo(),
-                    e.getArchivoTamano(), e.getArchivoHash(), descargable, motivo,
+                    e.getArchivoTamano(), minima ? null : e.getArchivoHash(), descargable, motivo,
                     descargable ? "/api/evidencias/" + e.getId() + "/archivo" : null,
                     e.isSinEstudiantesIdentificables(), relacionados, e.getEstado(),
                     usuarios.get(e.getRegistradoPor()), e.getFechaRegistro(), e.getActualizadoEn(),
-                    e.getMotivoRetiro(), e.getRetiradaPor() == null ? null : usuarios.get(e.getRetiradaPor()),
+                    minima ? null : e.getMotivoRetiro(),
+                    e.getRetiradaPor() == null ? null : usuarios.get(e.getRetiradaPor()),
                     e.getFechaRetiro());
         }).toList();
     }
