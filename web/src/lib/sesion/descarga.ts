@@ -32,6 +32,10 @@ function disposicionDe(original: string | null, descargar: boolean): string {
   return descargar ? base : base.replace(DISPOSICION_ADJUNTA, "inline");
 }
 
+async function descartarCuerpo(respuesta: Response): Promise<void> {
+  await respuesta.body?.cancel().catch(() => undefined);
+}
+
 function vueltaSegunEstado({ rutaDeVuelta, rutaSegunEstado }: Reenvio, estado: number): NextResponse {
   return redirigir(rutaSegunEstado ? rutaSegunEstado(estado) : rutaDeVuelta);
 }
@@ -56,9 +60,11 @@ export async function reenviarArchivo(request: NextRequest, reenvio: Reenvio): P
   }
 
   if (respuesta.status === NO_AUTENTICADO) {
+    await descartarCuerpo(respuesta);
     return redirigir(RUTA_SESION_EXPIRADA);
   }
   if (!respuesta.ok || !respuesta.body) {
+    await descartarCuerpo(respuesta);
     return vueltaSegunEstado(reenvio, respuesta.status);
   }
 
