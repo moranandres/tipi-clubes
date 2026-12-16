@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
+import { PieLegal } from "@/components/legal/PieLegal";
 import { Marca } from "@/components/ui/Marca";
 import { SelectorTema } from "@/components/ui/SelectorTema";
 
@@ -43,6 +44,7 @@ export function MarcoDeAcceso({ idTitulo, titulo, descripcion, vuelta, children 
           <div className="lg:col-span-5 lg:col-start-8">{children}</div>
         </div>
       </main>
+      <PieLegal />
     </>
   );
 }

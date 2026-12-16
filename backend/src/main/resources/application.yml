@@ -58,6 +58,13 @@ tipi:
     max-failed-attempts: 5
     lock-minutes: 15
     limpieza-cron: "${TOKENS_LIMPIEZA_CRON:0 0 3 * * *}"
+  limites:
+    login:
+      fallidos-por-ip: ${LIMITE_LOGIN_FALLIDOS_POR_IP:30}
+      ventana-minutos: ${LIMITE_LOGIN_VENTANA_MINUTOS:15}
+    verificacion:
+      consultas-por-ip: ${LIMITE_VERIFICACION_CONSULTAS_POR_IP:30}
+      ventana-minutos: ${LIMITE_VERIFICACION_VENTANA_MINUTOS:1}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
   frontend:

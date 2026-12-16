@@ -9476,7 +9476,17 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "Credenciales correctas"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaResponse"
+                }
+              }
+            },
+            "description": "Demasiados intentos fallidos desde la misma IP; la cabecera Retry-After indica los segundos de espera"
           },
           "default": {
             "$ref": "#/components/responses/Problema"
@@ -14941,7 +14951,17 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "Estado del certificado"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaResponse"
+                }
+              }
+            },
+            "description": "Demasiadas consultas desde la misma IP; la cabecera Retry-After indica los segundos de espera"
           },
           "default": {
             "$ref": "#/components/responses/Problema"

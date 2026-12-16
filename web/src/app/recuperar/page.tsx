@@ -4,6 +4,9 @@ import { MarcoDeAcceso } from "@/components/acceso/MarcoDeAcceso";
 
 export const metadata: Metadata = {
   title: "Recuperar contraseña",
+  description:
+    "Recupera el acceso a tu cuenta del portal TIPI 3.0 con un enlace que llega a tu correo, vence en 30 minutos y sirve una sola vez.",
+  robots: { index: false, follow: false },
 };
 
 export default function PaginaRecuperar() {

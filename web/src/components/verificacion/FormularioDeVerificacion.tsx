@@ -2,7 +2,7 @@
 
 import { SearchCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
 
@@ -18,6 +18,7 @@ export function FormularioDeVerificacion({ ruta, codigo }: Props) {
   const [texto, setTexto] = useState(codigo);
   const [error, setError] = useState<string | undefined>();
   const [pendiente, iniciar] = useTransition();
+  const campo = useRef<HTMLInputElement>(null);
 
   function alEnviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -27,6 +28,7 @@ export function FormularioDeVerificacion({ ruta, codigo }: Props) {
     const limpio = texto.trim();
     if (!limpio) {
       setError("Escribe el código de verificación del certificado.");
+      campo.current?.focus();
       return;
     }
     setError(undefined);
@@ -38,6 +40,7 @@ export function FormularioDeVerificacion({ ruta, codigo }: Props) {
   return (
     <form onSubmit={alEnviar} noValidate className="mt-8" aria-label="Verificar un certificado">
       <Campo
+        ref={campo}
         etiqueta="Código de verificación"
         name="codigo"
         type="text"

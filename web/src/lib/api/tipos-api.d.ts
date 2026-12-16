@@ -5633,13 +5633,22 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Credenciales correctas */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Demasiados intentos fallidos desde la misma IP; la cabecera Retry-After indica los segundos de espera */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaResponse"];
                 };
             };
             default: components["responses"]["Problema"];
@@ -8488,13 +8497,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Estado del certificado */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["VerificacionPublicaResponse"];
+                };
+            };
+            /** @description Demasiadas consultas desde la misma IP; la cabecera Retry-After indica los segundos de espera */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaResponse"];
                 };
             };
             default: components["responses"]["Problema"];

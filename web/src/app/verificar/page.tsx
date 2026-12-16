@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, BadgeCheck, CircleAlert, CircleX } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CircleAlert, CircleX, Clock } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
+import { PieLegal } from "@/components/legal/PieLegal";
 import { BotonRecargar } from "@/components/portal/formularios/BotonRecargar";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { Marca } from "@/components/ui/Marca";
@@ -13,17 +14,20 @@ import {
   verificarCertificado,
   type VerificacionPublica,
 } from "@/lib/api/verificacion";
+import { textoDeMinutos } from "@/lib/api/limite";
 import {
   NOMBRES_DE_TIPO_DE_CERTIFICADO,
   type TipoCertificado,
 } from "@/lib/portal/filtros-certificados";
+import { metadatosDePagina } from "@/lib/metadatos";
 import { fechaCorta } from "@/lib/portal/tiempo";
 
-export const metadata: Metadata = {
-  title: "Verificar certificado",
-  description:
-    "Comprueba si un certificado emitido por TIPI 3.0 es válido con su código de verificación.",
-};
+export const metadata: Metadata = metadatosDePagina({
+  titulo: "Verificar certificado",
+  descripcion:
+    "Comprueba con el código o el QR si un certificado de los clubes de robótica y programación TIPI 3.0 es auténtico y sigue vigente.",
+  ruta: "/verificar",
+});
 
 type Props = PageProps<"/verificar">;
 
@@ -129,6 +133,19 @@ async function Resultado({ codigo }: { codigo: string }) {
         accion={<BotonRecargar />}
       >
         El servidor de TIPI 3.0 no responde en este momento. Vuelve a intentarlo en unos minutos.
+      </Aviso>
+    );
+  }
+
+  if (resultado.estado === "limitado") {
+    return (
+      <Aviso
+        icono={<Clock aria-hidden="true" size={22} className="text-aviso" />}
+        titulo="Demasiadas consultas seguidas"
+      >
+        Hiciste muchas consultas desde esta conexión en poco tiempo. Espera{" "}
+        {textoDeMinutos(resultado.minutos)} y vuelve a verificar el certificado; la comprobación
+        del PDF estará disponible cuando la consulta responda.
       </Aviso>
     );
   }
@@ -242,6 +259,7 @@ export default function PaginaVerificar({ searchParams }: Props) {
           </Link>
         </div>
       </main>
+      <PieLegal />
     </>
   );
 }

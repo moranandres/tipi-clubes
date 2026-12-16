@@ -70,6 +70,11 @@ const nextConfig: NextConfig = {
         source: rutasConPolitica,
         headers: [{ key: "Content-Security-Policy", value: politicaDeContenido }],
       },
+      {
+        source: "/verificar",
+        has: [{ type: "query", key: "codigo" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
     ];
   },
 };

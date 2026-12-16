@@ -74,6 +74,8 @@ services:
   web:
     build:
       context: ./web
+      args:
+        FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:?Defina FRONTEND_BASE_URL en .env}
     image: tipi-web:${TIPI_VERSION:-latest}
     restart: unless-stopped
     logging: *registro

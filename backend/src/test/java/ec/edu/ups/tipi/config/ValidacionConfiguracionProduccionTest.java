@@ -202,6 +202,47 @@ class ValidacionConfiguracionProduccionTest {
         assertThat(CORREO.toString()).doesNotContain(CONTRASENA_SMTP);
     }
 
+    @Test
+    void aceptaClavesPropiasOVaciasParaElAdministradorYLaBase() {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeClavesDelRepositorio(
+                new ValidacionConfiguracionProduccion.ClavesDelRepositorio("Clave#Propia-2027", "Base-Propia-9x"))).isEmpty();
+        assertThat(ValidacionConfiguracionProduccion.problemasDeClavesDelRepositorio(
+                new ValidacionConfiguracionProduccion.ClavesDelRepositorio("", "Base-Propia-9x"))).isEmpty();
+    }
+
+    @Test
+    void rechazaLaClaveInicialDeDesarrolloDelAdministrador() {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeClavesDelRepositorio(
+                new ValidacionConfiguracionProduccion.ClavesDelRepositorio(" Cambiar#2026 ", "Base-Propia-9x")))
+                .singleElement().asString()
+                .startsWith("ADMIN_INITIAL_PASSWORD usa la clave inicial de desarrollo")
+                .doesNotContain("Cambiar#2026");
+    }
+
+    @Test
+    void rechazaLaContrasenaDeDesarrolloDeLaBase() {
+        assertThat(ValidacionConfiguracionProduccion.problemasDeClavesDelRepositorio(
+                new ValidacionConfiguracionProduccion.ClavesDelRepositorio("", "Salesiana")))
+                .singleElement().asString()
+                .startsWith("La contraseña de la base de datos")
+                .doesNotContain("Salesiana");
+    }
+
+    @Test
+    void detieneElArranqueConLasClavesDelRepositorioYNuncaLasMuestra() {
+        ValidacionConfiguracionProduccion validacion = new ValidacionConfiguracionProduccion(SECRETO_FUERTE, WEB, WEB,
+                true, CLAVE_RESPALDO, RESPALDOS, ARCHIVOS, CORREO,
+                new ValidacionConfiguracionProduccion.ClavesDelRepositorio("Cambiar#2026", "Salesiana"));
+        assertThatThrownBy(validacion::afterPropertiesSet)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ADMIN_INITIAL_PASSWORD")
+                .hasMessageContaining("POSTGRES_PASSWORD")
+                .hasMessageNotContaining("Cambiar#2026")
+                .hasMessageNotContaining("Salesiana");
+        assertThat(new ValidacionConfiguracionProduccion.ClavesDelRepositorio("Cambiar#2026", "Salesiana").toString())
+                .doesNotContain("Cambiar#2026").doesNotContain("Salesiana");
+    }
+
     private static ValidacionConfiguracionProduccion.Correo correo(String servidor, String remitente,
                                                                     boolean autenticacion, String usuario,
                                                                     String contrasena, boolean ssl, boolean starttls) {

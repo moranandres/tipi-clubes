@@ -6,9 +6,10 @@ RUN npm ci --no-audit --no-fund
 FROM node:24-alpine AS construccion
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
+ARG FRONTEND_BASE_URL
 COPY --from=dependencias /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+RUN mkdir -p public && npm run build
 
 FROM node:24-alpine
 WORKDIR /app

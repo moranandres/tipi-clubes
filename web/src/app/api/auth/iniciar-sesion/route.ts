@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@/lib/api/cliente";
+import { DEMASIADAS_SOLICITUDES, minutosDeEspera, textoDeMinutos } from "@/lib/api/limite";
 import { COOKIE_SESION, opcionesCookieSesion } from "@/lib/sesion/cookie";
 import { esMismoOrigen } from "@/lib/sesion/peticion";
 
@@ -10,8 +11,8 @@ const MENSAJE_CREDENCIALES = "Usuario o contraseña incorrectos, o cuenta tempor
 const MENSAJE_SIN_SERVICIO =
   "El servidor de TIPI 3.0 no responde. Vuelve a intentarlo en unos minutos.";
 
-function respuestaError(estado: number, mensaje: string) {
-  return NextResponse.json({ mensaje }, { status: estado });
+function respuestaError(estado: number, mensaje: string, cabeceras?: HeadersInit) {
+  return NextResponse.json({ mensaje }, { status: estado, headers: cabeceras });
 }
 
 function campoDeTexto(cuerpo: unknown, nombre: string): string {
@@ -48,6 +49,14 @@ export async function POST(request: NextRequest) {
     if (!data?.accessToken) {
       if (response.status === 401) {
         return respuestaError(401, error?.detail ?? MENSAJE_CREDENCIALES);
+      }
+      if (response.status === DEMASIADAS_SOLICITUDES) {
+        const minutos = minutosDeEspera(response);
+        return respuestaError(
+          DEMASIADAS_SOLICITUDES,
+          `Demasiados intentos. Espera ${textoDeMinutos(minutos)}.`,
+          { "Retry-After": String(minutos * 60) },
+        );
       }
       if (response.status === 400) {
         return respuestaError(400, error?.detail ?? "Revisa los datos e inténtalo de nuevo.");

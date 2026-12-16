@@ -54,6 +54,22 @@ class CableadoValidacionProduccionTest {
     }
 
     @Test
+    void leeLasClavesDelAdministradorYDeLaBaseDesdeLaConfiguracion() {
+        contexto.withInitializer(c -> c.getEnvironment().setActiveProfiles("prod"))
+                .withPropertyValues("tipi.bootstrap.admin-password=Cambiar#2026",
+                        "spring.datasource.password=Salesiana")
+                .run(arrancado -> {
+                    assertThat(arrancado).hasFailed();
+                    assertThat(arrancado.getStartupFailure())
+                            .rootCause()
+                            .hasMessageContaining("ADMIN_INITIAL_PASSWORD")
+                            .hasMessageContaining("contraseña de la base de datos")
+                            .hasMessageNotContaining("Cambiar#2026")
+                            .hasMessageNotContaining("Salesiana");
+                });
+    }
+
+    @Test
     void noSeRegistraFueraDelPerfilDeProduccion() {
         contexto.withPropertyValues("spring.mail.host=localhost")
                 .run(arrancado -> {

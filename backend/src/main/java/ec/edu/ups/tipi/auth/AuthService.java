@@ -8,12 +8,15 @@ import ec.edu.ups.tipi.auth.dto.UsuarioResumen;
 import ec.edu.ups.tipi.common.ApiException;
 import ec.edu.ups.tipi.common.CredencialesInvalidasException;
 import ec.edu.ups.tipi.security.JwtService;
+import ec.edu.ups.tipi.security.LimitePorIp;
+import ec.edu.ups.tipi.security.LimitesPorIpConfig;
 import ec.edu.ups.tipi.security.TokenRevocado;
 import ec.edu.ups.tipi.security.TokenRevocadoRepository;
 import ec.edu.ups.tipi.security.TokenValidado;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import ec.edu.ups.tipi.usuarios.Usuario;
 import ec.edu.ups.tipi.usuarios.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,6 +34,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuditoriaService auditoria;
+    private final LimitePorIp limiteDeFallidosPorIp;
     private final int maxIntentos;
     private final long minutosBloqueo;
     private final String hashFalso;
@@ -40,6 +44,7 @@ public class AuthService {
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
                        AuditoriaService auditoria,
+                       @Qualifier(LimitesPorIpConfig.LOGIN_FALLIDO) LimitePorIp limiteDeFallidosPorIp,
                        @Value("${tipi.security.max-failed-attempts}") int maxIntentos,
                        @Value("${tipi.security.lock-minutes}") long minutosBloqueo) {
         this.usuarioRepository = usuarioRepository;
@@ -47,13 +52,24 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.auditoria = auditoria;
+        this.limiteDeFallidosPorIp = limiteDeFallidosPorIp;
         this.maxIntentos = maxIntentos;
         this.minutosBloqueo = minutosBloqueo;
         this.hashFalso = passwordEncoder.encode("contrasena-falsa-para-igualar-tiempos");
     }
 
     @Transactional(noRollbackFor = CredencialesInvalidasException.class)
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request, String ip) {
+        limiteDeFallidosPorIp.comprobar(ip);
+        try {
+            return autenticar(request);
+        } catch (CredencialesInvalidasException e) {
+            limiteDeFallidosPorIp.registrar(ip);
+            throw e;
+        }
+    }
+
+    private LoginResponse autenticar(LoginRequest request) {
         Instant ahora = Instant.now();
         String identificador = request.identificador().trim();
 

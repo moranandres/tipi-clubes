@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:postgresql://localhost:5432/tipi_clubes_test",
         "spring.datasource.username=${TIPI_TEST_DB_USERNAME:postgres}",
-        "spring.datasource.password=${TIPI_TEST_DB_PASSWORD:Salesiana}",
+        "spring.datasource.hikari.password=${TIPI_TEST_DB_PASSWORD:Salesiana}",
         "spring.datasource.hikari.maximum-pool-size=2",
         "spring.datasource.hikari.data-source-properties.ApplicationName=tipi-pruebas-prod",
         "tipi.frontend.base-url=https://clubes.tipi-arranque.test",
@@ -57,6 +57,7 @@ class ArranqueProduccionTest {
     static void secretos(DynamicPropertyRegistry registro) {
         registro.add("tipi.security.jwt-secret", () -> aleatorio(32));
         registro.add("spring.mail.password", () -> aleatorio(16));
+        registro.add("spring.datasource.password", () -> aleatorio(16));
         registro.add("tipi.bootstrap.admin-password", () -> "Arranque#" + aleatorio(8));
     }
 

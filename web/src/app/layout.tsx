@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Mono, Instrument_Sans } from "next/font/google";
 import { ThemeProvider } from "next-themes";
-import { NOMBRE_CORTO, TITULO_OFICIAL } from "@/lib/proyecto";
+import { GRAFICO_BASE } from "@/lib/metadatos";
+import { NOMBRE_CORTO, TITULO_DEL_SITIO, URL_DEL_SITIO } from "@/lib/proyecto";
 import "./globals.css";
 
 const fuenteTexto = Instrument_Sans({
@@ -18,14 +19,27 @@ const fuenteMono = DM_Mono({
   display: "swap",
 });
 
+const DESCRIPCION_DEL_SITIO =
+  "TIPI 3.0 registra instituciones, clubes, sesiones y evidencias de los clubes de robótica y programación de las unidades educativas fiscales de la Zona 8.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(URL_DEL_SITIO),
   applicationName: NOMBRE_CORTO,
   title: {
-    default: TITULO_OFICIAL,
+    default: TITULO_DEL_SITIO,
     template: `%s · ${NOMBRE_CORTO}`,
   },
-  description:
-    "TIPI 3.0 registra instituciones, clubes, sesiones y evidencias de los clubes de robótica y programación de las unidades educativas fiscales de la Zona 8.",
+  description: DESCRIPCION_DEL_SITIO,
+  openGraph: {
+    ...GRAFICO_BASE,
+    title: TITULO_DEL_SITIO,
+    description: DESCRIPCION_DEL_SITIO,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITULO_DEL_SITIO,
+    description: DESCRIPCION_DEL_SITIO,
+  },
 };
 
 export const viewport: Viewport = {

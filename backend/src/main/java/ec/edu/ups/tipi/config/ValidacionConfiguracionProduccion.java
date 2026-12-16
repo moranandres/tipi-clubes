@@ -26,6 +26,8 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
     static final int LONGITUD_MINIMA_SECRETO = 64;
     private static final List<String> MARCAS_DE_DESARROLLO = List.of("desarrollo", "cambiala", "changeme", "secret");
     private static final List<String> SERVIDORES_DE_DESARROLLO = List.of("localhost", "127.0.0.1", "::1", "mailpit");
+    static final String CLAVE_INICIAL_DE_DESARROLLO = "Cambiar#2026";
+    static final String CLAVE_DE_BASE_DE_DESARROLLO = "Salesiana";
 
     private final String jwtSecret;
     private final String frontendBaseUrl;
@@ -35,6 +37,7 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
     private final String directorioRespaldos;
     private final String directorioArchivos;
     private final Correo correo;
+    private final ClavesDelRepositorio claves;
 
     @Autowired
     public ValidacionConfiguracionProduccion(@Value("${tipi.security.jwt-secret}") String jwtSecret,
@@ -50,15 +53,24 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
                                              @Value("${spring.mail.username:}") String usuarioCorreo,
                                              @Value("${spring.mail.password:}") String contrasenaCorreo,
                                              @Value("${spring.mail.properties.mail.smtp.ssl.enable:false}") boolean ssl,
-                                             @Value("${spring.mail.properties.mail.smtp.starttls.enable:false}") boolean starttls) {
+                                             @Value("${spring.mail.properties.mail.smtp.starttls.enable:false}") boolean starttls,
+                                             @Value("${tipi.bootstrap.admin-password:}") String claveInicialAdmin,
+                                             @Value("${spring.datasource.password:}") String claveBaseDeDatos) {
         this(jwtSecret, frontendBaseUrl, origenesCors, respaldosHabilitados, claveRespaldo, directorioRespaldos,
                 directorioArchivos, new Correo(servidorCorreo, remitente, autenticacion, usuarioCorreo, contrasenaCorreo,
-                        ssl, starttls));
+                        ssl, starttls), new ClavesDelRepositorio(claveInicialAdmin, claveBaseDeDatos));
     }
 
     ValidacionConfiguracionProduccion(String jwtSecret, String frontendBaseUrl, String origenesCors,
                                       boolean respaldosHabilitados, String claveRespaldo, String directorioRespaldos,
                                       String directorioArchivos, Correo correo) {
+        this(jwtSecret, frontendBaseUrl, origenesCors, respaldosHabilitados, claveRespaldo, directorioRespaldos,
+                directorioArchivos, correo, new ClavesDelRepositorio("", ""));
+    }
+
+    ValidacionConfiguracionProduccion(String jwtSecret, String frontendBaseUrl, String origenesCors,
+                                      boolean respaldosHabilitados, String claveRespaldo, String directorioRespaldos,
+                                      String directorioArchivos, Correo correo, ClavesDelRepositorio claves) {
         this.jwtSecret = jwtSecret;
         this.frontendBaseUrl = frontendBaseUrl;
         this.origenesCors = origenesCors;
@@ -67,6 +79,7 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
         this.directorioRespaldos = directorioRespaldos;
         this.directorioArchivos = directorioArchivos;
         this.correo = correo;
+        this.claves = claves;
     }
 
     @Override
@@ -75,6 +88,7 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
         problemas.addAll(problemasDeRespaldos(respaldosHabilitados, claveRespaldo, directorioRespaldos,
                 directorioArchivos));
         problemas.addAll(problemasDeCorreo(correo));
+        problemas.addAll(problemasDeClavesDelRepositorio(claves));
         if (!problemas.isEmpty()) {
             throw new IllegalStateException("Configuración de producción incompleta: " + String.join(" ", problemas));
         }
@@ -115,6 +129,23 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
             problemas.add("Producción exige correo cifrado: defina MAIL_STARTTLS=true (puerto 587) o MAIL_SSL=true (puerto 465).");
         }
         return problemas;
+    }
+
+    static List<String> problemasDeClavesDelRepositorio(ClavesDelRepositorio claves) {
+        List<String> problemas = new ArrayList<>();
+        if (CLAVE_INICIAL_DE_DESARROLLO.equals(recortar(claves.inicialAdmin()))) {
+            problemas.add("ADMIN_INITIAL_PASSWORD usa la clave inicial de desarrollo publicada en el repositorio; "
+                    + "defina una propia o déjela vacía si la base ya tiene usuarios.");
+        }
+        if (CLAVE_DE_BASE_DE_DESARROLLO.equals(recortar(claves.baseDeDatos()))) {
+            problemas.add("La contraseña de la base de datos (POSTGRES_PASSWORD o SPRING_DATASOURCE_PASSWORD) es la "
+                    + "de desarrollo publicada en el repositorio; cámbiela en PostgreSQL y en el .env.");
+        }
+        return problemas;
+    }
+
+    private static String recortar(String valor) {
+        return valor == null ? "" : valor.trim();
     }
 
     private static boolean estaVacio(String valor) {
@@ -175,6 +206,14 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
         public String toString() {
             return "Correo[servidor=" + servidor + ", remitente=" + remitente + ", autenticacion=" + autenticacion
                     + ", ssl=" + ssl + ", starttls=" + starttls + "]";
+        }
+    }
+
+    record ClavesDelRepositorio(String inicialAdmin, String baseDeDatos) {
+
+        @Override
+        public String toString() {
+            return "ClavesDelRepositorio[ocultas]";
         }
     }
 

@@ -1,11 +1,13 @@
 import "server-only";
-import { apiPublica, type Esquemas } from "./cliente";
+import { api, type Esquemas } from "./cliente";
+import { DEMASIADAS_SOLICITUDES, minutosDeEspera } from "./limite";
 
 export type VerificacionPublica = Esquemas["VerificacionPublicaResponse"];
 
 export type ResultadoDeVerificacion =
   | { estado: "ok"; datos: VerificacionPublica }
   | { estado: "rechazado"; mensaje: string }
+  | { estado: "limitado"; minutos: number }
   | { estado: "sin-servicio" };
 
 const ESPERA_MAXIMA_MS = 8000;
@@ -22,7 +24,7 @@ export function codigoDeConsulta(valor: string | string[] | undefined): string {
 
 export async function verificarCertificado(codigo: string): Promise<ResultadoDeVerificacion> {
   try {
-    const { data, error, response } = await apiPublica.GET("/api/publico/certificados/{codigo}", {
+    const { data, error, response } = await api.GET("/api/publico/certificados/{codigo}", {
       params: { path: { codigo } },
       cache: "no-store",
       signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
@@ -33,6 +35,9 @@ export async function verificarCertificado(codigo: string): Promise<ResultadoDeV
     const detalle = (error as { detail?: string } | undefined)?.detail;
     if (response.status === DATOS_INVALIDOS) {
       return { estado: "rechazado", mensaje: detalle ?? MENSAJE_FORMATO };
+    }
+    if (response.status === DEMASIADAS_SOLICITUDES) {
+      return { estado: "limitado", minutos: minutosDeEspera(response) };
     }
     if (response.status === NO_ENCONTRADO) {
       return { estado: "rechazado", mensaje: detalle ?? MENSAJE_NO_ENCONTRADO };

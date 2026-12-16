@@ -4,6 +4,9 @@ import { MarcoDeAcceso } from "@/components/acceso/MarcoDeAcceso";
 
 export const metadata: Metadata = {
   title: "Acceso al portal",
+  description:
+    "Entra al portal TIPI 3.0 para gestionar clubes, sesiones, asistencia, evidencias y certificados de tu institución educativa de la Zona 8.",
+  robots: { index: false, follow: false },
 };
 
 export default function PaginaLogin() {
