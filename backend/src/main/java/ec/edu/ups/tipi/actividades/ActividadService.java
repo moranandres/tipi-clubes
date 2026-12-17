@@ -186,7 +186,6 @@ public class ActividadService {
                         + (actividad.getCursoId() != null ? ", cursoId=" + actividad.getCursoId() : "")
                         + ", fecha=" + actividad.getFecha()
                         + ", horario=" + actividad.getHoraInicio() + "-" + actividad.getHoraFin()
-                        + ", tema=" + actividad.getTema()
                         + ", responsableId=" + actividad.getResponsableId()
                         + ", contenidos=" + ordenados(actividad.getContenidoIds()));
         return armar(List.of(actividad)).get(0);
@@ -221,6 +220,8 @@ public class ActividadService {
 
         Map<String, String> antes = instantanea(actividad);
         Set<Integer> contenidosAntes = new TreeSet<>(actividad.getContenidoIds());
+        String temaAnterior = actividad.getTema();
+        String lugarAnterior = actividad.getLugar();
         String objetivoAnterior = actividad.getObjetivo();
         String descripcionAnterior = actividad.getDescripcion();
 
@@ -236,6 +237,12 @@ public class ActividadService {
         if (!"Sin cambios".equals(cambios)) {
             partes.add(cambios);
         }
+        if (!Objects.equals(temaAnterior, actividad.getTema())) {
+            partes.add("tema modificado");
+        }
+        if (!Objects.equals(lugarAnterior, actividad.getLugar())) {
+            partes.add("lugar modificado");
+        }
         if (!Objects.equals(objetivoAnterior, actividad.getObjetivo())) {
             partes.add("objetivo modificado");
         }
@@ -247,7 +254,7 @@ public class ActividadService {
             partes.add(contenidos);
         }
         if (reprograma) {
-            partes.add("motivo de la reprogramación=" + motivo);
+            partes.add("motivo de la reprogramación registrado");
         }
         auditoria.registrar(reprograma ? "ACTIVIDAD_REPROGRAMADA" : "ACTIVIDAD_ACTUALIZADA", ENTIDAD, id,
                 partes.isEmpty() ? "Sin cambios" : String.join("; ", partes));
@@ -332,7 +339,7 @@ public class ActividadService {
         actividad = actividadRepository.saveAndFlush(actividad);
 
         auditoria.registrar("ACTIVIDAD_CANCELADA", ENTIDAD, id,
-                "fecha=" + actividad.getFecha() + "; estado: 'PLANIFICADA' -> 'CANCELADA'; motivo=" + motivo);
+                "fecha=" + actividad.getFecha() + "; estado: 'PLANIFICADA' -> 'CANCELADA'; motivo registrado");
         return armar(List.of(actividad)).get(0);
     }
 
@@ -358,8 +365,7 @@ public class ActividadService {
         actividadRepository.flush();
 
         auditoria.registrar("ACTIVIDAD_ELIMINADA", ENTIDAD, id,
-                "clubId=" + actividad.getClubId() + ", fecha=" + actividad.getFecha()
-                        + ", tema=" + actividad.getTema());
+                "clubId=" + actividad.getClubId() + ", fecha=" + actividad.getFecha());
     }
 
     @Transactional(readOnly = true)
@@ -576,8 +582,6 @@ public class ActividadService {
         m.put("fecha", texto(a.getFecha()));
         m.put("horaInicio", texto(a.getHoraInicio()));
         m.put("horaFin", texto(a.getHoraFin()));
-        m.put("tema", texto(a.getTema()));
-        m.put("lugar", texto(a.getLugar()));
         return m;
     }
 

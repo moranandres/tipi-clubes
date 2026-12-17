@@ -74,7 +74,7 @@ public class CierreActividadesService {
         repository.flush();
         for (Actividad actividad : actividades) {
             auditoria.registrar("ACTIVIDAD_CANCELADA", "ACTIVIDAD", actividad.getId(),
-                    "fecha=" + actividad.getFecha() + "; estado: 'PLANIFICADA' -> 'CANCELADA'; motivo=" + motivo);
+                    "fecha=" + actividad.getFecha() + "; estado: 'PLANIFICADA' -> 'CANCELADA'; motivo registrado");
         }
         return actividades.size();
     }

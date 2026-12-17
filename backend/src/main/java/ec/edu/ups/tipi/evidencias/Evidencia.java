@@ -64,6 +64,9 @@ public class Evidencia {
     @Column(name = "archivo_hash", length = 64, updatable = false)
     private String archivoHash;
 
+    @Column(name = "archivo_eliminado_en", insertable = false, updatable = false)
+    private Instant archivoEliminadoEn;
+
     @Column(name = "sin_estudiantes_identificables", nullable = false)
     private boolean sinEstudiantesIdentificables;
 

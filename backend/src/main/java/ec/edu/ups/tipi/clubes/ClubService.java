@@ -227,7 +227,7 @@ public class ClubService {
 
         StringBuilder detalle = new StringBuilder("estado: '" + actual + "' -> '" + nuevo + "'");
         if (motivo != null) {
-            detalle.append(", motivo=").append(motivo);
+            detalle.append(", motivo registrado");
         }
         if (resultado != null) {
             detalle.append(", integrantes finalizados=").append(resultado.integrantesFinalizados())

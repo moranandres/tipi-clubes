@@ -380,6 +380,44 @@
         ],
         "type": "object"
       },
+      "AnonimizacionResponse": {
+        "properties": {
+          "autorizacionesDepuradas": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "documentosDeAutorizacionEliminados": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "estudiante": {
+            "$ref": "#/components/schemas/EstudianteResponse"
+          },
+          "fotografiasEliminadas": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pdfDeCertificadosEliminados": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "textosCompartidosCorregidos": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "textosPorRevisar": {
+            "items": {
+              "$ref": "#/components/schemas/TextoPorRevisarResponse"
+            },
+            "type": "array"
+          },
+          "textosPropiosRetirados": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "AnulacionAvanceRequest": {
         "properties": {
           "motivo": {
@@ -3998,6 +4036,10 @@
             "type": "string"
           },
           "actualizadoEn": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "archivoEliminadoEn": {
             "format": "date-time",
             "type": "string"
           },
@@ -8212,6 +8254,21 @@
         ]
       },
       "SolicitudVista": {},
+      "TextoPorRevisarResponse": {
+        "properties": {
+          "columna": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tabla": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "TrayectoriaClubResponse": {
         "properties": {
           "certificadosVigentes": {
@@ -13048,7 +13105,7 @@
     },
     "/api/estudiantes/{id}/anonimizar": {
       "post": {
-        "description": "Reemplaza nombres y apellidos por una etiqueta neutra, depura los datos del representante legal, elimina los documentos de autorización y los PDF de sus certificados, y conserva el código interno y los registros históricos para las estadísticas. La operación es irreversible.",
+        "description": "Reemplaza nombres y apellidos por una etiqueta neutra, depura los datos del representante legal, elimina los documentos de autorización, los PDF de sus certificados y los archivos de las fotografías en las que aparece, reemplaza los textos libres de sus propios registros por un texto fijo y cambia su nombre por su código interno en los textos compartidos de sus clubes. Conserva el código interno y los registros históricos para las estadísticas. La operación es irreversible.",
         "operationId": "estudianteAnonimizar",
         "parameters": [
           {
@@ -13076,7 +13133,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EstudianteResponse"
+                  "$ref": "#/components/schemas/AnonimizacionResponse"
                 }
               }
             },

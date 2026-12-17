@@ -126,6 +126,7 @@ export const AVISOS_DE_ARCHIVO = [
   "archivo-sin-permiso",
   "archivo-faltante",
   "archivo-no-disponible",
+  "archivo-eliminado",
   "archivo-sin-abrir",
 ] as const;
 
@@ -138,12 +139,15 @@ export const MENSAJES_DE_AVISO_DE_ARCHIVO: Record<AvisoDeArchivo, string> = {
     "No encontramos el archivo de esta evidencia en el servidor. Avisa al administrador del sistema.",
   "archivo-no-disponible":
     "No pudimos abrir el archivo. Puede que se haya retirado o que una fotografía ya no tenga la autorización de uso de imagen vigente. Revisa el estado de la evidencia abajo.",
+  "archivo-eliminado":
+    "El archivo de esta fotografía se eliminó al anonimizar a un estudiante que aparecía en ella. La evidencia sigue registrada con sus datos.",
   "archivo-sin-abrir": "No pudimos abrir el archivo en este momento. Inténtalo de nuevo en unos minutos.",
 };
 
 const PROHIBIDO = 403;
 const NO_ENCONTRADO = 404;
 const CONFLICTO = 409;
+const ELIMINADO = 410;
 
 export function avisoDeArchivoSegunEstado(estado: number): AvisoDeArchivo {
   switch (estado) {
@@ -153,6 +157,8 @@ export function avisoDeArchivoSegunEstado(estado: number): AvisoDeArchivo {
       return "archivo-faltante";
     case CONFLICTO:
       return "archivo-no-disponible";
+    case ELIMINADO:
+      return "archivo-eliminado";
     default:
       return "archivo-sin-abrir";
   }

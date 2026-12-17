@@ -31,6 +31,7 @@ class MotivoDeRetiroEnLaAuditoriaTest {
 
     private static final String ACCION = "EVIDENCIA_RETIRADA";
     private static final String MOTIVO_RESERVADO = "motivo=(reservado)";
+    private static final String MOTIVO_REGISTRADO = "motivo registrado";
     private static final List<String> CAMPOS_DEL_REGISTRO =
             List.of("id", "fecha", "usuarioId", "identificador", "accion", "entidad", "entidadId", "ip");
 
@@ -58,18 +59,19 @@ class MotivoDeRetiroEnLaAuditoriaTest {
     }
 
     @Test
-    void elAdministradorLeeElMotivoCompletoDelRetiroDeUnaFotografia() {
+    void elAdministradorLeeQueElMotivoDelRetiroQuedoRegistradoSinGuardarSuTexto() {
         String motivo = "Se retiró porque aparece " + escenario.estudianteInventado();
         retirar(escenario.fotografia(), motivo);
 
         JsonNode registro = registroDelRetiro(escenario.fotografia(), escenario.admin());
         assertEquals(detalleGuardado(escenario.fotografia()), texto(registro, "detalle"));
-        assertTrue(texto(registro, "detalle").endsWith("; motivo=" + motivo));
+        assertTrue(texto(registro, "detalle").endsWith("; " + MOTIVO_REGISTRADO));
+        assertFalse(texto(registro, "detalle").contains(motivo));
         assertTrue(texto(registro, "detalle").contains("sha256=" + escenario.huellaFotografia()));
     }
 
     @Test
-    void consultaLeeElRetiroConElMotivoReservadoYConservaActividadTipoYHuella() {
+    void consultaLeeElRetiroSinElMotivoYConservaActividadTipoYHuella() {
         String motivo = "Se retiró porque aparece " + escenario.estudianteInventado();
         retirar(escenario.fotografia(), motivo);
 
@@ -79,29 +81,30 @@ class MotivoDeRetiroEnLaAuditoriaTest {
         JsonNode registro = unicoRegistro(respuesta);
 
         assertEquals("actividadId=" + escenario.actividad() + "; tipo=FOTOGRAFIA; sha256="
-                + escenario.huellaFotografia() + "; archivo eliminado del repositorio; " + MOTIVO_RESERVADO,
+                + escenario.huellaFotografia() + "; archivo eliminado del repositorio; " + MOTIVO_REGISTRADO,
                 texto(registro, "detalle"));
         for (String campo : CAMPOS_DEL_REGISTRO) {
             assertEquals(texto(delAdministrador, campo), texto(registro, campo), campo);
         }
         assertFalse(respuesta.texto().contains(escenario.nombres()));
         assertFalse(respuesta.texto().contains(escenario.apellidos()));
-        assertTrue(detalleGuardado(escenario.fotografia()).endsWith("; motivo=" + motivo));
+        assertTrue(detalleGuardado(escenario.fotografia()).endsWith("; " + MOTIVO_REGISTRADO));
+        assertFalse(detalleGuardado(escenario.fotografia()).contains(motivo));
     }
 
     @Test
-    void unMotivoConPuntoYComaEIgualQuedaReservadoEnteroParaConsulta() {
+    void unMotivoConPuntoYComaEIgualNoSeGuardaEnLaAuditoria() {
         String motivo = "Aparece " + escenario.estudianteInventado() + "; tipo=FOTOGRAFIA; nota=revisar=" +
                 escenario.apellidos();
         retirar(escenario.enlace(), motivo);
 
         JsonNode delAdministrador = registroDelRetiro(escenario.enlace(), escenario.admin());
-        assertEquals("actividadId=" + escenario.actividad() + "; tipo=ENLACE; motivo=" + motivo,
+        assertEquals("actividadId=" + escenario.actividad() + "; tipo=ENLACE; " + MOTIVO_REGISTRADO,
                 texto(delAdministrador, "detalle"));
 
         Respuesta respuesta = lecturaDelRetiro(escenario.enlace(), escenario.consulta());
         assertEquals(200, respuesta.estado(), respuesta.texto());
-        assertEquals("actividadId=" + escenario.actividad() + "; tipo=ENLACE; " + MOTIVO_RESERVADO,
+        assertEquals("actividadId=" + escenario.actividad() + "; tipo=ENLACE; " + MOTIVO_REGISTRADO,
                 texto(unicoRegistro(respuesta), "detalle"));
         assertFalse(respuesta.texto().contains(escenario.nombres()));
         assertFalse(respuesta.texto().contains(escenario.apellidos()));
@@ -125,15 +128,21 @@ class MotivoDeRetiroEnLaAuditoriaTest {
     }
 
     @Test
-    void losRegistrosDeOtrasAccionesSeLeenSinCambiosParaConsulta() {
+    void losRegistrosAntiguosDeAccionesConMotivoQuedanReservadosYLosDeOtrasAccionesSeLeenSinCambios() {
         String detalle = "actividadId=" + escenario.actividad() + "; motivo=Lluvia en la sede "
                 + escenario.apellidos();
-        Long entidadId = registroAntiguo("ACTIVIDAD_CANCELADA", "ACTIVIDAD", detalle);
-
-        Respuesta respuesta = api.get("/api/auditoria?accion=ACTIVIDAD_CANCELADA&entidadId=" + entidadId,
+        Long cancelada = registroAntiguo("ACTIVIDAD_CANCELADA", "ACTIVIDAD", detalle);
+        Respuesta respuesta = api.get("/api/auditoria?accion=ACTIVIDAD_CANCELADA&entidadId=" + cancelada,
                 token(escenario.consulta()));
         assertEquals(200, respuesta.estado(), respuesta.texto());
-        assertEquals(detalle, texto(unicoRegistro(respuesta), "detalle"));
+        assertEquals("actividadId=" + escenario.actividad() + "; " + MOTIVO_RESERVADO,
+                texto(unicoRegistro(respuesta), "detalle"));
+
+        Long ejecutada = registroAntiguo("ACTIVIDAD_EJECUTADA", "ACTIVIDAD", detalle);
+        Respuesta otra = api.get("/api/auditoria?accion=ACTIVIDAD_EJECUTADA&entidadId=" + ejecutada,
+                token(escenario.consulta()));
+        assertEquals(200, otra.estado(), otra.texto());
+        assertEquals(detalle, texto(unicoRegistro(otra), "detalle"));
     }
 
     @Test

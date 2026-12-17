@@ -3,6 +3,7 @@ package ec.edu.ups.tipi.estudiantes;
 import ec.edu.ups.tipi.common.PaginaResponse;
 import ec.edu.ups.tipi.common.Respuestas;
 import ec.edu.ups.tipi.estudiantes.dto.AnonimizacionRequest;
+import ec.edu.ups.tipi.estudiantes.dto.AnonimizacionResponse;
 import ec.edu.ups.tipi.estudiantes.dto.CambioEstadoEstudianteRequest;
 import ec.edu.ups.tipi.estudiantes.dto.CursoResponse;
 import ec.edu.ups.tipi.estudiantes.dto.EstudianteActualizarRequest;
@@ -95,11 +96,14 @@ public class EstudianteController {
 
     @Operation(summary = "Anonimiza los datos personales de un estudiante con historial",
             description = "Reemplaza nombres y apellidos por una etiqueta neutra, depura los datos del representante "
-                    + "legal, elimina los documentos de autorización y los PDF de sus certificados, y conserva el "
-                    + "código interno y los registros históricos para las estadísticas. La operación es irreversible.")
+                    + "legal, elimina los documentos de autorización, los PDF de sus certificados y los archivos de "
+                    + "las fotografías en las que aparece, reemplaza los textos libres de sus propios registros por un "
+                    + "texto fijo y cambia su nombre por su código interno en los textos compartidos de sus clubes. "
+                    + "Conserva el código interno y los registros históricos para las estadísticas. "
+                    + "La operación es irreversible.")
     @PostMapping("/{id}/anonimizar")
     @PreAuthorize(GESTION)
-    public ResponseEntity<EstudianteResponse> anonimizar(@PathVariable Long id,
+    public ResponseEntity<AnonimizacionResponse> anonimizar(@PathVariable Long id,
                                                          @Valid @RequestBody AnonimizacionRequest request,
                                                          @AuthenticationPrincipal UsuarioPrincipal usuario) {
         return ResponseEntity.ok(service.anonimizar(id, request, usuario));

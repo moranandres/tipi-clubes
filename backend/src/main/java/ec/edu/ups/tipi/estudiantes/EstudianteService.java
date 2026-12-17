@@ -7,6 +7,7 @@ import ec.edu.ups.tipi.certificados.CertificadoRepository;
 import ec.edu.ups.tipi.common.ApiException;
 import ec.edu.ups.tipi.common.PaginaResponse;
 import ec.edu.ups.tipi.estudiantes.dto.AnonimizacionRequest;
+import ec.edu.ups.tipi.estudiantes.dto.AnonimizacionResponse;
 import ec.edu.ups.tipi.estudiantes.dto.EstudianteActualizarRequest;
 import ec.edu.ups.tipi.estudiantes.dto.EstudianteCrearRequest;
 import ec.edu.ups.tipi.estudiantes.dto.EstudianteResponse;
@@ -58,6 +59,7 @@ public class EstudianteService {
     private final AlcanceInstitucional alcance;
     private final AuditoriaService auditoria;
     private final AlmacenamientoArchivos almacenamiento;
+    private final AnonimizacionDeRegistros registros;
 
     @Transactional(readOnly = true)
     public PaginaResponse<EstudianteVista> listar(String q, Long institucionId, CursoEducativo curso,
@@ -201,7 +203,7 @@ public class EstudianteService {
     }
 
     @Transactional
-    public EstudianteResponse anonimizar(Long id, AnonimizacionRequest request, UsuarioPrincipal usuario) {
+    public AnonimizacionResponse anonimizar(Long id, AnonimizacionRequest request, UsuarioPrincipal usuario) {
         if (!ROLES_DE_ANONIMIZACION.contains(usuario.getRolCodigo())) {
             throw new ApiException(HttpStatus.FORBIDDEN,
                     "Solo el Administrador o el Responsable institucional pueden anonimizar estudiantes.");
@@ -229,6 +231,12 @@ public class EstudianteService {
         if (estudianteRepository.contarRegistrosVinculados(id) == 0) {
             throw new ApiException(HttpStatus.CONFLICT, "El estudiante no tiene historial en el proyecto. "
                     + "Elimínelo en lugar de anonimizarlo.");
+        }
+
+        BuscadorDeNombre buscador = registros.buscador(estudiante);
+        if (buscador.mencionaAlgunaPalabra(motivo)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "El motivo no debe incluir los nombres ni los apellidos del estudiante.");
         }
 
         Instant ahora = Instant.now();
@@ -263,12 +271,23 @@ public class EstudianteService {
         }
         certificadoRepository.saveAllAndFlush(certificados);
 
+        AnonimizacionDeRegistros.Resultado depuracion = registros.depurar(id, buscador, ahora);
+
         auditoria.registrar("ESTUDIANTE_ANONIMIZADO", "ESTUDIANTE", id,
-                "codigo=" + estudiante.getCodigoInterno() + "; motivo: '" + motivo + "'"
+                "codigo=" + estudiante.getCodigoInterno() + "; motivo registrado"
                         + "; autorizaciones depuradas=" + autorizaciones.size()
                         + "; documentos de autorización eliminados=" + documentos
-                        + "; PDF de certificados eliminados=" + pdfs);
-        return completo(estudiante);
+                        + "; PDF de certificados eliminados=" + pdfs
+                        + "; fotografías eliminadas=" + depuracion.fotografiasEliminadas()
+                        + "; textos propios retirados=" + depuracion.textosPropiosRetirados()
+                        + "; textos compartidos corregidos=" + depuracion.textosCompartidosCorregidos()
+                        + "; textos por revisar=" + depuracion.textosPorRevisar().size()
+                        + (depuracion.textosPorRevisar().isEmpty() ? "" : " " + depuracion.textosPorRevisar().stream()
+                                .map(t -> t.tabla() + "#" + t.id() + "." + t.columna())
+                                .collect(Collectors.joining(", ", "[", "]"))));
+        return new AnonimizacionResponse(completo(estudiante), autorizaciones.size(), documentos, pdfs,
+                depuracion.fotografiasEliminadas(), depuracion.textosPropiosRetirados(),
+                depuracion.textosCompartidosCorregidos(), depuracion.textosPorRevisar());
     }
 
     @Transactional

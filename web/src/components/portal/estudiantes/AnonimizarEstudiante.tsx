@@ -14,13 +14,16 @@ type Props = {
 const SE_ELIMINA = [
   "Nombres y apellidos del estudiante",
   "Datos del representante legal y observaciones de las autorizaciones",
-  "Documentos firmados de autorización",
-  "PDF de sus certificados, que llevan su nombre",
+  "Documentos firmados de autorización y PDF de sus certificados",
+  "Archivos de las fotografías en las que aparece, aunque salgan otros estudiantes",
+  "Textos libres de sus propios registros, como observaciones de asistencia, avances individuales y solicitudes: quedan con un texto fijo",
+  "Su nombre completo en los textos compartidos de sus clubes, como actividades, evidencias y proyectos: se cambia por su código",
 ];
 
 const SE_CONSERVA = [
   "Código interno, curso educativo e institución",
-  "Inscripciones, asistencias, participaciones y avances",
+  "Inscripciones, asistencias, participaciones y avances, con sus cifras",
+  "Las evidencias de sus fotografías, con título y fecha pero sin archivo, y los documentos subidos como evidencia",
   "Certificados con su código y huella para la verificación pública",
 ];
 
@@ -41,9 +44,17 @@ function Consecuencias({ codigo }: { codigo?: string }) {
         ))}
       </ul>
       <p className="mt-3 text-sm text-tenue">
-        En adelante el registro figura como «Estudiante anonimizado»{codigo ? ` ${codigo}` : ""}. No
-        escribas nombres ni datos personales en el motivo.
+        En adelante el registro figura como «Estudiante anonimizado»
+        {codigo ? (
+          <>
+            {" "}
+            <span className="cifras whitespace-nowrap">{codigo}</span>
+          </>
+        ) : null}
+        . Si un texto nombra también a otra persona con el mismo nombre, no se cambia y queda por
+        revisar.
       </p>
+      <p className="mt-2 text-sm font-medium">El motivo no puede incluir su nombre ni sus apellidos.</p>
     </div>
   );
 }

@@ -160,12 +160,20 @@ const SECCIONES: SeccionLegal[] = [
         <p>
           Conservamos los datos mientras se necesiten para el proyecto y sus reportes. Cuando
           corresponde retirar los datos de un estudiante, la institución puede anonimizarlo: el
-          sistema reemplaza su nombre, borra los datos de su representante y elimina los documentos
-          de autorización y los PDF de sus certificados, sin alterar las cifras del proyecto.
+          sistema reemplaza su nombre por su código interno, borra los datos de su representante y
+          elimina los documentos de autorización, los PDF de sus certificados y los archivos de las
+          fotografías en las que aparece. Las observaciones y demás textos libres de sus propios
+          registros quedan con un texto fijo, y donde su nombre completo aparece en textos compartidos con otros
+          estudiantes se cambia por su código. Las cifras del proyecto no cambian.
+        </p>
+        <p>
+          Si un texto nombra también a otra persona con el mismo nombre, no se cambia y queda
+          señalado para que el administrador lo revise.
         </p>
         <p>
           Las copias de seguridad se cifran con <span className="whitespace-nowrap">AES-256-GCM</span> y se eliminan automáticamente cuando
-          vence su plazo de retención.
+          vence su plazo de retención; hasta entonces conservan los datos tal como estaban el día de
+          la copia.
         </p>
       </>
     ),

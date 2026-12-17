@@ -25,6 +25,7 @@ type Props = {
   opciones: OpcionDeCambio[];
   sinOpciones: string;
   conMotivo?: boolean;
+  ayudaDelMotivo?: string;
   cambiar: (estado: string, motivo: string) => Promise<ResultadoDeAccion>;
 };
 
@@ -38,6 +39,7 @@ export function CambioDeEstado({
   opciones,
   sinOpciones,
   conMotivo = true,
+  ayudaDelMotivo = "Queda registrado en la auditoría del sistema.",
   cambiar,
 }: Props) {
   const idTitulo = useId();
@@ -182,7 +184,7 @@ export function CambioDeEstado({
                 error={errorDeMotivo}
                 ayuda={
                   opcion
-                    ? "Queda registrado en la auditoría del sistema."
+                    ? ayudaDelMotivo
                     : "Elige primero el nuevo estado."
                 }
                 onChange={(evento) => {

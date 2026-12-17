@@ -220,7 +220,7 @@ public class CursoService {
 
         StringBuilder detalle = new StringBuilder("estado: '" + actual + "' -> '" + nuevo + "'");
         if (motivo != null) {
-            detalle.append(", motivo=").append(motivo);
+            detalle.append(", motivo registrado");
         }
         if (cerradas > 0) {
             detalle.append(", inscripciones cerradas=").append(cerradas);

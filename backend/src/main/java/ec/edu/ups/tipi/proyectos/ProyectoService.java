@@ -190,7 +190,7 @@ public class ProyectoService {
         proyecto = guardar(proyecto);
 
         auditoria.registrar("PROYECTO_REGISTRADO", ENTIDAD, proyecto.getId(), "clubId=" + club.getId()
-                + "; tipo=" + proyecto.getTipo() + "; titulo=" + titulo + "; docenteId=" + tutorId
+                + "; tipo=" + proyecto.getTipo() + "; docenteId=" + tutorId
                 + "; fechaInicio=" + inicio + "; estudianteIds=" + new TreeSet<>(integrantes));
         return armar(List.of(proyecto), usuario).get(0);
     }
@@ -224,7 +224,7 @@ public class ProyectoService {
             cambios.add("tipo: '" + proyecto.getTipo() + "' -> '" + request.tipo() + "'");
         }
         if (!titulo.equals(proyecto.getTitulo())) {
-            cambios.add("titulo: '" + proyecto.getTitulo() + "' -> '" + titulo + "'");
+            cambios.add("titulo modificado");
         }
         if (!objetivo.equals(proyecto.getObjetivo())) {
             cambios.add("objetivo modificado");
@@ -366,7 +366,7 @@ public class ProyectoService {
         proyecto.setActualizadoEn(ahora);
         proyecto = proyectoRepository.saveAndFlush(proyecto);
         auditoria.registrar("PROYECTO_CANCELADO", ENTIDAD, proyecto.getId(),
-                "estado: 'EN_DESARROLLO' -> 'CANCELADO'; motivo=" + motivo);
+                "estado: 'EN_DESARROLLO' -> 'CANCELADO'; motivo registrado");
         return armar(List.of(proyecto), usuario).get(0);
     }
 

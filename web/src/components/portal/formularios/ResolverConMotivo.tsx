@@ -82,7 +82,7 @@ export function ResolverConMotivo({
       (resultado) => {
         if (resultado.ok) {
           if (destino) {
-            navegar(destino);
+            navegar(resultado.destino ?? destino);
             return;
           }
           cerrar();
@@ -117,7 +117,7 @@ export function ResolverConMotivo({
             maxLength={maximo}
             value={motivo}
             error={error}
-            ayuda={`${longitud} de ${maximo} caracteres, mínimo ${minimo}. Queda registrado en la auditoría.`}
+            ayuda={`${longitud} de ${maximo} caracteres, mínimo ${minimo}. Queda guardado en este registro.`}
             onChange={(evento) => {
               setMotivo(evento.target.value);
               setError(undefined);

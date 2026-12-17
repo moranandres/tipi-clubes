@@ -322,7 +322,7 @@ public class AvanceService {
         avance.setActualizadoEn(ahora);
         avance = avanceRepository.saveAndFlush(avance);
         auditoria.registrar("AVANCE_ANULADO", ENTIDAD, avance.getId(), "alcance=" + avance.getAlcance()
-                + "; fecha=" + avance.getFecha() + "; estado: 'ACTIVO' -> 'ANULADO'; motivo=" + motivo);
+                + "; fecha=" + avance.getFecha() + "; estado: 'ACTIVO' -> 'ANULADO'; motivo registrado");
         return armar(List.of(avance), false).get(0);
     }
 

@@ -221,7 +221,7 @@ public class AsistenciaService {
             if (!Objects.equals(observacionesAnteriores.get(asistencia.getId()), asistencia.getObservacion())) {
                 detalle += "; observacion modificada";
             }
-            auditoria.registrar("ASISTENCIA_CORREGIDA", "ASISTENCIA", asistencia.getId(), detalle + "; motivo=" + motivo);
+            auditoria.registrar("ASISTENCIA_CORREGIDA", "ASISTENCIA", asistencia.getId(), detalle + "; motivo registrado");
         }
         return armarPlanilla(actividad, club, usuario);
     }

@@ -66,6 +66,7 @@ export function EstadoDelClub({
       puntoActual={PUNTOS_DE_ESTADO_DE_CLUB[estado]}
       opciones={opciones}
       sinOpciones="El club está cerrado. Solo un administrador puede reabrirlo."
+      ayudaDelMotivo="La auditoría anota que hubo un motivo, sin guardar su texto."
       cambiar={(destino, motivo) => cambiarEstadoDeClub(clubId, destino, motivo)}
     />
   );

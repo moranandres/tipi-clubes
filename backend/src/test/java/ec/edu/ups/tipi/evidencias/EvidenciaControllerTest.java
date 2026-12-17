@@ -73,7 +73,7 @@ class EvidenciaControllerTest {
     private EvidenciaResponse evidencia(Long id) {
         return new EvidenciaResponse(id, 4L, "Sensores", null, null, 2L, "Club de robótica", 1L, "Unidad Educativa",
                 TipoEvidencia.ENLACE, "Video de la sesión", "Demostración del robot seguidor de línea", null,
-                "https://ejemplo.org/video", null, null, null, null, false, null, null, true, List.of(),
+                "https://ejemplo.org/video", null, null, null, null, null, false, null, null, true, List.of(),
                 EstadoEvidencia.values()[0], null, null, null, null, null, null);
     }
 }

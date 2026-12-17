@@ -60,6 +60,7 @@ export function EstadoDelCurso({ cursoId, estado, tieneHorarios, clubActivo }: P
       puntoActual={PUNTOS_DE_ESTADO_DE_CURSO[estado]}
       opciones={opciones}
       sinOpciones="Un curso finalizado o cancelado ya no cambia de estado."
+      ayudaDelMotivo="La auditoría anota que hubo un motivo, sin guardar su texto."
       cambiar={(destino, motivo) => cambiarEstadoDeCurso(cursoId, destino, motivo)}
     />
   );

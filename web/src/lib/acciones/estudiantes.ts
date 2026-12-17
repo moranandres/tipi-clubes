@@ -204,9 +204,17 @@ export async function anonimizarEstudiante(
   }
 
   revalidarPortal();
+  const cifras = respuesta.datos;
+  const consulta = new URLSearchParams({
+    aviso: AVISO_DE_ANONIMIZACION,
+    fotos: String(cifras.fotografiasEliminadas ?? 0),
+    propios: String(cifras.textosPropiosRetirados ?? 0),
+    compartidos: String(cifras.textosCompartidosCorregidos ?? 0),
+    revisar: String(cifras.textosPorRevisar?.length ?? 0),
+  });
   return accionCorrecta(
     "Los datos personales del estudiante se anonimizaron.",
     [],
-    `${RUTA_ESTUDIANTES}/${id}?aviso=${AVISO_DE_ANONIMIZACION}`,
+    `${RUTA_ESTUDIANTES}/${id}?${consulta.toString()}`,
   );
 }

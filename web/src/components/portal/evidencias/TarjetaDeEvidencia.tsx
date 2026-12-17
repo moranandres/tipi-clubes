@@ -1,5 +1,16 @@
 import Link from "next/link";
-import { Download, ExternalLink, Eye, FileText, ImageIcon, Info, Link2, Package, TriangleAlert } from "lucide-react";
+import {
+  Download,
+  ExternalLink,
+  Eye,
+  FileText,
+  ImageIcon,
+  ImageOff,
+  Info,
+  Link2,
+  Package,
+  TriangleAlert,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { PuntoDeEstado } from "@/components/portal/PuntoDeEstado";
 import { BASE_BOTON, TAMANOS_BOTON, VARIANTES_BOTON } from "@/components/ui/estilos-boton";
@@ -91,6 +102,22 @@ function Contenido({ evidencia, minima }: { evidencia: Evidencia; minima: boolea
           <span className="sr-only"> de {evidencia.titulo} (se abre en otra pestaña)</span>
         </a>
         <span className="min-w-0 truncate text-sm text-tenue">{evidencia.url}</span>
+      </div>
+    );
+  }
+  if (evidencia.archivoEliminadoEn) {
+    return (
+      <div className="mt-4">
+        <p className="flex min-w-0 items-start gap-2 text-sm">
+          <ImageOff aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-tenue" />
+          <span className="min-w-0">
+            <span className="font-medium">Fotografía eliminada</span>{" "}
+            <span className="cifras whitespace-nowrap text-tenue">{momentoCorto(evidencia.archivoEliminadoEn)}</span>
+          </span>
+        </p>
+        {evidencia.motivoNoDescargable ? (
+          <p className="mt-1 pl-6 text-sm text-tenue">{evidencia.motivoNoDescargable}</p>
+        ) : null}
       </div>
     );
   }

@@ -83,7 +83,8 @@ class AnonimizacionEstudianteTest {
         UsuarioPrincipal admin = administrador();
         autenticar(admin);
 
-        EstudianteResponse respuesta = estudianteService.anonimizar(escenario.estudianteId(), MOTIVO, admin);
+        EstudianteResponse respuesta = estudianteService.anonimizar(escenario.estudianteId(), MOTIVO, admin)
+                .estudiante();
 
         assertTrue(respuesta.anonimizado());
         assertEquals(Estudiante.NOMBRE_ANONIMIZADO, respuesta.nombres());
@@ -138,7 +139,8 @@ class AnonimizacionEstudianteTest {
         assertEquals(admin.getId(), ((Number) auditoria.get("usuario_id")).longValue());
         String detalle = (String) auditoria.get("detalle");
         assertTrue(detalle.contains(escenario.codigo()));
-        assertTrue(detalle.contains("Solicitud del representante legal"));
+        assertFalse(detalle.contains("Solicitud del representante legal"));
+        assertTrue(detalle.contains("motivo registrado"));
         assertTrue(detalle.contains("documentos de autorización eliminados=1"));
         assertTrue(detalle.contains("PDF de certificados eliminados=1"));
         for (String dato : new String[] {"Lucía", "Pérez", "María", "0926687856", "0991234567", "maria@"}) {
@@ -195,7 +197,7 @@ class AnonimizacionEstudianteTest {
 
         UsuarioPrincipal responsable = responsable(escenario.institucionId());
         autenticar(responsable);
-        EstudianteResponse respuesta = estudianteService.anonimizar(id, MOTIVO, responsable);
+        EstudianteResponse respuesta = estudianteService.anonimizar(id, MOTIVO, responsable).estudiante();
         assertTrue(respuesta.anonimizado());
         assertEquals(responsable.getId(),
                 jdbc.queryForObject("select anonimizado_por from estudiantes where id = ?", Long.class, id));

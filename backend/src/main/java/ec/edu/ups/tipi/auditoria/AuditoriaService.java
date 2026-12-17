@@ -19,6 +19,10 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -26,8 +30,12 @@ public class AuditoriaService {
 
     private static final ZoneId ZONA = ZoneId.of("America/Guayaquil");
     private static final String ROL_CON_DETALLE_COMPLETO = "ADMIN";
-    private static final String ACCION_CON_MOTIVO_RESERVADO = "EVIDENCIA_RETIRADA";
-    private static final String CLAVE_MOTIVO = "motivo=";
+    private static final Set<String> ACCIONES_CON_MOTIVO_RESERVADO = Set.of("EVIDENCIA_RETIRADA",
+            "ASISTENCIA_CORREGIDA", "ACTIVIDAD_CANCELADA", "ACTIVIDAD_REPROGRAMADA", "PROYECTO_CANCELADO",
+            "AVANCE_ANULADO", "CLUB_ESTADO_CAMBIADO", "CURSO_ESTADO_CAMBIADO", "ESTUDIANTE_ANONIMIZADO");
+    private static final List<String> CLAVES_MOTIVO = List.of("motivo de la reprogramación=", "motivo=");
+    private static final Pattern MOTIVO_DE_ANONIMIZACION =
+            Pattern.compile("motivo: '.*'(; autorizaciones depuradas=)", Pattern.DOTALL);
     private static final String MOTIVO_RESERVADO = "(reservado)";
 
     private final AuditoriaRepository repository;
@@ -88,16 +96,20 @@ public class AuditoriaService {
         if (detalle == null) {
             return null;
         }
-        int inicio = inicioDelMotivo(detalle);
-        if (inicio < 0) {
-            return detalle;
+        String resultado = MOTIVO_DE_ANONIMIZACION.matcher(detalle)
+                .replaceFirst(Matcher.quoteReplacement("motivo: " + MOTIVO_RESERVADO) + "$1");
+        for (String clave : CLAVES_MOTIVO) {
+            int inicio = inicioDelMotivo(resultado, clave);
+            if (inicio >= 0) {
+                return resultado.substring(0, inicio + clave.length()) + MOTIVO_RESERVADO;
+            }
         }
-        return detalle.substring(0, inicio + CLAVE_MOTIVO.length()) + MOTIVO_RESERVADO;
+        return resultado;
     }
 
     private AuditoriaResponse visibleSegunRol(Auditoria registro, boolean detalleCompleto) {
         AuditoriaResponse respuesta = AuditoriaResponse.de(registro);
-        if (detalleCompleto || !ACCION_CON_MOTIVO_RESERVADO.equals(registro.getAccion())) {
+        if (detalleCompleto || !ACCIONES_CON_MOTIVO_RESERVADO.contains(registro.getAccion())) {
             return respuesta;
         }
         return new AuditoriaResponse(respuesta.id(), respuesta.fecha(), respuesta.usuarioId(),
@@ -105,10 +117,10 @@ public class AuditoriaService {
                 conMotivoReservado(respuesta.detalle()), respuesta.ip());
     }
 
-    private static int inicioDelMotivo(String detalle) {
+    private static int inicioDelMotivo(String detalle, String clave) {
         int desde = 0;
         while (true) {
-            int posicion = detalle.indexOf(CLAVE_MOTIVO, desde);
+            int posicion = detalle.indexOf(clave, desde);
             if (posicion < 0) {
                 return -1;
             }
@@ -124,7 +136,7 @@ public class AuditoriaService {
         while (anterior >= 0 && Character.isWhitespace(detalle.charAt(anterior))) {
             anterior--;
         }
-        return anterior < 0 || detalle.charAt(anterior) == ';';
+        return anterior < 0 || detalle.charAt(anterior) == ';' || detalle.charAt(anterior) == ',';
     }
 
     private void guardarDelUsuarioActual(String accion, String entidad, Long entidadId, String detalle) {

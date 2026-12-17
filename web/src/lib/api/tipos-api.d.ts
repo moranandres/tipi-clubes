@@ -1146,7 +1146,7 @@ export interface paths {
         put?: never;
         /**
          * Anonimiza los datos personales de un estudiante con historial
-         * @description Reemplaza nombres y apellidos por una etiqueta neutra, depura los datos del representante legal, elimina los documentos de autorización y los PDF de sus certificados, y conserva el código interno y los registros históricos para las estadísticas. La operación es irreversible.
+         * @description Reemplaza nombres y apellidos por una etiqueta neutra, depura los datos del representante legal, elimina los documentos de autorización, los PDF de sus certificados y los archivos de las fotografías en las que aparece, reemplaza los textos libres de sus propios registros por un texto fijo y cambia su nombre por su código interno en los textos compartidos de sus clubes. Conserva el código interno y los registros históricos para las estadísticas. La operación es irreversible.
          */
         post: operations["estudianteAnonimizar"];
         delete?: never;
@@ -2358,6 +2358,22 @@ export interface components {
         };
         AnonimizacionRequest: {
             motivo: string;
+        };
+        AnonimizacionResponse: {
+            /** Format: int32 */
+            autorizacionesDepuradas?: number;
+            /** Format: int32 */
+            documentosDeAutorizacionEliminados?: number;
+            estudiante?: components["schemas"]["EstudianteResponse"];
+            /** Format: int32 */
+            fotografiasEliminadas?: number;
+            /** Format: int32 */
+            pdfDeCertificadosEliminados?: number;
+            /** Format: int32 */
+            textosCompartidosCorregidos?: number;
+            textosPorRevisar?: components["schemas"]["TextoPorRevisarResponse"][];
+            /** Format: int32 */
+            textosPropiosRetirados?: number;
         };
         AnulacionAvanceRequest: {
             motivo: string;
@@ -3585,6 +3601,8 @@ export interface components {
             actividadTema?: string;
             /** Format: date-time */
             actualizadoEn?: string;
+            /** Format: date-time */
+            archivoEliminadoEn?: string;
             archivoHash?: string;
             archivoNombre?: string;
             /** Format: int64 */
@@ -5045,6 +5063,12 @@ export interface components {
             nivelAsignado?: "PRINCIPIANTE" | "INTERMEDIO" | "AVANZADO";
         };
         SolicitudVista: unknown;
+        TextoPorRevisarResponse: {
+            columna?: string;
+            /** Format: int64 */
+            id?: number;
+            tabla?: string;
+        };
         TrayectoriaClubResponse: {
             /** Format: int64 */
             certificadosVigentes?: number;
@@ -7544,7 +7568,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EstudianteResponse"];
+                    "application/json": components["schemas"]["AnonimizacionResponse"];
                 };
             };
             default: components["responses"]["Problema"];

@@ -111,6 +111,60 @@ function InsigniaAnonimizado() {
   );
 }
 
+function cifraDe(valor: string | string[] | undefined): number {
+  return typeof valor === "string" && /^\d{1,5}$/.test(valor) ? Number(valor) : 0;
+}
+
+function enPlural(cantidad: number, singular: string, plural: string): string {
+  return `${cantidad} ${cantidad === 1 ? singular : plural}`;
+}
+
+function ResultadoDeAnonimizacion({
+  codigo,
+  consulta,
+}: {
+  codigo?: string;
+  consulta: Record<string, string | string[] | undefined>;
+}) {
+  const fotos = cifraDe(consulta.fotos);
+  const propios = cifraDe(consulta.propios);
+  const compartidos = cifraDe(consulta.compartidos);
+  const revisar = cifraDe(consulta.revisar);
+  const partes = [
+    fotos ? `se eliminó el archivo de ${enPlural(fotos, "fotografía", "fotografías")}` : null,
+    propios ? `se retiraron ${enPlural(propios, "texto propio", "textos propios")}` : null,
+    compartidos
+      ? `su nombre se cambió por el código en ${enPlural(compartidos, "texto compartido", "textos compartidos")}`
+      : null,
+  ].filter((parte): parte is string => parte !== null);
+  const enumeracion =
+    partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}` : partes.join("");
+  return (
+    <>
+      <AvisoDeResultado>
+        Los datos personales se anonimizaron. El estudiante figura ahora como {codigo} en sus
+        registros históricos.
+        {enumeracion ? ` Además, ${enumeracion}.` : null}
+      </AvisoDeResultado>
+      {revisar ? (
+        <p
+          role="note"
+          className="mt-4 flex items-start gap-2.5 rounded-control border border-aviso/60 bg-superficie px-4 py-3 text-[0.9375rem]"
+        >
+          <TriangleAlert aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-aviso" />
+          <span className="min-w-0">
+            {revisar === 1
+              ? "1 texto quedó sin cambiar porque su nombre coincide con el de otra persona registrada en el sistema."
+              : `${revisar} textos quedaron sin cambiar porque su nombre coincide con el de otra persona registrada en el sistema.`}{" "}
+            El administrador del sistema puede ver cuáles en la auditoría, en la acción «Datos
+            personales del estudiante anonimizados».
+          </span>
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 function AvisoDeAnonimizacion({ estudiante, minima }: { estudiante: Estudiante; minima: boolean }) {
   return (
     <section
@@ -258,10 +312,7 @@ async function Contenido({ params, searchParams }: Props) {
         </div>
       ) : null}
       {consulta.aviso === AVISO_ANONIMIZADO && anonimizado ? (
-        <AvisoDeResultado>
-          Los datos personales se anonimizaron. El estudiante figura ahora como{" "}
-          {estudiante.codigoInterno} en sus registros históricos.
-        </AvisoDeResultado>
+        <ResultadoDeAnonimizacion codigo={estudiante.codigoInterno} consulta={consulta} />
       ) : null}
       {anonimizado ? <AvisoDeAnonimizacion estudiante={estudiante} minima={minima} /> : null}
       {consulta.aviso === AVISO_CREADO ? (

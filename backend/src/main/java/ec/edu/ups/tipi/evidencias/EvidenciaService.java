@@ -94,6 +94,8 @@ public class EvidenciaService {
     private static final String INDICE_ARCHIVO = "ux_evidencias_archivo_activo";
     private static final String INDICE_URL = "ux_evidencias_url_activa";
     private static final String ENTIDAD = "EVIDENCIA";
+    private static final String ARCHIVO_ELIMINADO_AL_ANONIMIZAR =
+            "El archivo se eliminó al anonimizar a un estudiante que aparecía en la fotografía.";
     private static final String SOLO_DATOS_DE_LA_EVIDENCIA =
             "Su rol permite consultar los datos de la evidencia, pero no abrir ni descargar su archivo.";
 
@@ -248,7 +250,7 @@ public class EvidenciaService {
         String descripcion = request.descripcion().trim();
         List<String> cambios = new ArrayList<>();
         if (!titulo.equals(evidencia.getTitulo())) {
-            cambios.add("titulo: '" + evidencia.getTitulo() + "' -> '" + titulo + "'");
+            cambios.add("titulo modificado");
         }
         if (!descripcion.equals(evidencia.getDescripcion())) {
             cambios.add("descripcion modificada");
@@ -306,9 +308,9 @@ public class EvidenciaService {
         }
         auditoria.registrar("EVIDENCIA_RETIRADA", ENTIDAD, evidencia.getId(), "actividadId=" + actividad.getId()
                 + "; tipo=" + evidencia.getTipo()
-                + (evidencia.getArchivoHash() != null
+                + (ruta != null
                 ? "; sha256=" + evidencia.getArchivoHash() + "; archivo eliminado del repositorio" : "")
-                + "; motivo=" + motivo);
+                + "; motivo registrado");
         return armarLista(List.of(evidencia), false).get(0);
     }
 
@@ -319,6 +321,10 @@ public class EvidenciaService {
         verificarLectura(usuario, actividad, clubDe(actividad));
         if (evidencia.getEstado() == EstadoEvidencia.RETIRADA) {
             throw new ApiException(HttpStatus.CONFLICT, "La evidencia fue retirada y su archivo se eliminó.");
+        }
+        if (evidencia.getArchivoEliminadoEn() != null) {
+            throw new ApiException(HttpStatus.GONE, ARCHIVO_ELIMINADO_AL_ANONIMIZAR
+                    + " La evidencia sigue registrada con sus datos.");
         }
         if (evidencia.getArchivoRuta() == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "La evidencia es un enlace y no tiene un archivo.");
@@ -478,7 +484,8 @@ public class EvidenciaService {
                     e.getInstitucionId(), instituciones.get(e.getInstitucionId()), e.getTipo(), e.getTitulo(),
                     minima ? null : e.getDescripcion(), e.getFechaEvidencia(), e.getUrl(),
                     minima ? null : e.getArchivoNombre(), e.getArchivoTipo(),
-                    e.getArchivoTamano(), minima ? null : e.getArchivoHash(), descargable, motivo,
+                    e.getArchivoTamano(), minima ? null : e.getArchivoHash(), e.getArchivoEliminadoEn(),
+                    descargable, motivo,
                     descargable ? "/api/evidencias/" + e.getId() + "/archivo" : null,
                     e.isSinEstudiantesIdentificables(), relacionados, e.getEstado(),
                     usuarios.get(e.getRegistradoPor()), e.getFechaRegistro(), e.getActualizadoEn(),
@@ -491,6 +498,9 @@ public class EvidenciaService {
     private String motivoNoDescargable(Evidencia evidencia, Set<Long> autorizados, boolean minima) {
         if (evidencia.getEstado() == EstadoEvidencia.RETIRADA) {
             return "La evidencia fue retirada y su archivo se eliminó.";
+        }
+        if (evidencia.getArchivoEliminadoEn() != null) {
+            return ARCHIVO_ELIMINADO_AL_ANONIMIZAR;
         }
         if (evidencia.getArchivoRuta() == null) {
             return "La evidencia es un enlace y no tiene un archivo.";
