@@ -17,7 +17,7 @@ type Props = {
 };
 
 const ESTILO_TEXTO =
-  "flex flex-col gap-4 text-[1.0625rem] leading-[1.65] [&_a]:font-medium [&_a]:text-acento [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-4 [&_li]:pl-1 [&_li]:marker:text-tenue [&_strong]:font-medium [&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-2 [&_ul]:pl-5";
+  "flex flex-col gap-4 text-[1.0625rem] leading-[1.65] [&_a]:font-medium [&_a]:text-acento [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-4 [&_li]:pl-1 [&_li]:text-pretty [&_li]:marker:text-tenue [&_strong]:font-medium [&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-2 [&_ul]:pl-5";
 
 export function DocumentoLegal({ titulo, presentacion, secciones }: Props) {
   return (
@@ -39,7 +39,7 @@ export function DocumentoLegal({ titulo, presentacion, secciones }: Props) {
                   {VIGENCIA_LEGAL.texto}
                 </time>
               </p>
-              <nav aria-labelledby="titulo-indice" className="mt-10 hidden lg:block">
+              <nav aria-labelledby="titulo-indice" className="mt-10">
                 <h2 id="titulo-indice" className="text-sm font-medium text-tenue">
                   En esta página
                 </h2>
@@ -48,7 +48,7 @@ export function DocumentoLegal({ titulo, presentacion, secciones }: Props) {
                     <li key={seccion.id}>
                       <a
                         href={`#${seccion.id}`}
-                        className="-ml-px flex min-h-8 items-center border-l border-transparent pl-4 text-tenue transition-colors duration-150 ease-salida hover:border-tinta hover:text-tinta"
+                        className="-ml-px flex min-h-11 items-center lg:min-h-8 border-l border-transparent pl-4 text-tenue transition-colors duration-150 ease-salida hover:border-tinta hover:text-tinta"
                       >
                         {seccion.titulo}
                       </a>
@@ -59,10 +59,10 @@ export function DocumentoLegal({ titulo, presentacion, secciones }: Props) {
             </div>
           </div>
           <article className="lg:col-span-7 lg:col-start-6">
-            <div className={`max-w-[68ch] rounded-pieza bg-superficie p-6 sm:p-8 ${ESTILO_TEXTO}`}>
+            <div className={`max-w-[60ch] rounded-pieza bg-superficie p-6 sm:p-8 ${ESTILO_TEXTO}`}>
               {presentacion}
             </div>
-            <div className="mt-14 flex max-w-[68ch] flex-col gap-14">
+            <div className="mt-14 flex max-w-[60ch] flex-col gap-14">
               {secciones.map((seccion) => (
                 <section
                   key={seccion.id}

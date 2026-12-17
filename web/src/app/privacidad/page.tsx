@@ -164,8 +164,8 @@ const SECCIONES: SeccionLegal[] = [
           de autorización y los PDF de sus certificados, sin alterar las cifras del proyecto.
         </p>
         <p>
-          Las copias de seguridad están cifradas y se eliminan automáticamente cuando vence su
-          plazo de retención.
+          Las copias de seguridad se cifran con <span className="whitespace-nowrap">AES-256-GCM</span> y se eliminan automáticamente cuando
+          vence su plazo de retención.
         </p>
       </>
     ),
@@ -231,7 +231,7 @@ const SECCIONES: SeccionLegal[] = [
           Bloqueo temporal de cuentas y de conexiones tras varios intentos fallidos de inicio de
           sesión.
         </li>
-        <li>Auditoría de los cambios y copias de seguridad cifradas.</li>
+        <li>Auditoría de los cambios y copias de seguridad cifradas con <span className="whitespace-nowrap">AES-256-GCM</span>.</li>
       </ul>
     ),
   },

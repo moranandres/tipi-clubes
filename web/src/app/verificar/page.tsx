@@ -142,8 +142,9 @@ async function Resultado({ codigo }: { codigo: string }) {
       <Aviso
         icono={<Clock aria-hidden="true" size={22} className="text-aviso" />}
         titulo="Demasiadas consultas seguidas"
+        accion={<BotonRecargar />}
       >
-        Hiciste muchas consultas desde esta conexión en poco tiempo. Espera{" "}
+        Hay muchas consultas desde esta conexión en poco tiempo. Espera{" "}
         {textoDeMinutos(resultado.minutos)} y vuelve a verificar el certificado; la comprobación
         del PDF estará disponible cuando la consulta responda.
       </Aviso>
