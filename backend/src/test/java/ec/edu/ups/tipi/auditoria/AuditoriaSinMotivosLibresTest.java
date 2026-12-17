@@ -32,7 +32,8 @@ class AuditoriaSinMotivosLibresTest {
 
     private static final SecureRandom AZAR = new SecureRandom();
     private static final List<String> CON_MOTIVO = List.of("ASISTENCIA_CORREGIDA", "EVIDENCIA_RETIRADA",
-            "ACTIVIDAD_CANCELADA", "PROYECTO_CANCELADO", "AVANCE_ANULADO");
+            "ACTIVIDAD_CANCELADA", "PROYECTO_CANCELADO", "AVANCE_ANULADO", "CLUB_ESTADO_CAMBIADO",
+            "CURSO_ESTADO_CAMBIADO");
 
     @LocalServerPort
     private int puerto;
@@ -65,6 +66,8 @@ class AuditoriaSinMotivosLibresTest {
         Long club = datos.club(institucion, periodo, docenteId, 20);
         Long estudiante = datos.estudianteAutorizado(institucion);
         datos.inscripcion(estudiante, club, institucion, periodo);
+        Long curso = datos.curso(club, institucion, 10);
+        Long clubSuspendido = datos.club(institucion, periodo, docenteId, 20);
         String token = api.token(admin.usuario(), DatosDePrueba.CLAVE);
         String marca = "Lucrecia " + DatosDePrueba.sufijo();
 
@@ -111,6 +114,14 @@ class AuditoriaSinMotivosLibresTest {
         exito(api.post("/api/proyectos/" + proyecto + "/cancelacion", token,
                 Map.of("motivo", "Cancelación de " + marca)));
         exito(api.post("/api/avances/" + avance + "/anulacion", token, Map.of("motivo", "Anulación de " + marca)));
+        exito(api.patch("/api/clubes/" + clubSuspendido + "/estado", token,
+                Map.of("estado", "SUSPENDIDO", "motivo", "Suspensión por " + marca)));
+        exito(api.patch("/api/cursos/" + curso + "/estado", token,
+                Map.of("estado", "CANCELADO", "motivo", "Cancelación por " + marca)));
+        exito(api.multipart("/api/actividades/" + ejecutada + "/evidencias", token,
+                Map.of("tipo", "ENLACE", "titulo", "Video del taller", "descripcion", "Grabación de la sesión",
+                        "url", "https://videos.prueba.tipi.test/" + marca.replace(' ', '-')),
+                "vacio.txt", "text/plain", new byte[0]));
 
         Respuesta auditoria = api.get("/api/auditoria?usuario=" + admin.usuario() + "&tamano=100", token);
         assertEquals(200, auditoria.estado(), auditoria.texto());
@@ -121,6 +132,14 @@ class AuditoriaSinMotivosLibresTest {
             assertFalse(detalle.contains(marca), registro.get("accion").asString() + ": " + detalle);
         }
         assertTrue(acciones.containsAll(CON_MOTIVO), acciones.toString());
+        assertTrue(acciones.contains("EVIDENCIA_REGISTRADA"), acciones.toString());
+        for (JsonNode registro : auditoria.json().get("contenido")) {
+            if ("EVIDENCIA_REGISTRADA".equals(registro.get("accion").asString())) {
+                String detalle = registro.get("detalle").asString();
+                assertTrue(detalle.contains("url registrada"), detalle);
+                assertFalse(detalle.contains("https://"), detalle);
+            }
+        }
         for (JsonNode registro : auditoria.json().get("contenido")) {
             if (CON_MOTIVO.contains(registro.get("accion").asString())) {
                 assertTrue(registro.get("detalle").asString().contains("motivo registrado"),

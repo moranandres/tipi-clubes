@@ -64,7 +64,7 @@ const OPCIONES_DE_MODALIDAD = MODALIDADES_DE_CURSO.map((modalidad) => ({
 const CAMPOS_VINCULADOS: readonly (readonly CampoDeCurso[])[] = [["fechaInicio", "fechaFin"]];
 
 const LEYENDA = "text-lg font-medium";
-const REJILLA = "mt-4 grid gap-x-5 gap-y-3 sm:grid-cols-2";
+const REJILLA = "mt-4 grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2";
 
 function ayudaDeLugar(modalidad: string): string {
   if (!modalidad) {

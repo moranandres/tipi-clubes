@@ -592,6 +592,23 @@ export interface paths {
         patch: operations["clubCambiarEstado"];
         trace?: never;
     };
+    "/api/clubes/{id}/historial-estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial de cambios de estado de un club; la vista mínima no incluye el motivo */
+        get: operations["clubHistorialDeEstado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competencias": {
         parameters: {
             query?: never;
@@ -957,6 +974,23 @@ export interface paths {
         head?: never;
         /** Cambia el estado de un curso */
         patch: operations["cursoCambiarEstado"];
+        trace?: never;
+    };
+    "/api/cursos/{id}/historial-estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial de cambios de estado de un curso; la vista mínima no incluye el motivo */
+        get: operations["cursoHistorialDeEstado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/docentes": {
@@ -2613,16 +2647,62 @@ export interface components {
             passwordActual: string;
             passwordNueva: string;
         };
+        CambioEstadoClubMinimaResponse: components["schemas"]["CambioEstadoClubVista"] & {
+            /** @enum {string} */
+            estadoAnterior?: "PLANIFICADO" | "ACTIVO" | "SUSPENDIDO" | "CERRADO";
+            /** @enum {string} */
+            estadoNuevo?: "PLANIFICADO" | "ACTIVO" | "SUSPENDIDO" | "CERRADO";
+            /** Format: date-time */
+            fecha?: string;
+            /** Format: int64 */
+            id?: number;
+        };
         CambioEstadoClubRequest: {
             /** @enum {string} */
             estado: "PLANIFICADO" | "ACTIVO" | "SUSPENDIDO" | "CERRADO";
             motivo?: string;
+        };
+        CambioEstadoClubResponse: components["schemas"]["CambioEstadoClubVista"] & {
+            /** @enum {string} */
+            estadoAnterior?: "PLANIFICADO" | "ACTIVO" | "SUSPENDIDO" | "CERRADO";
+            /** @enum {string} */
+            estadoNuevo?: "PLANIFICADO" | "ACTIVO" | "SUSPENDIDO" | "CERRADO";
+            /** Format: date-time */
+            fecha?: string;
+            /** Format: int64 */
+            id?: number;
+            motivo?: string;
+            registradoPorNombre?: string;
+        };
+        CambioEstadoClubVista: unknown;
+        CambioEstadoCursoMinimaResponse: components["schemas"]["CambioEstadoCursoVista"] & {
+            /** @enum {string} */
+            estadoAnterior?: "PLANIFICADO" | "EN_CURSO" | "FINALIZADO" | "CANCELADO";
+            /** @enum {string} */
+            estadoNuevo?: "PLANIFICADO" | "EN_CURSO" | "FINALIZADO" | "CANCELADO";
+            /** Format: date-time */
+            fecha?: string;
+            /** Format: int64 */
+            id?: number;
         };
         CambioEstadoCursoRequest: {
             /** @enum {string} */
             estado: "PLANIFICADO" | "EN_CURSO" | "FINALIZADO" | "CANCELADO";
             motivo?: string;
         };
+        CambioEstadoCursoResponse: components["schemas"]["CambioEstadoCursoVista"] & {
+            /** @enum {string} */
+            estadoAnterior?: "PLANIFICADO" | "EN_CURSO" | "FINALIZADO" | "CANCELADO";
+            /** @enum {string} */
+            estadoNuevo?: "PLANIFICADO" | "EN_CURSO" | "FINALIZADO" | "CANCELADO";
+            /** Format: date-time */
+            fecha?: string;
+            /** Format: int64 */
+            id?: number;
+            motivo?: string;
+            registradoPorNombre?: string;
+        };
+        CambioEstadoCursoVista: unknown;
         CambioEstadoEstudianteRequest: {
             /** @enum {string} */
             estado: "ACTIVO" | "RETIRADO" | "EGRESADO";
@@ -3136,7 +3216,6 @@ export interface components {
             fecha?: string;
             /** Format: int64 */
             id?: number;
-            motivo?: string;
         };
         CorreccionAsistenciaResponse: components["schemas"]["CorreccionAsistenciaVista"] & {
             /** Format: int64 */
@@ -6319,6 +6398,29 @@ export interface operations {
             default: components["responses"]["Problema"];
         };
     };
+    clubHistorialDeEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": (components["schemas"]["CambioEstadoClubMinimaResponse"] | components["schemas"]["CambioEstadoClubResponse"])[];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
     catalogoCompetenciaListar: {
         parameters: {
             query?: {
@@ -7134,6 +7236,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CursoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    cursoHistorialDeEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": (components["schemas"]["CambioEstadoCursoMinimaResponse"] | components["schemas"]["CambioEstadoCursoResponse"])[];
                 };
             };
             default: components["responses"]["Problema"];

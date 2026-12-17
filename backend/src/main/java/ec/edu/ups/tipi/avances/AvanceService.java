@@ -459,7 +459,7 @@ public class AvanceService {
                     reservado ? null : a.getDificultades(), reservado ? null : a.getProximosPasos(),
                     a.getPorcentajeAvance() == null ? null : a.getPorcentajeAvance().intValue(), evaluadas,
                     a.getEstado(), usuarios.get(a.getRegistradoPor()), a.getFechaRegistro(), a.getActualizadoEn(),
-                    reservado ? null : a.getMotivoAnulacion(),
+                    minima ? null : a.getMotivoAnulacion(),
                     a.getAnuladoPor() == null ? null : usuarios.get(a.getAnuladoPor()), a.getFechaAnulacion());
         }).toList();
     }

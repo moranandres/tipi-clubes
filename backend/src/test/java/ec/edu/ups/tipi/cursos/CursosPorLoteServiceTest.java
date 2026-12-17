@@ -11,6 +11,7 @@ import ec.edu.ups.tipi.security.AlcanceInstitucional;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import ec.edu.ups.tipi.usuarios.Rol;
 import ec.edu.ups.tipi.usuarios.Usuario;
+import ec.edu.ups.tipi.usuarios.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Pageable;
@@ -49,7 +50,8 @@ class CursosPorLoteServiceTest {
         docenteRepository = mock(DocenteRepository.class);
         service = new CursoService(cursoRepository, horarioRepository, mock(ClubRepository.class),
                 mock(InstitucionRepository.class), docenteRepository, mock(CierreActividadesService.class),
-                new AlcanceInstitucional(), mock(AuditoriaService.class));
+                new AlcanceInstitucional(), mock(AuditoriaService.class),
+                mock(CursoCambioEstadoRepository.class), mock(UsuarioRepository.class));
     }
 
     @Test

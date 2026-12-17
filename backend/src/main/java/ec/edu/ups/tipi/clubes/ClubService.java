@@ -1,6 +1,9 @@
 package ec.edu.ups.tipi.clubes;
 
 import ec.edu.ups.tipi.auditoria.AuditoriaService;
+import ec.edu.ups.tipi.clubes.dto.CambioEstadoClubMinimaResponse;
+import ec.edu.ups.tipi.clubes.dto.CambioEstadoClubResponse;
+import ec.edu.ups.tipi.clubes.dto.CambioEstadoClubVista;
 import ec.edu.ups.tipi.clubes.dto.ClubActualizarRequest;
 import ec.edu.ups.tipi.clubes.dto.ClubCrearRequest;
 import ec.edu.ups.tipi.clubes.dto.ClubResponse;
@@ -15,6 +18,8 @@ import ec.edu.ups.tipi.periodos.PeriodoAcademico;
 import ec.edu.ups.tipi.periodos.PeriodoRepository;
 import ec.edu.ups.tipi.security.AlcanceInstitucional;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
+import ec.edu.ups.tipi.usuarios.Usuario;
+import ec.edu.ups.tipi.usuarios.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -35,6 +40,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -60,6 +66,8 @@ public class ClubService {
     private final AlcanceInstitucional alcance;
     private final AuditoriaService auditoria;
     private final CierreClubService cierre;
+    private final ClubCambioEstadoRepository cambioEstadoRepository;
+    private final UsuarioRepository usuarioRepository;
 
     @Transactional(readOnly = true)
     public PaginaResponse<ClubResponse> listar(String q, Long institucionId, Integer periodoId,
@@ -101,6 +109,28 @@ public class ClubService {
         Club club = buscar(id);
         verificarLectura(usuario, club);
         return armar(List.of(club)).get(0);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CambioEstadoClubVista> historialDeEstado(Long id, UsuarioPrincipal usuario) {
+        Club club = buscar(id);
+        verificarLectura(usuario, club);
+        List<ClubCambioEstado> cambios = cambioEstadoRepository.findByClubIdOrderByFechaRegistroAscIdAsc(id);
+        if (alcance.soloDatosMinimos(usuario)) {
+            return cambios.stream()
+                    .map(c -> (CambioEstadoClubVista) new CambioEstadoClubMinimaResponse(c.getId(),
+                            c.getEstadoAnterior(), c.getEstadoNuevo(), c.getFechaRegistro()))
+                    .toList();
+        }
+        Map<Long, String> usuarios = usuarioRepository.findAllById(cambios.stream()
+                        .map(ClubCambioEstado::getRegistradoPor).filter(Objects::nonNull).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(Usuario::getId, u -> u.getNombres() + " " + u.getApellidos()));
+        return cambios.stream()
+                .map(c -> (CambioEstadoClubVista) new CambioEstadoClubResponse(c.getId(), c.getEstadoAnterior(),
+                        c.getEstadoNuevo(), c.getMotivo(),
+                        c.getRegistradoPor() == null ? null : usuarios.get(c.getRegistradoPor()),
+                        c.getFechaRegistro()))
+                .toList();
     }
 
     @Transactional
@@ -222,6 +252,7 @@ public class ClubService {
             resultado = cierre.preparar(club, usuario);
         }
 
+        cambioEstadoRepository.prepararContexto(motivo == null ? "" : motivo, String.valueOf(usuario.getId()));
         club.setEstado(nuevo);
         club = clubRepository.saveAndFlush(club);
 

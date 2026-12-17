@@ -39,7 +39,7 @@ export function CambioDeEstado({
   opciones,
   sinOpciones,
   conMotivo = true,
-  ayudaDelMotivo = "Queda registrado en la auditoría del sistema.",
+  ayudaDelMotivo,
   cambiar,
 }: Props) {
   const idTitulo = useId();

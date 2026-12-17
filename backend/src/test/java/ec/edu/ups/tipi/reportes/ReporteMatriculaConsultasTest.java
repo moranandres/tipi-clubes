@@ -284,7 +284,10 @@ class ReporteMatriculaConsultasTest {
         inscribir(club, institucion, periodo);
         retirar(inscribir(club, institucion, periodo), institucion);
         trasladar(inscribir(club, institucion, periodo));
-        jdbc.update("update clubes set estado = 'CERRADO' where id = ?", club);
+        jdbc.update("""
+                with contexto as (select set_config('tipi.motivo_cambio_estado', 'Cierre de prueba', true))
+                update clubes set estado = 'CERRADO' from contexto where id = ?
+                """, club);
         return club;
     }
 

@@ -40,7 +40,9 @@ export function CorreccionesDeAsistencia({ correcciones, minima }: Props) {
                 </span>
                 <span className="text-sm">{cambioDeEstado(correccion)}</span>
               </p>
-              <p className="mt-1.5 break-words">{correccion.motivo}</p>
+              {!minima && correccion.motivo ? (
+                <p className="mt-1.5 break-words">{correccion.motivo}</p>
+              ) : null}
               <p className="cifras mt-1 text-sm text-tenue">
                 {[momentoCorto(correccion.fecha), correccion.corregidoPorNombre ? `por ${correccion.corregidoPorNombre}` : null]
                   .filter(Boolean)

@@ -13,10 +13,12 @@ import {
   EncabezadoDeGestion,
   EnlaceVolver,
 } from "@/components/portal/formularios/PiezasDeGestion";
+import { HistorialDeEstado } from "@/components/portal/HistorialDeEstado";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { PuntoDeEstado } from "@/components/portal/PuntoDeEstado";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { obtenerClubDelCatalogo, type CursoDelCatalogo } from "@/lib/api/catalogo";
+import { listarHistorialDeEstadoDeClub } from "@/lib/api/clubes";
 import { RUTA_CATALOGO } from "@/lib/portal/filtros-catalogo";
 import {
   NOMBRES_DE_ESTADO,
@@ -29,7 +31,7 @@ import {
   NOMBRES_DE_NIVEL,
   PUNTOS_DE_ESTADO_DE_CURSO,
 } from "@/lib/portal/filtros-cursos";
-import { puedeAbrirClubDelCatalogo } from "@/lib/portal/permisos";
+import { puedeAbrirClubDelCatalogo, soloVeDatosMinimos } from "@/lib/portal/permisos";
 import { fechaCorta, horaCorta } from "@/lib/portal/tiempo";
 import { idDe } from "@/lib/portal/validacion";
 import { exigirSesion } from "@/lib/sesion/usuario";
@@ -136,7 +138,10 @@ async function Ficha({ params }: Pick<Props, "params">) {
     return <AvisoNoEncontrado titulo={NO_ENCONTRADO} {...RECURSO} />;
   }
 
-  const resultado = await obtenerClubDelCatalogo(id);
+  const [resultado, historial] = await Promise.all([
+    obtenerClubDelCatalogo(id),
+    listarHistorialDeEstadoDeClub(id),
+  ]);
 
   if (resultado.estado === "no-encontrado") {
     return <AvisoNoEncontrado titulo={NO_ENCONTRADO} {...RECURSO} />;
@@ -242,6 +247,19 @@ async function Ficha({ params }: Pick<Props, "params">) {
               </ul>
             )}
           </section>
+
+          {historial.estado === "ok" || historial.estado === "sin-servicio" ? (
+            <div className="mt-10">
+              <HistorialDeEstado
+                identificador="titulo-historial"
+                cambios={historial.estado === "ok" ? historial.datos : null}
+                nombres={NOMBRES_DE_ESTADO}
+                puntos={PUNTOS_DE_ESTADO_DE_CLUB}
+                minima={soloVeDatosMinimos(usuario?.rol)}
+                sinCambios="El club conserva el estado con el que se creó."
+              />
+            </div>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-6">

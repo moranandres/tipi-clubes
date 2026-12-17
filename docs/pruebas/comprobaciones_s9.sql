@@ -1,3 +1,5 @@
+SELECT set_config('tipi.motivo_cambio_estado', 'Datos de prueba de la sesión S9', false);
+
 SELECT max(a.id) FILTER (WHERE a.tema = 'Introducción a Arduino') AS act_intro,
        max(a.id) FILTER (WHERE a.tema = 'Repaso general') AS act_repaso,
        max(a.club_id) FILTER (WHERE a.tema = 'Introducción a Arduino') AS club_rob

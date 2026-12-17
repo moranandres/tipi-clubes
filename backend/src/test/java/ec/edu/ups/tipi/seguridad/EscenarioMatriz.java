@@ -128,6 +128,8 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                     insert into clubes (institucion_id, periodo_id, docente_id, nombre, objetivo, cupo_maximo, estado)
                     values (?, ?, ?, ?, 'Construir y programar robots', 20, 'ACTIVO') returning id
                     """, Long.class, institucion, periodo, docente, "Club " + marca);
+            cambiarEstadoDeClub(jdbc, club, "SUSPENDIDO", "Pausa por la salud de Ariana " + personal);
+            cambiarEstadoDeClub(jdbc, club, "ACTIVO", "Vuelve Ariana " + personal);
 
             Long estudiante = estudiante(jdbc, institucion, personal);
             datos.autorizarParticipacion(estudiante, true);
@@ -148,7 +150,7 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
             Long inscripcion = datos.inscripcion(estudiante, club, institucion, periodo);
             Long inscripcionRetiro = datos.inscripcion(estudianteRetiro, club, institucion, periodo);
 
-            Long cursoFinalizado = curso(jdbc, club, institucion, "Curso cerrado " + marca, -25, -1);
+            Long cursoFinalizado = curso(jdbc, club, institucion, "Curso cerrado " + marca, -25, -1, personal);
             Long inscripcionCursoFinalizada = jdbc.queryForObject("""
                     insert into inscripciones_curso (estudiante_id, curso_id, club_id, fecha_ingreso)
                     values (?, ?, ?, current_date - 25) returning id
@@ -160,7 +162,7 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                     where id = ?
                     """, inscripcionCursoFinalizada);
 
-            Long cursoActivo = curso(jdbc, club, institucion, "Curso vigente " + marca, -10, 60);
+            Long cursoActivo = curso(jdbc, club, institucion, "Curso vigente " + marca, -10, 60, personal);
             Long horario = jdbc.queryForObject("select id from horarios where curso_id = ?", Long.class, cursoActivo);
             Long inscripcionCursoActiva = jdbc.queryForObject("""
                     insert into inscripciones_curso (estudiante_id, curso_id, club_id, fecha_ingreso)
@@ -308,7 +310,15 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
             return estudiante;
         }
 
-        private static Long curso(JdbcTemplate jdbc, Long club, Long institucion, String nombre, int inicio, int fin) {
+        private static void cambiarEstadoDeClub(JdbcTemplate jdbc, Long club, String estado, String motivo) {
+            jdbc.update("""
+                    with contexto as (select set_config('tipi.motivo_cambio_estado', ?, true))
+                    update clubes set estado = ? from contexto where id = ?
+                    """, motivo, estado, club);
+        }
+
+        private static Long curso(JdbcTemplate jdbc, Long club, Long institucion, String nombre, int inicio, int fin,
+                                  String personal) {
             Long curso = jdbc.queryForObject("""
                     insert into cursos (club_id, institucion_id, nombre, nivel, modalidad, lugar, fecha_inicio,
                         fecha_fin, cupo_maximo, estado)
@@ -319,7 +329,10 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                     insert into horarios (curso_id, dia_semana, hora_inicio, hora_fin, tipo_sesion)
                     values (?, 3, '15:00', '16:00', 'PRESENCIAL')
                     """, curso);
-            jdbc.update("update cursos set estado = 'EN_CURSO' where id = ?", curso);
+            jdbc.update("""
+                    with contexto as (select set_config('tipi.motivo_cambio_estado', ?, true))
+                    update cursos set estado = 'EN_CURSO' from contexto where id = ?
+                    """, "Arranca con Ariana " + personal, curso);
             return curso;
         }
     }

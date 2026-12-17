@@ -1,6 +1,7 @@
 package ec.edu.ups.tipi.clubes;
 
 import ec.edu.ups.tipi.clubes.dto.CambioEstadoClubRequest;
+import ec.edu.ups.tipi.clubes.dto.CambioEstadoClubVista;
 import ec.edu.ups.tipi.clubes.dto.CierreClubResponse;
 import ec.edu.ups.tipi.clubes.dto.ClubActualizarRequest;
 import ec.edu.ups.tipi.clubes.dto.ClubCrearRequest;
@@ -17,6 +18,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Tag(name = "Clubes", description = "Clubes de robótica y programación, cambios de estado y cierre")
 @RestController
@@ -51,6 +54,15 @@ public class ClubController {
     public ResponseEntity<ClubResponse> obtener(@PathVariable Long id,
                                                 @AuthenticationPrincipal UsuarioPrincipal usuario) {
         return ResponseEntity.ok(service.obtener(id, usuario));
+    }
+
+    @Operation(summary = "Historial de cambios de estado de un club; la vista mínima no incluye el motivo")
+    @GetMapping("/{id}/historial-estado")
+    @PreAuthorize(LECTURA)
+    public ResponseEntity<List<CambioEstadoClubVista>> historialDeEstado(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UsuarioPrincipal usuario) {
+        return ResponseEntity.ok(service.historialDeEstado(id, usuario));
     }
 
     @Operation(summary = "Vista previa de los efectos de cerrar un club")

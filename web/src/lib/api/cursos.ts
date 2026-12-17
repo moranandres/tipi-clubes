@@ -108,3 +108,17 @@ export async function obtenerCurso(id: number): Promise<ResultadoDeDetalle<Curso
     ),
   );
 }
+
+export type CambioDeEstadoDeCurso = Esquemas["CambioEstadoCursoResponse"];
+
+export async function listarHistorialDeEstadoDeCurso(
+  id: number,
+): Promise<ResultadoDeDetalle<CambioDeEstadoDeCurso[]>> {
+  const token = await tokenDeSesion();
+
+  return comoDetalle(
+    await intentar(
+      api.GET("/api/cursos/{id}/historial-estado", { ...conSesion(token), params: { path: { id } } }),
+    ),
+  ) as ResultadoDeDetalle<CambioDeEstadoDeCurso[]>;
+}

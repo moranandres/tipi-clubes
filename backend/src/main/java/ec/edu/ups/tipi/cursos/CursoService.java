@@ -7,7 +7,10 @@ import ec.edu.ups.tipi.clubes.Club;
 import ec.edu.ups.tipi.clubes.ClubRepository;
 import ec.edu.ups.tipi.common.ApiException;
 import ec.edu.ups.tipi.common.PaginaResponse;
+import ec.edu.ups.tipi.cursos.dto.CambioEstadoCursoMinimaResponse;
 import ec.edu.ups.tipi.cursos.dto.CambioEstadoCursoRequest;
+import ec.edu.ups.tipi.cursos.dto.CambioEstadoCursoResponse;
+import ec.edu.ups.tipi.cursos.dto.CambioEstadoCursoVista;
 import ec.edu.ups.tipi.cursos.dto.CursoActualizarRequest;
 import ec.edu.ups.tipi.cursos.dto.CursoCrearRequest;
 import ec.edu.ups.tipi.cursos.dto.CursoResponse;
@@ -18,6 +21,8 @@ import ec.edu.ups.tipi.instituciones.Institucion;
 import ec.edu.ups.tipi.instituciones.InstitucionRepository;
 import ec.edu.ups.tipi.security.AlcanceInstitucional;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
+import ec.edu.ups.tipi.usuarios.Usuario;
+import ec.edu.ups.tipi.usuarios.UsuarioRepository;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
@@ -65,6 +70,8 @@ public class CursoService {
     private final CierreActividadesService cierreActividades;
     private final AlcanceInstitucional alcance;
     private final AuditoriaService auditoria;
+    private final CursoCambioEstadoRepository cambioEstadoRepository;
+    private final UsuarioRepository usuarioRepository;
 
     @Transactional(readOnly = true)
     public PaginaResponse<CursoResponse> listar(String q, Long institucionId, Long clubId, NivelCurso nivel,
@@ -113,6 +120,28 @@ public class CursoService {
         Curso curso = buscar(id);
         verificarLectura(usuario, curso);
         return armar(List.of(curso), alcance.soloDatosMinimos(usuario)).get(0);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CambioEstadoCursoVista> historialDeEstado(Long id, UsuarioPrincipal usuario) {
+        Curso curso = buscar(id);
+        verificarLectura(usuario, curso);
+        List<CursoCambioEstado> cambios = cambioEstadoRepository.findByCursoIdOrderByFechaRegistroAscIdAsc(id);
+        if (alcance.soloDatosMinimos(usuario)) {
+            return cambios.stream()
+                    .map(c -> (CambioEstadoCursoVista) new CambioEstadoCursoMinimaResponse(c.getId(),
+                            c.getEstadoAnterior(), c.getEstadoNuevo(), c.getFechaRegistro()))
+                    .toList();
+        }
+        Map<Long, String> usuarios = usuarioRepository.findAllById(cambios.stream()
+                        .map(CursoCambioEstado::getRegistradoPor).filter(Objects::nonNull).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(Usuario::getId, u -> u.getNombres() + " " + u.getApellidos()));
+        return cambios.stream()
+                .map(c -> (CambioEstadoCursoVista) new CambioEstadoCursoResponse(c.getId(), c.getEstadoAnterior(),
+                        c.getEstadoNuevo(), c.getMotivo(),
+                        c.getRegistradoPor() == null ? null : usuarios.get(c.getRegistradoPor()),
+                        c.getFechaRegistro()))
+                .toList();
     }
 
     @Transactional
@@ -208,6 +237,7 @@ public class CursoService {
                     "Cancelada automáticamente porque el curso «" + curso.getNombre() + "» pasó a " + nuevo);
         }
 
+        cambioEstadoRepository.prepararContexto(motivo == null ? "" : motivo, String.valueOf(usuario.getId()));
         curso.setEstado(nuevo);
         curso = cursoRepository.saveAndFlush(curso);
 

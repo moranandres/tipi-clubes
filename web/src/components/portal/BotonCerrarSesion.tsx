@@ -28,7 +28,7 @@ export function BotonCerrarSesion() {
         funcionaSinJavaScript
         variante="secundario"
         cargando={saliendo}
-        textoCargando="Saliendo"
+        textoCargando="Salir"
       >
         <LogOut aria-hidden="true" size={16} />
         Salir

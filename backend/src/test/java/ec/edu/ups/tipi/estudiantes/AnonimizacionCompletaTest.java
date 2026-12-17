@@ -151,6 +151,13 @@ class AnonimizacionCompletaTest {
                 texto("select descripcion from proyectos where id = ?", e.proyecto()));
         assertEquals(e.codigo() + " lideró el equipo junto a Mateo Cedeño.",
                 texto("select observaciones from actividades where id = ?", e.actividad()));
+        assertEquals("Cierre tras el egreso de " + e.codigo(),
+                texto("select motivo from club_cambios_estado where club_id = ? and estado_nuevo = 'CERRADO'",
+                        e.club()));
+        assertEquals(e.codigo() + " y Mateo Cedeño cambiaron de horario", texto("""
+                select h.motivo from curso_cambios_estado h join cursos c on c.id = h.curso_id
+                where c.club_id = ? and h.estado_nuevo = 'CANCELADO'
+                """, e.club()));
 
         Map<String, String> despues = vistas(e, tokens);
         for (Map.Entry<String, String> vista : despues.entrySet()) {
@@ -288,6 +295,7 @@ class AnonimizacionCompletaTest {
             rutas.put("avance propio", "/api/avances/" + e.avancePropio());
             rutas.put("avance del club", "/api/avances/" + e.avanceDelClub());
             rutas.put("proyecto", "/api/proyectos/" + e.proyecto());
+            rutas.put("historial del club", "/api/clubes/" + e.club() + "/historial-estado");
             for (Map.Entry<String, String> ruta : rutas.entrySet()) {
                 Respuesta respuesta = api.get(ruta.getValue(), token.getValue());
                 if (!"COORDINADOR".equals(rol)) {

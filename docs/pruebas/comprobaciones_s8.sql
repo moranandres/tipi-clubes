@@ -1,3 +1,5 @@
+SELECT set_config('tipi.motivo_cambio_estado', 'Datos de prueba de la sesión S8', false);
+
 SELECT max(e.id) FILTER (WHERE e.nombres = 'Ana') AS est_ana,
        max(e.id) FILTER (WHERE e.nombres = 'Bruno') AS est_bruno,
        max(e.id) FILTER (WHERE e.nombres = 'Carla') AS est_carla

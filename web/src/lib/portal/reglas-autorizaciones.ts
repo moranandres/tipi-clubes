@@ -198,7 +198,7 @@ function errorDeObservacion(observacion: string, estado: string): string | undef
     return `Admite hasta ${LONGITUD_MAXIMA_DE_OBSERVACION} caracteres.`;
   }
   return estado === ESTADO_REVOCADA && !texto
-    ? "Escribe el motivo de la revocación: queda en la auditoría."
+    ? "Escribe el motivo de la revocación: queda guardado en la autorización."
     : undefined;
 }
 

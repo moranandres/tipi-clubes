@@ -210,7 +210,7 @@ public class EvidenciaService {
         StringBuilder detalle = new StringBuilder("actividadId=" + actividad.getId() + "; tipo=" + tipo
                 + "; fecha=" + fecha);
         if (evidencia.getUrl() != null) {
-            detalle.append("; url=").append(evidencia.getUrl());
+            detalle.append("; url registrada");
         }
         if (evidencia.getArchivoHash() != null) {
             detalle.append("; formato=").append(evidencia.getArchivoTipo())

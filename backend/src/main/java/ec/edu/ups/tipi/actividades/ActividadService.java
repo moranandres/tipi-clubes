@@ -142,15 +142,15 @@ public class ActividadService {
         Pageable pageable = PageRequest.of(Math.max(pagina, 0), Math.min(Math.max(tamano, 1), 100),
                 Sort.by(direccion, "fecha", "horaInicio", "id"));
         Page<Actividad> resultado = actividadRepository.findAll(spec, pageable);
-        return PaginaResponse.de(new PageImpl<>(armar(resultado.getContent()), pageable,
-                resultado.getTotalElements()));
+        return PaginaResponse.de(new PageImpl<>(armar(resultado.getContent(), alcance.soloDatosMinimos(usuario)),
+                pageable, resultado.getTotalElements()));
     }
 
     @Transactional(readOnly = true)
     public ActividadResponse obtener(Long id, UsuarioPrincipal usuario) {
         Actividad actividad = buscar(id);
         verificarLectura(usuario, actividad);
-        return armar(List.of(actividad)).get(0);
+        return armar(List.of(actividad), alcance.soloDatosMinimos(usuario)).get(0);
     }
 
     @Transactional
@@ -373,12 +373,14 @@ public class ActividadService {
         Actividad actividad = buscar(id);
         verificarLectura(usuario, actividad);
         List<ReprogramacionActividad> lista = reprogramacionRepository.findByActividadIdOrderByIdAsc(id);
+        boolean minima = alcance.soloDatosMinimos(usuario);
         Map<Long, String> usuarios = usuarioRepository.findAllById(lista.stream()
                         .map(ReprogramacionActividad::getRegistradoPor).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(Usuario::getId, u -> u.getNombres() + " " + u.getApellidos()));
         return lista.stream().map(r -> new ReprogramacionResponse(r.getId(), r.getFechaAnterior(),
                 r.getHoraInicioAnterior(), r.getHoraFinAnterior(), r.getFechaNueva(), r.getHoraInicioNueva(),
-                r.getHoraFinNueva(), ChronoUnit.DAYS.between(r.getFechaAnterior(), r.getFechaNueva()), r.getMotivo(),
+                r.getHoraFinNueva(), ChronoUnit.DAYS.between(r.getFechaAnterior(), r.getFechaNueva()),
+                minima ? null : r.getMotivo(),
                 usuarios.get(r.getRegistradoPor()), r.getFechaRegistro())).toList();
     }
 
@@ -511,6 +513,10 @@ public class ActividadService {
     }
 
     private List<ActividadResponse> armar(List<Actividad> actividades) {
+        return armar(actividades, false);
+    }
+
+    private List<ActividadResponse> armar(List<Actividad> actividades, boolean minima) {
         if (actividades.isEmpty()) {
             return List.of();
         }
@@ -561,7 +567,7 @@ public class ActividadService {
                     a.getEstado() == EstadoActividad.PLANIFICADA && !a.getFecha().isAfter(hoy),
                     fechaOriginal, inicioOriginal, finOriginal, cambios.size(), lista, a.getResumenEjecucion(), a.getObservaciones(),
                     a.getEjecutadaPor() == null ? null : usuarios.get(a.getEjecutadaPor()),
-                    a.getFechaRegistroEjecucion(), a.getMotivoCancelacion(),
+                    a.getFechaRegistroEjecucion(), minima ? null : a.getMotivoCancelacion(),
                     a.getCanceladaPor() == null ? null : usuarios.get(a.getCanceladaPor()),
                     a.getFechaCancelacion(), usuarios.get(a.getCreadoPor()), a.getCreatedAt(), a.getActualizadoEn());
         }).toList();

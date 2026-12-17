@@ -1,3 +1,5 @@
+SELECT set_config('tipi.motivo_cambio_estado', 'Datos de prueba de la sesión S10', false);
+
 SELECT max(a.id) FILTER (WHERE a.tema = 'S10 Sesión general') AS act_general,
        max(a.id) FILTER (WHERE a.tema = 'S10 Sesión del curso') AS act_curso,
        max(a.id) FILTER (WHERE a.tema = 'S10 Sesión de refuerzo') AS act_refuerzo,

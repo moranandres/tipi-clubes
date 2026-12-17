@@ -3,6 +3,7 @@ import { EliminarCurso } from "@/components/portal/cursos/EliminarCurso";
 import { EstadoDelCurso } from "@/components/portal/cursos/EstadoDelCurso";
 import { FormularioCurso } from "@/components/portal/cursos/FormularioCurso";
 import { HorariosDelCurso } from "@/components/portal/cursos/HorariosDelCurso";
+import { HistorialDeEstado } from "@/components/portal/HistorialDeEstado";
 import {
   AvisoDenegado,
   AvisoNoEncontrado,
@@ -17,8 +18,12 @@ import {
   EnlaceVolver,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { listarPeriodos, obtenerClub } from "@/lib/api/clubes";
-import { obtenerCurso, type Curso } from "@/lib/api/cursos";
-import { NOMBRES_DE_ESTADO_DE_CURSO, RUTA_CURSOS } from "@/lib/portal/filtros-cursos";
+import { listarHistorialDeEstadoDeCurso, obtenerCurso, type Curso } from "@/lib/api/cursos";
+import {
+  NOMBRES_DE_ESTADO_DE_CURSO,
+  PUNTOS_DE_ESTADO_DE_CURSO,
+  RUTA_CURSOS,
+} from "@/lib/portal/filtros-cursos";
 import { puedeGestionarClubesYCursos } from "@/lib/portal/permisos";
 import {
   clubParaCurso,
@@ -92,9 +97,10 @@ async function Contenido({ params, searchParams }: Props) {
   const editable = cursoEsEditable(estado);
   const horarios = curso.horarios ?? [];
 
-  const [club, periodos] = await Promise.all([
+  const [club, periodos, historial] = await Promise.all([
     curso.clubId ? obtenerClub(curso.clubId) : null,
     listarPeriodos(),
+    listarHistorialDeEstadoDeCurso(id),
   ]);
 
   const datosDelClub = club?.estado === "ok" ? club.datos : null;
@@ -154,6 +160,15 @@ async function Contenido({ params, searchParams }: Props) {
             estado={estado}
             tieneHorarios={horarios.length > 0}
             clubActivo={datosDelClub ? datosDelClub.estado === CLUB_ACTIVO : null}
+          />
+          <HistorialDeEstado
+            identificador="titulo-historial-del-curso"
+            cambios={historial.estado === "ok" ? historial.datos : null}
+            nombres={NOMBRES_DE_ESTADO_DE_CURSO}
+            puntos={PUNTOS_DE_ESTADO_DE_CURSO}
+            minima={false}
+            sinCambios="El curso sigue en el estado con el que se creó."
+            enRecuadro
           />
           {estado === ESTADO_PLANIFICADO ? <EliminarCurso key={id} cursoId={id} /> : null}
         </div>

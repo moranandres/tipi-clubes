@@ -1,3 +1,5 @@
+SELECT set_config('tipi.motivo_cambio_estado', 'Datos de prueba de la sesión S11', false);
+
 SELECT max(a.id) FILTER (WHERE a.tema = 'S11 Taller de sensores') AS act_taller,
        max(a.id) FILTER (WHERE a.tema = 'S11 Feria de proyectos') AS act_feria,
        max(a.id) FILTER (WHERE a.tema = 'S11 Sesión futura') AS act_futura,

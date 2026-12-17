@@ -392,7 +392,7 @@ export function FormularioAutorizacion({
               maxLength={LONGITUD_MAXIMA_DE_OBSERVACION}
               value={valores.observacion}
               error={errores.observacion}
-              ayuda={`Queda registrada en la auditoría. Hasta ${LONGITUD_MAXIMA_DE_OBSERVACION} caracteres.`}
+              ayuda={`Queda guardada en esta autorización, no en la auditoría. Hasta ${LONGITUD_MAXIMA_DE_OBSERVACION} caracteres.`}
               onChange={(evento) => cambiarTexto("observacion", evento.target.value)}
             />
           </div>

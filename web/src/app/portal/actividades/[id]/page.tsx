@@ -62,7 +62,7 @@ const AVISOS: Record<string, string> = {
   creada: "La actividad quedó planificada. Cuando se realice, registra aquí su ejecución.",
   ejecutada:
     "La ejecución quedó registrada. Ya puedes pasar asistencia y cargar las evidencias de la sesión.",
-  cancelada: "La actividad se canceló y el motivo quedó registrado en la auditoría.",
+  cancelada: "La actividad se canceló y el motivo quedó en su ficha.",
 };
 
 function porQuien(nombre?: string, instante?: string): string {
@@ -163,7 +163,7 @@ function Reprogramaciones({ lista }: { lista: Reprogramacion[] }) {
                 {fechaCorta(cambio.fechaNueva)}, {horarioDe(cambio.horaInicioNueva, cambio.horaFinNueva)}
               </span>
             </p>
-            <p className="mt-1.5 break-words">{cambio.motivo}</p>
+            {cambio.motivo ? <p className="mt-1.5 break-words">{cambio.motivo}</p> : null}
             <p className="cifras mt-1 text-sm text-tenue">
               {porQuien(cambio.registradoPorNombre, cambio.fechaRegistro)}
             </p>
@@ -283,7 +283,11 @@ async function Contenido({ params, searchParams }: Props) {
                     ? { termino: "Observaciones", valor: actividad.observaciones, ancho: true }
                     : null,
                   estado === "CANCELADA"
-                    ? { termino: "Motivo de la cancelación", valor: actividad.motivoCancelacion, ancho: true }
+                    ? {
+                        termino: "Motivo de la cancelación",
+                        valor: actividad.motivoCancelacion ?? "Motivo reservado",
+                        ancho: true,
+                      }
                     : null,
                 ]}
               />

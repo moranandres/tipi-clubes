@@ -53,7 +53,7 @@ const MENSAJES_POR_ESTADO: Record<EstadoAutorizacion, string> = {
   PENDIENTE: "Los datos del representante se guardaron. La autorización sigue pendiente.",
   OTORGADA: "La autorización quedó otorgada con su documento firmado como respaldo.",
   NO_OTORGADA: "Se registró que el representante no otorgó la autorización.",
-  REVOCADA: "La autorización quedó revocada y el motivo se registró en la auditoría.",
+  REVOCADA: "La autorización quedó revocada y el motivo quedó guardado en ella.",
 };
 
 function tipoDe(valor: unknown): TipoAutorizacion | null {

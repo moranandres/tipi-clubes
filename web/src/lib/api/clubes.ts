@@ -14,6 +14,7 @@ import { comoDetalle, type ResultadoDeDetalle } from "./detalle";
 
 export type Club = Esquemas["ClubResponse"];
 export type CierreDeClub = Esquemas["CierreClubResponse"];
+export type CambioDeEstadoDeClub = Esquemas["CambioEstadoClubResponse"];
 export type Docente = Esquemas["DocenteResponse"];
 export type Periodo = Esquemas["PeriodoResponse"];
 export type OpcionDeInstitucion = Esquemas["OpcionResponse"];
@@ -95,6 +96,18 @@ export const obtenerClub = cache(async (id: number): Promise<ResultadoDeDetalle<
     ),
   );
 });
+
+export async function listarHistorialDeEstadoDeClub(
+  id: number,
+): Promise<ResultadoDeDetalle<CambioDeEstadoDeClub[]>> {
+  const token = await tokenDeSesion();
+
+  return comoDetalle(
+    await intentar(
+      api.GET("/api/clubes/{id}/historial-estado", { ...conSesion(token), params: { path: { id } } }),
+    ),
+  ) as ResultadoDeDetalle<CambioDeEstadoDeClub[]>;
+}
 
 export async function previsualizarCierreDeClub(id: number): Promise<CierreDeClub | null> {
   const token = await tokenDeSesion();

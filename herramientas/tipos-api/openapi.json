@@ -1118,6 +1118,44 @@
         ],
         "type": "object"
       },
+      "CambioEstadoClubMinimaResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CambioEstadoClubVista"
+          },
+          {
+            "properties": {
+              "estadoAnterior": {
+                "enum": [
+                  "PLANIFICADO",
+                  "ACTIVO",
+                  "SUSPENDIDO",
+                  "CERRADO"
+                ],
+                "type": "string"
+              },
+              "estadoNuevo": {
+                "enum": [
+                  "PLANIFICADO",
+                  "ACTIVO",
+                  "SUSPENDIDO",
+                  "CERRADO"
+                ],
+                "type": "string"
+              },
+              "fecha": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "id": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
       "CambioEstadoClubRequest": {
         "properties": {
           "estado": {
@@ -1139,6 +1177,89 @@
           "estado"
         ],
         "type": "object"
+      },
+      "CambioEstadoClubResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CambioEstadoClubVista"
+          },
+          {
+            "properties": {
+              "estadoAnterior": {
+                "enum": [
+                  "PLANIFICADO",
+                  "ACTIVO",
+                  "SUSPENDIDO",
+                  "CERRADO"
+                ],
+                "type": "string"
+              },
+              "estadoNuevo": {
+                "enum": [
+                  "PLANIFICADO",
+                  "ACTIVO",
+                  "SUSPENDIDO",
+                  "CERRADO"
+                ],
+                "type": "string"
+              },
+              "fecha": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "id": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "motivo": {
+                "type": "string"
+              },
+              "registradoPorNombre": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "CambioEstadoClubVista": {},
+      "CambioEstadoCursoMinimaResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CambioEstadoCursoVista"
+          },
+          {
+            "properties": {
+              "estadoAnterior": {
+                "enum": [
+                  "PLANIFICADO",
+                  "EN_CURSO",
+                  "FINALIZADO",
+                  "CANCELADO"
+                ],
+                "type": "string"
+              },
+              "estadoNuevo": {
+                "enum": [
+                  "PLANIFICADO",
+                  "EN_CURSO",
+                  "FINALIZADO",
+                  "CANCELADO"
+                ],
+                "type": "string"
+              },
+              "fecha": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "id": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          }
+        ]
       },
       "CambioEstadoCursoRequest": {
         "properties": {
@@ -1162,6 +1283,51 @@
         ],
         "type": "object"
       },
+      "CambioEstadoCursoResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CambioEstadoCursoVista"
+          },
+          {
+            "properties": {
+              "estadoAnterior": {
+                "enum": [
+                  "PLANIFICADO",
+                  "EN_CURSO",
+                  "FINALIZADO",
+                  "CANCELADO"
+                ],
+                "type": "string"
+              },
+              "estadoNuevo": {
+                "enum": [
+                  "PLANIFICADO",
+                  "EN_CURSO",
+                  "FINALIZADO",
+                  "CANCELADO"
+                ],
+                "type": "string"
+              },
+              "fecha": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "id": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "motivo": {
+                "type": "string"
+              },
+              "registradoPorNombre": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "CambioEstadoCursoVista": {},
       "CambioEstadoEstudianteRequest": {
         "properties": {
           "estado": {
@@ -2561,9 +2727,6 @@
               "id": {
                 "format": "int64",
                 "type": "integer"
-              },
-              "motivo": {
-                "type": "string"
               }
             },
             "type": "object"
@@ -10866,6 +11029,51 @@
         ]
       }
     },
+    "/api/clubes/{id}/historial-estado": {
+      "get": {
+        "operationId": "clubHistorialDeEstado",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/CambioEstadoClubMinimaResponse"
+                      },
+                      {
+                        "$ref": "#/components/schemas/CambioEstadoClubResponse"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Historial de cambios de estado de un club; la vista mínima no incluye el motivo",
+        "tags": [
+          "Clubes"
+        ]
+      }
+    },
     "/api/competencias": {
       "get": {
         "operationId": "catalogoCompetenciaListar",
@@ -12330,6 +12538,51 @@
           }
         },
         "summary": "Cambia el estado de un curso",
+        "tags": [
+          "Cursos"
+        ]
+      }
+    },
+    "/api/cursos/{id}/historial-estado": {
+      "get": {
+        "operationId": "cursoHistorialDeEstado",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/CambioEstadoCursoMinimaResponse"
+                      },
+                      {
+                        "$ref": "#/components/schemas/CambioEstadoCursoResponse"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Historial de cambios de estado de un curso; la vista mínima no incluye el motivo",
         "tags": [
           "Cursos"
         ]

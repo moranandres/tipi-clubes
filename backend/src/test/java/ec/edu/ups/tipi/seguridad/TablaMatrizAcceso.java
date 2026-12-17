@@ -207,6 +207,8 @@ public final class TablaMatrizAcceso {
                 (e, m) -> leer("/api/clubes?institucionId=" + m.institucion() + "&tamano=100")));
         lista.add(op("GET", "/api/clubes/{id}", Tipo.LECTURA, LECTURA, Alcance.CLUB,
                 (e, m) -> leer("/api/clubes/" + m.club())));
+        lista.add(op("GET", "/api/clubes/{id}/historial-estado", Tipo.LECTURA, LECTURA, Alcance.CLUB,
+                (e, m) -> leer("/api/clubes/" + m.club() + "/historial-estado")));
         lista.add(op("GET", "/api/clubes/{id}/cierre", Tipo.LECTURA, INSTITUCIONAL, Alcance.INSTITUCION,
                 (e, m) -> leer("/api/clubes/" + m.club() + "/cierre")));
         lista.add(op("POST", "/api/clubes", Tipo.ESCRITURA, INSTITUCIONAL, Alcance.INSTITUCION,
@@ -290,6 +292,8 @@ public final class TablaMatrizAcceso {
                 (e, m) -> leer("/api/cursos?institucionId=" + m.institucion() + "&clubId=" + m.club() + "&tamano=100")));
         lista.add(op("GET", "/api/cursos/{id}", Tipo.LECTURA, LECTURA, Alcance.CLUB,
                 (e, m) -> leer("/api/cursos/" + m.cursoActivo())));
+        lista.add(op("GET", "/api/cursos/{id}/historial-estado", Tipo.LECTURA, LECTURA, Alcance.CLUB,
+                (e, m) -> leer("/api/cursos/" + m.cursoActivo() + "/historial-estado")));
         lista.add(op("POST", "/api/cursos", Tipo.ESCRITURA, INSTITUCIONAL, Alcance.INSTITUCION,
                 (e, m) -> escribir("/api/cursos", curso(m.club(), futuro, lejano),
                         "select count(*) from cursos where club_id = ?", m.club())));

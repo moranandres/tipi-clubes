@@ -1,3 +1,5 @@
+SELECT set_config('tipi.motivo_cambio_estado', 'Datos de prueba de la sesión S12', false);
+
 SELECT max(c.id) FILTER (WHERE c.nombre = 'S12 Robótica') AS club_rob,
        max(c.institucion_id) FILTER (WHERE c.nombre = 'S12 Robótica') AS inst_rob,
        max(c.periodo_id) FILTER (WHERE c.nombre = 'S12 Robótica') AS periodo,

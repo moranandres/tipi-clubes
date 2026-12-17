@@ -240,7 +240,7 @@ async function Contenido({ params, searchParams }: Props) {
             <ResolverConMotivo
               key={`anulacion-${id}`}
               titulo="Anular el avance"
-              descripcion="Úsalo si el avance se registró por error. Deja de contar en los resultados y queda en la auditoría con su motivo."
+              descripcion="Úsalo si el avance se registró por error. Deja de contar en los resultados y el motivo queda en su ficha."
               etiqueta="Anular avance"
               confirmar="Sí, anular"
               textoCargando="Anulando"

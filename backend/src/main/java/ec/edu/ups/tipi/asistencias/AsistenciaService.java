@@ -246,7 +246,7 @@ public class AsistenciaService {
             Estudiante e = estudiantes.get(asistencias.get(c.getAsistenciaId()).getEstudianteId());
             if (minima) {
                 return (CorreccionAsistenciaVista) new CorreccionAsistenciaMinimaResponse(c.getId(), c.getAsistenciaId(),
-                        e.getId(), e.getCodigoInterno(), c.getEstadoAnterior(), c.getEstadoNuevo(), c.getMotivo(),
+                        e.getId(), e.getCodigoInterno(), c.getEstadoAnterior(), c.getEstadoNuevo(),
                         usuarios.get(c.getCorregidoPor()), c.getFecha());
             }
             return new CorreccionAsistenciaResponse(c.getId(), c.getAsistenciaId(), e.getId(), e.getCodigoInterno(),

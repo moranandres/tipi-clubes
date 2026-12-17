@@ -61,6 +61,12 @@ const SECCIONES: SeccionLegal[] = [
             representante otorgó la autorización de uso de imagen.
           </li>
           <li>
+            <strong>Cambios de estado de clubes y cursos:</strong> el motivo que se escribe al
+            cambiar el estado, obligatorio al suspender, cerrar, reabrir o cancelar, se guarda en
+            el historial del club o del curso. Solo lo ven la administración, la institución y el
+            docente del club.
+          </li>
+          <li>
             <strong>Registro técnico:</strong> la dirección IP, la fecha y la acción realizada,
             en la auditoría del sistema y en las solicitudes de recuperación de contraseña.
           </li>

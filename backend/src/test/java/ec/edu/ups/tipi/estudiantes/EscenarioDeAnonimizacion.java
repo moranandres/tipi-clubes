@@ -129,7 +129,15 @@ final class EscenarioDeAnonimizacion {
                     """, estudiante, institucion, clubDeSolicitud);
         }
 
-        jdbc.update("update clubes set estado = 'CERRADO' where id = ?", club);
+        Long curso = datos.curso(club, institucion, 10);
+        jdbc.update("""
+                with contexto as (select set_config('tipi.motivo_cambio_estado', ?, true))
+                update cursos set estado = 'CANCELADO' from contexto where id = ?
+                """, "Valentina Quiñónez y Mateo Cedeño cambiaron de horario", curso);
+        jdbc.update("""
+                with contexto as (select set_config('tipi.motivo_cambio_estado', ?, true))
+                update clubes set estado = 'CERRADO' from contexto where id = ?
+                """, "Cierre tras el egreso de Valentina Sofía Quiñónez Bravo", club);
         jdbc.update("update estudiantes set estado = 'EGRESADO' where id = ?", estudiante);
 
         return new Datos(institucion, club, docente, estudiante, companero, codigo, actividad, asistencia,

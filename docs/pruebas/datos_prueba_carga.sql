@@ -2,6 +2,8 @@
 
 BEGIN;
 
+SELECT set_config('tipi.motivo_cambio_estado', 'Datos sintéticos del plan de carga', true);
+
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM usuarios WHERE username = 'admin') THEN

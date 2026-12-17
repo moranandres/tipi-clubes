@@ -300,7 +300,10 @@ class AnonimizacionEstudianteTest {
                 """, Long.class, codigoVerificacion, estudiante, institucion, club, inscripcionCurso, rutaPdf,
                 "b".repeat(64));
 
-        jdbc.update("update clubes set estado = 'CERRADO' where id = ?", club);
+        jdbc.update("""
+                with contexto as (select set_config('tipi.motivo_cambio_estado', 'Cierre de prueba', true))
+                update clubes set estado = 'CERRADO' from contexto where id = ?
+                """, club);
         jdbc.update("update estudiantes set estado = 'EGRESADO' where id = ?", estudiante);
         return new Escenario(institucion, periodo, club, estudiante, codigo, certificado, codigoVerificacion,
                 documento, pdf);

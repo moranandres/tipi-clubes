@@ -163,6 +163,7 @@ public class SeguimientoService {
                 rango[1]).stream().map(FilaActividad::de).toList();
         AcumuladorSeguimiento total = new AcumuladorSeguimiento(hoy, gracia);
         List<ActividadSeguimientoResponse> actividades = new ArrayList<>();
+        boolean minima = alcance.soloDatosMinimos(usuario);
         for (FilaActividad f : filas) {
             total.agregar(f);
             SituacionActividad situacion = f.situacion(hoy, gracia);
@@ -172,7 +173,7 @@ public class SeguimientoService {
                     f.minutos(), f.tema(), f.cursoId(), f.cursoNombre(), f.responsableNombre(), f.estado(),
                     situacion, f.fechaOriginal(), f.horaInicioOriginal(), f.horaFinOriginal(), f.reprogramaciones(),
                     atraso, f.fechaRegistroEjecucion(), f.diasHastaRegistro(), f.registroOportuno(gracia),
-                    f.motivoCancelacion()));
+                    minima ? null : f.motivoCancelacion()));
         }
 
         String institucion = institucionRepository.findById(club.getInstitucionId())

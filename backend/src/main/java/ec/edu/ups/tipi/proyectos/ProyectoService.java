@@ -436,7 +436,7 @@ public class ProyectoService {
                     p.getFechaFinPrevista(), p.getEstado(), porcentaje, registrados, ultimo, equipo, productos,
                     p.getResultadoFinal(), p.getFechaFinalizacion(),
                     p.getFinalizadoPor() == null ? null : usuarios.get(p.getFinalizadoPor()),
-                    p.getMotivoCancelacion(), p.getCanceladoPor() == null ? null : usuarios.get(p.getCanceladoPor()),
+                    minima ? null : p.getMotivoCancelacion(), p.getCanceladoPor() == null ? null : usuarios.get(p.getCanceladoPor()),
                     p.getFechaCancelacion(), usuarios.get(p.getCreadoPor()), p.getFechaRegistro(),
                     p.getActualizadoEn(), motivo == null, motivo);
         }).toList();

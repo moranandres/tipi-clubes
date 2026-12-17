@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { EstadoDelClub } from "@/components/portal/clubes/EstadoDelClub";
 import { FormularioClub } from "@/components/portal/clubes/FormularioClub";
+import { HistorialDeEstado } from "@/components/portal/HistorialDeEstado";
 import {
   AvisoDenegado,
   AvisoNoEncontrado,
@@ -18,11 +19,12 @@ import {
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import {
   listarDocentesActivos,
+  listarHistorialDeEstadoDeClub,
   obtenerClub,
   previsualizarCierreDeClub,
   type Club,
 } from "@/lib/api/clubes";
-import { RUTA_CLUBES } from "@/lib/portal/filtros-clubes";
+import { NOMBRES_DE_ESTADO, PUNTOS_DE_ESTADO_DE_CLUB, RUTA_CLUBES } from "@/lib/portal/filtros-clubes";
 import { RUTA_CURSOS } from "@/lib/portal/filtros-cursos";
 import { conOpcionActual, opcionesDeDocentes } from "@/lib/portal/opciones";
 import { puedeGestionarClubesYCursos, puedeReabrirClubes } from "@/lib/portal/permisos";
@@ -91,9 +93,10 @@ async function Contenido({ params, searchParams }: Props) {
   const estado = club.estado ?? "PLANIFICADO";
   const estaCerrado = estado === ESTADO_DE_CLUB_CERRADO;
 
-  const [docentes, cierre] = await Promise.all([
+  const [docentes, cierre, historial] = await Promise.all([
     club.institucionId ? listarDocentesActivos(club.institucionId) : [],
     estaCerrado ? null : previsualizarCierreDeClub(id),
+    listarHistorialDeEstadoDeClub(id),
   ]);
 
   if (!docentes) {
@@ -156,6 +159,15 @@ async function Contenido({ params, searchParams }: Props) {
             puedeReabrir={puedeReabrirClubes(usuario.rol)}
             bloqueosDeCierre={bloqueosDeCierre}
             avisosDeCierre={cierre?.avisos ?? []}
+          />
+          <HistorialDeEstado
+            identificador="titulo-historial-del-club"
+            cambios={historial.estado === "ok" ? historial.datos : null}
+            nombres={NOMBRES_DE_ESTADO}
+            puntos={PUNTOS_DE_ESTADO_DE_CLUB}
+            minima={false}
+            sinCambios="El club conserva el estado con el que se creó."
+            enRecuadro
           />
           {estaCerrado ? null : (
             <section

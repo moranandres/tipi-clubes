@@ -6,6 +6,6 @@ import java.time.Instant;
 
 public record CorreccionAsistenciaMinimaResponse(
         Long id, Long asistenciaId, Long estudianteId, String estudianteCodigo,
-        EstadoAsistencia estadoAnterior, EstadoAsistencia estadoNuevo, String motivo, String corregidoPorNombre,
+        EstadoAsistencia estadoAnterior, EstadoAsistencia estadoNuevo, String corregidoPorNombre,
         Instant fecha) implements CorreccionAsistenciaVista {
 }

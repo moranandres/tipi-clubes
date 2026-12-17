@@ -48,7 +48,7 @@ const NO_ENCONTRADO = "Este proyecto no existe";
 const AVISOS: Record<string, string> = {
   registrado: "El proyecto quedó registrado. Registra sus avances a medida que el equipo trabaje.",
   finalizado: "El proyecto quedó finalizado con su resultado. Todavía puedes ajustar sus evidencias.",
-  cancelado: "El proyecto quedó cancelado y el motivo quedó en la auditoría.",
+  cancelado: "El proyecto quedó cancelado y el motivo quedó en su ficha.",
 };
 
 function datosDe(proyecto: Proyecto): DatosDeProyecto {
@@ -220,7 +220,7 @@ async function Contenido({ params, searchParams }: Props) {
                   cancelado
                     ? {
                         termino: `Cancelado (${momentoCorto(proyecto.fechaCancelacion)}${proyecto.canceladoPorNombre ? `, por ${proyecto.canceladoPorNombre}` : ""})`,
-                        valor: proyecto.motivoCancelacion,
+                        valor: proyecto.motivoCancelacion ?? "Motivo reservado",
                         ancho: true,
                       }
                     : null,

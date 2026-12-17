@@ -3,6 +3,7 @@ package ec.edu.ups.tipi.cursos;
 import ec.edu.ups.tipi.common.PaginaResponse;
 import ec.edu.ups.tipi.common.Respuestas;
 import ec.edu.ups.tipi.cursos.dto.CambioEstadoCursoRequest;
+import ec.edu.ups.tipi.cursos.dto.CambioEstadoCursoVista;
 import ec.edu.ups.tipi.cursos.dto.CursoActualizarRequest;
 import ec.edu.ups.tipi.cursos.dto.CursoCrearRequest;
 import ec.edu.ups.tipi.cursos.dto.CursoResponse;
@@ -16,6 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Tag(name = "Cursos", description = "Cursos de cada club, con nivel, modalidad, cupos y estado")
 @RestController
@@ -71,6 +74,15 @@ public class CursoController {
                                                     @Valid @RequestBody CursoActualizarRequest request,
                                                     @AuthenticationPrincipal UsuarioPrincipal usuario) {
         return ResponseEntity.ok(service.actualizar(id, request, usuario));
+    }
+
+    @Operation(summary = "Historial de cambios de estado de un curso; la vista mínima no incluye el motivo")
+    @GetMapping("/{id}/historial-estado")
+    @PreAuthorize(LECTURA)
+    public ResponseEntity<List<CambioEstadoCursoVista>> historialDeEstado(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UsuarioPrincipal usuario) {
+        return ResponseEntity.ok(service.historialDeEstado(id, usuario));
     }
 
     @Operation(summary = "Cambia el estado de un curso")
