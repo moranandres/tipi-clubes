@@ -70,7 +70,7 @@ export function ConfirmarEliminacion({
             </Boton>
           </div>
         ) : (
-          <Boton variante="peligro" className="w-full" onClick={() => setConfirmando(true)}>
+          <Boton avisoSinJavaScript variante="peligro" className="w-full" onClick={() => setConfirmando(true)}>
             <Trash2 aria-hidden="true" size={16} />
             {etiqueta}
           </Boton>

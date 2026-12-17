@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck, TriangleAlert } from "lucide-react";
-import { Suspense } from "react";
 import {
   AutorizacionesDelEstudiante,
-  EsqueletoAutorizacionesDelEstudiante,
 } from "@/components/portal/autorizaciones/AutorizacionesDelEstudiante";
 import { AnonimizarEstudiante } from "@/components/portal/estudiantes/AnonimizarEstudiante";
 import { EliminarEstudiante } from "@/components/portal/estudiantes/EliminarEstudiante";
@@ -22,7 +20,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { PuntoDeEstado } from "@/components/portal/PuntoDeEstado";
@@ -347,9 +344,7 @@ async function Contenido({ params, searchParams }: Props) {
           {minima ? null : anonimizado ? (
             <AutorizacionesDepuradas />
           ) : (
-            <Suspense fallback={<EsqueletoAutorizacionesDelEstudiante />}>
-              <AutorizacionesDelEstudiante estudianteId={id} />
-            </Suspense>
+            <AutorizacionesDelEstudiante estudianteId={id} />
           )}
           {gestionable && !anonimizado ? (
             <EstadoDelEstudiante
@@ -400,11 +395,7 @@ export default function PaginaFichaDeEstudiante(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_ESTUDIANTES}>Volver a estudiantes</EnlaceVolver>
-      <Suspense
-        fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando la ficha del estudiante." />}
-      >
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

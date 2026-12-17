@@ -94,6 +94,7 @@ export function FormularioInstitucion({ institucionId, iniciales }: Props) {
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

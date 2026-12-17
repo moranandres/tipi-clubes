@@ -1,7 +1,4 @@
-import {
-  EsqueletoFichasPorEstado,
-  FichasPorEstado,
-} from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   PLURALES_DE_TIPO_DE_EVIDENCIA,
@@ -35,8 +32,4 @@ export function ResumenDeEvidencias({ filtros, conteos }: Props) {
       }))}
     />
   );
-}
-
-export function EsqueletoResumenDeEvidencias() {
-  return <EsqueletoFichasPorEstado cantidad={TIPOS_DE_EVIDENCIA.length} />;
 }

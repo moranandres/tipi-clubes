@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { PanelDeEmision } from "@/components/portal/certificados/PanelDeEmision";
 import { ListaDeCertificados } from "@/components/portal/certificados/PiezasDeCertificado";
 import {
@@ -19,7 +18,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { eliminarParticipacion } from "@/lib/acciones/competencias";
@@ -249,9 +247,7 @@ export default function PaginaParticipacion(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_COMPETENCIAS}>Volver a competencias</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando la participación." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

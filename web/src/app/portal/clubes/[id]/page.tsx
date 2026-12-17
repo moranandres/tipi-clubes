@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
-import { Suspense } from "react";
 import { EstadoDelClub } from "@/components/portal/clubes/EstadoDelClub";
 import { FormularioClub } from "@/components/portal/clubes/FormularioClub";
 import {
@@ -15,7 +14,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import {
@@ -190,11 +188,7 @@ export default function PaginaGestionDeClub(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_CLUBES}>Volver a clubes</EnlaceVolver>
-      <Suspense
-        fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando los datos del club." />}
-      >
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

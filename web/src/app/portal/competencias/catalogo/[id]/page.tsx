@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
-import { Suspense } from "react";
 import { ElementoDelCatalogo } from "@/components/portal/competencias/ElementoDelCatalogo";
 import { FormularioCategoria } from "@/components/portal/competencias/FormularioCategoria";
 import { FormularioCompetencia } from "@/components/portal/competencias/FormularioCompetencia";
@@ -18,7 +17,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
@@ -335,9 +333,7 @@ export default function PaginaCompetenciaDelCatalogo(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_CATALOGO_DE_COMPETENCIAS}>Volver al catálogo</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando la competencia." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

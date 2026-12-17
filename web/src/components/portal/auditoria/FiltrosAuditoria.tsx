@@ -3,8 +3,10 @@
 import { X } from "lucide-react";
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
   CampoDeBusqueda,
+  EnlaceDeFiltro,
   Selector,
   SelectorDeFecha,
   useFiltrosEnUrl,
@@ -31,7 +33,7 @@ const OPCIONES_DE_ENTIDAD = Object.entries(ENTIDADES_DE_AUDITORIA)
   .sort((a, b) => a.texto.localeCompare(b.texto, "es"));
 
 export function FiltrosAuditoria({ filtros }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaDeAuditoria,
     FILTROS_DE_AUDITORIA_VACIOS,
@@ -81,6 +83,7 @@ export function FiltrosAuditoria({ filtros }: Props) {
         placeholder="Usuario o correo con el que entró"
       />
       <Selector
+        nombre="entidad"
         etiqueta="Registro afectado"
         valor={filtros.entidad ?? ""}
         opciones={OPCIONES_DE_ENTIDAD}
@@ -89,6 +92,7 @@ export function FiltrosAuditoria({ filtros }: Props) {
         alCambiar={alElegirEntidad}
       />
       <Selector
+        nombre="accion"
         etiqueta="Acción"
         valor={filtros.accion ?? ""}
         opciones={accionVisible}
@@ -97,12 +101,14 @@ export function FiltrosAuditoria({ filtros }: Props) {
         alCambiar={(valor) => cambiar({ accion: valor || null })}
       />
       <SelectorDeFecha
+        nombre="desde"
         etiqueta="Desde"
         valor={filtros.desde ?? ""}
         maximo={filtros.hasta ?? hoy}
         alCambiar={(valor) => cambiar({ desde: valor })}
       />
       <SelectorDeFecha
+        nombre="hasta"
         etiqueta="Hasta"
         valor={filtros.hasta ?? ""}
         minimo={filtros.desde ?? undefined}
@@ -110,21 +116,24 @@ export function FiltrosAuditoria({ filtros }: Props) {
         alCambiar={(valor) => cambiar({ hasta: valor })}
       />
       {filtros.entidad && filtros.registro ? (
-        <button
-          type="button"
-          onClick={() => cambiar({ registro: null })}
+        <EnlaceDeFiltro
+          href={rutaDeAuditoria({ ...filtros, q: texto.trim(), registro: null, pagina: 1 })}
+          alPulsar={() => cambiar({ registro: null })}
           className="inline-flex h-11 shrink-0 select-none items-center gap-2 rounded-control bg-superficie px-3.5 text-[0.9375rem] font-medium transition-[transform,background-color] duration-150 ease-salida hover:bg-superficie-alta active:scale-[0.97]"
         >
+          <input type="hidden" name="registro" value={filtros.registro} />
           <span className="cifras">
             {nombreDeEntidad(filtros.entidad)} n.º {filtros.registro}
           </span>
           <X aria-hidden="true" size={16} className="text-tenue" />
           <span className="sr-only">Quitar el filtro de este registro</span>
-        </button>
+        </EnlaceDeFiltro>
       ) : null}
+      <BotonAplicarFiltros />
       <BotonQuitarFiltros
         visible={hayFiltrosDeAuditoria(filtros) || texto.trim() !== ""}
         alPulsar={quitar}
+        href={rutaSinFiltros}
       />
     </form>
   );

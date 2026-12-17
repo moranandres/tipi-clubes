@@ -307,7 +307,7 @@ export function Collage() {
               <motion.div
                 key={pieza.id}
                 variants={entradaPieza}
-                className={`rounded-pieza p-5 shadow-pieza lg:absolute ${pieza.posicion} ${
+                className={`rounded-pieza p-5 shadow-pieza sin-js:transform-none! sin-js:opacity-100! lg:absolute ${pieza.posicion} ${
                   pieza.elevada ? "bg-superficie-alta" : "bg-superficie"
                 }`}
               >

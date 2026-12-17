@@ -1,7 +1,9 @@
 "use client";
 
-import { ChevronDown, LoaderCircle, Search, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
+import { ChevronDown, Filter, LoaderCircle, Search, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Boton } from "@/components/ui/Boton";
 import { CONTROL, ETIQUETA_CONTROL } from "@/components/ui/estilos-control";
 import { useBusqueda } from "./Busqueda";
 
@@ -87,7 +89,7 @@ export function useFiltrosEnUrl<F extends FiltrosBasicos>(
     navegar(rutaDe(vacios), { conservarPosicion: true });
   }
 
-  return { texto, alEscribir, cambiar, enviar, quitar };
+  return { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros: rutaDe(vacios) };
 }
 
 export function CampoDeBusqueda({
@@ -136,6 +138,7 @@ export function CampoDeBusqueda({
 }
 
 export function Selector({
+  nombre,
   etiqueta,
   valor,
   opciones,
@@ -143,6 +146,7 @@ export function Selector({
   textoDeTodos,
   className = "md:w-48",
 }: {
+  nombre: string;
   etiqueta: string;
   valor: string;
   opciones: { valor: string; texto: string }[];
@@ -160,6 +164,7 @@ export function Selector({
       <div className="relative mt-2">
         <select
           id={id}
+          name={nombre}
           value={valor}
           onChange={(evento) => alCambiar(evento.target.value)}
           className={`${CONTROL} h-11 appearance-none truncate pr-10`}
@@ -177,46 +182,97 @@ export function Selector({
   );
 }
 
-export function BotonQuitarFiltros({
-  visible,
-  alPulsar,
-}: {
-  visible: boolean;
-  alPulsar: () => void;
-}) {
+function esClicSimple(evento: MouseEvent<HTMLAnchorElement>): boolean {
   return (
-    <button
-      type="button"
-      onClick={alPulsar}
-      disabled={!visible}
-      className="inline-flex h-11 shrink-0 select-none items-center justify-center gap-2 rounded-control px-3 text-[0.9375rem] font-medium text-tenue transition-[transform,background-color,color,opacity] duration-150 ease-salida hover:bg-superficie hover:text-tinta active:scale-[0.97] disabled:pointer-events-none disabled:opacity-0"
-    >
-      <X aria-hidden="true" size={16} />
-      Quitar filtros
-    </button>
+    evento.button === 0 && !evento.metaKey && !evento.ctrlKey && !evento.shiftKey && !evento.altKey
   );
 }
 
-export function EsqueletoFiltros({ anchos }: { anchos: string[] }) {
+export function EnlaceDeFiltro({
+  href,
+  alPulsar,
+  className,
+  oculto = false,
+  actual = false,
+  children,
+}: {
+  href: string;
+  alPulsar: () => void;
+  className: string;
+  oculto?: boolean;
+  actual?: boolean;
+  children: ReactNode;
+}) {
+  function alPulsarEnlace(evento: MouseEvent<HTMLAnchorElement>) {
+    if (!esClicSimple(evento)) {
+      return;
+    }
+    evento.preventDefault();
+    alPulsar();
+  }
+
   return (
-    <div
-      aria-hidden="true"
-      className="mt-6 flex flex-col gap-4 motion-safe:animate-pulse md:flex-row md:flex-wrap md:items-end"
+    <Link
+      href={href}
+      prefetch={false}
+      onClick={alPulsarEnlace}
+      aria-current={actual || undefined}
+      aria-hidden={oculto || undefined}
+      tabIndex={oculto ? -1 : undefined}
+      className={className}
     >
-      {anchos.map((ancho, indice) => (
-        <div key={indice} className={ancho}>
-          <div className="flex h-[1.40625rem] items-center">
-            <div className="h-3.5 w-28 rounded-full bg-superficie" />
-          </div>
-          <div className="mt-2 h-11 rounded-control bg-superficie" />
-        </div>
-      ))}
-      <div className="hidden h-11 w-[8.5625rem] shrink-0 md:block" />
-    </div>
+      {children}
+    </Link>
+  );
+}
+
+export function CamposConservados({
+  valores,
+}: {
+  valores: Record<string, string | number | null | undefined>;
+}) {
+  return Object.entries(valores).map(([nombre, valor]) =>
+    valor === null || valor === undefined || valor === "" ? null : (
+      <input key={nombre} type="hidden" name={nombre} value={valor} />
+    ),
+  );
+}
+
+export function BotonAplicarFiltros() {
+  return (
+    <noscript>
+      <Boton type="submit" variante="secundario" funcionaSinJavaScript className="w-full shrink-0 md:w-auto">
+        <Filter aria-hidden="true" size={16} />
+        Aplicar filtros
+      </Boton>
+    </noscript>
+  );
+}
+
+export function BotonQuitarFiltros({
+  visible,
+  alPulsar,
+  href,
+}: {
+  visible: boolean;
+  alPulsar: () => void;
+  href: string;
+}) {
+  return (
+    <EnlaceDeFiltro
+      href={href}
+      alPulsar={alPulsar}
+      oculto={!visible}
+      className={`inline-flex h-11 shrink-0 select-none items-center justify-center gap-2 rounded-control px-3 text-[0.9375rem] font-medium text-tenue transition-[transform,background-color,color,opacity] duration-150 ease-salida hover:bg-superficie hover:text-tinta active:scale-[0.97] ${visible ? "" : "pointer-events-none opacity-0"}`}
+    >
+      <X aria-hidden="true" size={16} />
+      Quitar filtros
+    </EnlaceDeFiltro>
   );
 }
 
 export function SelectorDeFecha({
+  nombre,
   etiqueta,
   valor,
   minimo,
@@ -224,6 +280,7 @@ export function SelectorDeFecha({
   alCambiar,
   className = "min-w-0 md:w-44",
 }: {
+  nombre: string;
   etiqueta: string;
   valor: string;
   minimo?: string;
@@ -255,6 +312,7 @@ export function SelectorDeFecha({
       <input
         id={id}
         type="date"
+        name={nombre}
         value={texto}
         min={minimo}
         max={maximo}

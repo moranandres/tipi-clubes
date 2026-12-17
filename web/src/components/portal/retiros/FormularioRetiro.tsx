@@ -135,6 +135,7 @@ export function FormularioRetiro({ clubes, iniciales, integrantesIniciales }: Pr
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

@@ -125,6 +125,7 @@ export function FormularioUsuario({ usuarioId, iniciales, instituciones, esPropi
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

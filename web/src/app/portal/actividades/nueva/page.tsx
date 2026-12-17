@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { FormularioActividad } from "@/components/portal/actividades/FormularioActividad";
 import {
   AvisoDeRequisito,
@@ -10,7 +9,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { listarContenidosActivos, listarCursosDelAlcance } from "@/lib/api/actividades";
 import { listarClubesParaFormulario } from "@/lib/api/clubes";
@@ -119,9 +117,7 @@ export default function PaginaNuevaActividad({ searchParams }: Props) {
         titulo="Nueva actividad"
         detalle="La sesión se crea como Planificada y su responsable es el docente coordinador del club. Después de realizarla registrarás su ejecución, la asistencia y las evidencias."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario de la actividad." />}>
-        <Contenido searchParams={searchParams} />
-      </Suspense>
+      <Contenido searchParams={searchParams} />
     </div>
   );
 }

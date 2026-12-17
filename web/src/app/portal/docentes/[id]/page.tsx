@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { EstadoDelDocente } from "@/components/portal/docentes/EstadoDelDocente";
 import { FormularioDocente } from "@/components/portal/docentes/FormularioDocente";
 import {
@@ -13,7 +12,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { PuntoDeEstado } from "@/components/portal/PuntoDeEstado";
@@ -181,11 +179,7 @@ export default function PaginaFichaDeDocente(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_DOCENTES}>Volver a docentes</EnlaceVolver>
-      <Suspense
-        fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando la ficha del docente." />}
-      >
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

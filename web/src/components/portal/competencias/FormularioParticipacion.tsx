@@ -125,7 +125,7 @@ export function FormularioParticipacion({ iniciales, clubes, integrantes, compet
   }
 
   return (
-    <form ref={formulario} onSubmit={alEnviar} noValidate aria-label="Datos de la participación">
+    <form method="post" ref={formulario} onSubmit={alEnviar} noValidate aria-label="Datos de la participación">
       <fieldset className="min-w-0">
         <legend className={LEYENDA}>Estudiante</legend>
         <div className="mt-4 grid gap-x-5 gap-y-3 sm:grid-cols-2">

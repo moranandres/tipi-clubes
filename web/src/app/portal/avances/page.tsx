@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ChartColumnBig, CircleAlert, NotebookPen, Plus, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { FiltrosAvances } from "@/components/portal/avances/FiltrosAvances";
-import { EsqueletoResumenDeAvances, ResumenDeAvances } from "@/components/portal/avances/ResumenDeAvances";
+import { ResumenDeAvances } from "@/components/portal/avances/ResumenDeAvances";
 import { TablaAvances } from "@/components/portal/avances/TablaAvances";
 import { BotonReintentar, ProveedorDeBusqueda, ZonaDeResultados } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { listarOpcionesDeClubes } from "@/lib/api/actividades";
@@ -29,6 +25,7 @@ import { opcionesConNombre } from "@/lib/portal/opciones";
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { esDocente, puedeRegistrarAvances, soloVeDatosMinimos } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Avances y resultados",
@@ -39,8 +36,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:min-w-[14rem] md:flex-1", "md:w-40", "md:w-44", "md:w-44"];
-
 function alcanceDe(rol?: string): string {
   if (tieneAlcanceGlobal(rol)) {
     return "en todas las instituciones";
@@ -119,7 +114,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const { elementos, total, pagina, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeAvances({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeAvances({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -186,22 +181,14 @@ export default function PaginaAvances({ searchParams }: PageProps<"/portal/avanc
             individuales queda reservado.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionesPrincipales />
-        </Suspense>
+        <AccionesPrincipales />
       </div>
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
-        <Suspense fallback={<EsqueletoResumenDeAvances />}>
-          <Resumen parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
+        <Resumen parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando los avances." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

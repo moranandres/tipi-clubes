@@ -107,9 +107,3 @@ export async function AutorizacionesDelEstudiante({ estudianteId }: Props) {
     </Marco>
   );
 }
-
-export function EsqueletoAutorizacionesDelEstudiante() {
-  return (
-    <div aria-hidden="true" className="h-80 rounded-pieza bg-superficie motion-safe:animate-pulse" />
-  );
-}

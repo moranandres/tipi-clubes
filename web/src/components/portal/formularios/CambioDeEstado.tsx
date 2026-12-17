@@ -120,8 +120,8 @@ export function CambioDeEstado({
       {opciones.length === 0 ? (
         <p className="mt-4 text-[0.9375rem] text-tenue">{sinOpciones}</p>
       ) : (
-        <form ref={formulario} onSubmit={alEnviar} noValidate className="mt-5">
-          <div role="group" aria-labelledby={idGrupo} aria-describedby={idEleccion}>
+        <form method="post" ref={formulario} onSubmit={alEnviar} noValidate className="mt-5">
+          <div role="group" aria-labelledby={idGrupo} aria-describedby={idEleccion} className="sin-js:hidden">
             <p id={idGrupo} className={ETIQUETA_CONTROL}>
               Cambiar a
             </p>
@@ -163,7 +163,7 @@ export function CambioDeEstado({
               })}
             </div>
           </div>
-          <p id={idEleccion} className={`${MENSAJE_CONTROL} text-error`}>
+          <p id={idEleccion} className={`${MENSAJE_CONTROL} text-error sin-js:hidden`}>
             {errorDeEleccion ? (
               <span role="alert" className="entrada-mensaje inline-block">
                 {errorDeEleccion}
@@ -172,7 +172,7 @@ export function CambioDeEstado({
           </p>
 
           {conMotivo ? (
-            <div className="mt-2">
+            <div className="mt-2 sin-js:hidden">
               <CampoTextoLargo
                 etiqueta={opcion && !opcion.exigeMotivo ? "Motivo (opcional)" : "Motivo"}
                 name="motivo"

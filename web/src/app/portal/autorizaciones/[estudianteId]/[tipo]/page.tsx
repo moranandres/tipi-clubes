@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CircleAlert, ShieldAlert, UserCheck } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { FormularioAutorizacion } from "@/components/portal/autorizaciones/FormularioAutorizacion";
 import {
@@ -18,7 +17,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
@@ -424,12 +422,8 @@ async function Vuelta({ params, searchParams }: Props) {
 export default function PaginaGestionDeAutorizacion(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
-      <Suspense fallback={<div className="h-6" />}>
-        <Vuelta {...props} />
-      </Suspense>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando la autorización." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Vuelta {...props} />
+      <Contenido {...props} />
     </div>
   );
 }

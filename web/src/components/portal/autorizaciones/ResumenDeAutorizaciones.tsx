@@ -1,7 +1,4 @@
-import {
-  EsqueletoFichasPorEstado,
-  FichasPorEstado,
-} from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   rutaDeAutorizaciones,
@@ -37,8 +34,4 @@ export function ResumenDeAutorizaciones({ filtros, conteos }: Props) {
       }))}
     />
   );
-}
-
-export function EsqueletoResumenDeAutorizaciones() {
-  return <EsqueletoFichasPorEstado cantidad={ESTADOS_DE_AUTORIZACION.length} />;
 }

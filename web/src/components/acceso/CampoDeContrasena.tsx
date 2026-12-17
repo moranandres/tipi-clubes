@@ -51,7 +51,7 @@ export function CampoDeContrasena({
           aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
           title={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
           disabled={deshabilitado}
-          className="grid size-10 select-none place-items-center rounded-[8px] text-tenue transition-[transform,color] duration-150 ease-salida hover:text-tinta active:scale-[0.97] disabled:pointer-events-none"
+          className="grid size-10 select-none place-items-center rounded-[8px] text-tenue transition-[transform,color] duration-150 ease-salida hover:text-tinta active:scale-[0.97] disabled:pointer-events-none sin-js:hidden"
         >
           {visible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
         </button>

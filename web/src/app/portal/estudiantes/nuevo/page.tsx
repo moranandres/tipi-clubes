@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { FormularioEstudiante } from "@/components/portal/estudiantes/FormularioEstudiante";
 import {
   AvisoDeRequisito,
@@ -10,7 +9,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { listarInstitucionesParaFormulario } from "@/lib/api/clubes";
 import { RUTA_ESTUDIANTES } from "@/lib/portal/filtros-estudiantes";
@@ -97,9 +95,7 @@ export default function PaginaNuevoEstudiante() {
         titulo="Nuevo estudiante"
         detalle="El sistema asigna un código interno al guardar. Después registra la autorización de participación firmada por su representante: sin ella no se puede aprobar su inscripción a un club."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario del estudiante." />}>
-        <Contenido />
-      </Suspense>
+      <Contenido />
     </div>
   );
 }

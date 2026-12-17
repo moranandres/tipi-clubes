@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Ban, Lock, XCircle } from "lucide-react";
-import { Suspense } from "react";
 import {
   AvisoDenegado,
   AvisoNoEncontrado,
@@ -12,7 +11,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ResolverConMotivo } from "@/components/portal/formularios/ResolverConMotivo";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
@@ -277,9 +275,7 @@ export default function PaginaRetiro(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_RETIROS}>Volver a retiros</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando la solicitud de retiro." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

@@ -1,7 +1,4 @@
-import {
-  EsqueletoFichasPorEstado,
-  FichasPorEstado,
-} from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   ESTADOS_DE_ADHESION,
@@ -35,8 +32,4 @@ export function ResumenDeInstituciones({ filtros, conteos }: Props) {
       }))}
     />
   );
-}
-
-export function EsqueletoResumenDeInstituciones() {
-  return <EsqueletoFichasPorEstado cantidad={ESTADOS_DE_ADHESION.length} />;
 }

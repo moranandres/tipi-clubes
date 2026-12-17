@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import {
   type OpcionDeCompetencia,
   type OpcionDeIntegrante,
@@ -14,7 +13,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { listarClubesParaFormulario } from "@/lib/api/clubes";
 import {
@@ -173,9 +171,7 @@ export default function PaginaNuevaParticipacion({ searchParams }: Props) {
         titulo="Registrar participación"
         detalle="Inscribe a un integrante del club en una categoría de una edición. El puesto y el reconocimiento puedes completarlos después, desde que empieza la edición."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario de la participación." />}>
-        <Contenido searchParams={searchParams} />
-      </Suspense>
+      <Contenido searchParams={searchParams} />
     </div>
   );
 }

@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CalendarDays, CircleAlert, Plus, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
-import {
-  EsqueletoResumenDeActividades,
-  ResumenDeActividades,
-} from "@/components/portal/actividades/ResumenDeActividades";
+import { ResumenDeActividades } from "@/components/portal/actividades/ResumenDeActividades";
 import { FiltrosActividades } from "@/components/portal/actividades/FiltrosActividades";
 import { TablaActividades } from "@/components/portal/actividades/TablaActividades";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
@@ -15,8 +10,6 @@ import {
   ProveedorDeBusqueda,
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { AvisoDeResultado } from "@/components/portal/formularios/PiezasDeGestion";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
@@ -40,6 +33,7 @@ import { opcionesConNombre } from "@/lib/portal/opciones";
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { esDocente, puedeGestionarActividades } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Actividades y sesiones",
@@ -50,7 +44,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-56", "md:w-44", "md:w-44"];
 const AVISO_DE_ELIMINACION = "actividad-eliminada";
 
 function alcanceDe(rol?: string): string {
@@ -140,7 +133,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const { elementos, total, pagina, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeActividades({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeActividades({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -206,25 +199,15 @@ export default function PaginaActividades({ searchParams }: PageProps<"/portal/a
             y carga sus evidencias.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionPrincipal parametros={searchParams} />
-        </Suspense>
+        <AccionPrincipal parametros={searchParams} />
       </div>
-      <Suspense fallback={null}>
-        <AvisoDeAccion parametros={searchParams} />
-      </Suspense>
+      <AvisoDeAccion parametros={searchParams} />
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
-        <Suspense fallback={<EsqueletoResumenDeActividades />}>
-          <Resumen parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
+        <Resumen parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando la lista de actividades." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

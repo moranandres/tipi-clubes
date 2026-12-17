@@ -74,6 +74,7 @@ export function FormularioCompetencia({ competenciaId, iniciales }: Props) {
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

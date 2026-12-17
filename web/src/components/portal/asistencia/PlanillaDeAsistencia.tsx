@@ -151,7 +151,7 @@ export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
   const filaPorId = new Map(filas.map((fila) => [fila.estudianteId, fila]));
 
   return (
-    <form ref={formulario} onSubmit={alEnviar} noValidate aria-label="Planilla de asistencia">
+    <form method="post" ref={formulario} onSubmit={alEnviar} noValidate aria-label="Planilla de asistencia">
       <ConteoDePlanilla conteo={conteo} />
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -273,7 +273,7 @@ export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
                 <button
                   type="button"
                   onClick={() => abrirObservacion(registro.estudianteId)}
-                  className="mt-2 inline-flex h-9 select-none items-center gap-1.5 rounded-[8px] px-2 text-sm font-medium text-tenue transition-[transform,background-color,color] duration-150 ease-salida hover:bg-superficie-alta hover:text-tinta active:scale-[0.97]"
+                  className="sin-js:hidden mt-2 inline-flex h-9 select-none items-center gap-1.5 rounded-[8px] px-2 text-sm font-medium text-tenue transition-[transform,background-color,color] duration-150 ease-salida hover:bg-superficie-alta hover:text-tinta active:scale-[0.97]"
                 >
                   <MessageSquarePlus aria-hidden="true" size={16} />
                   Agregar observación

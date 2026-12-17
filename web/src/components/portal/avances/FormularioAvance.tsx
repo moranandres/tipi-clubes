@@ -168,6 +168,7 @@ export function FormularioAvance({
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

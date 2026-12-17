@@ -107,7 +107,7 @@ export function ResolverConMotivo({
       </h2>
       <p className="mt-2 text-[0.9375rem] text-tenue">{descripcion}</p>
       {abierto ? (
-        <form ref={formulario} onSubmit={alEnviar} noValidate className="mt-4">
+        <form method="post" ref={formulario} onSubmit={alEnviar} noValidate className="mt-4">
           {detalle ? <div className="mb-4">{detalle}</div> : null}
           <CampoTextoLargo
             etiqueta="Motivo"
@@ -145,7 +145,7 @@ export function ResolverConMotivo({
           </div>
         </form>
       ) : (
-        <Boton variante={variante} textoCargando="" className="mt-4 w-full" onClick={abrir}>
+        <Boton avisoSinJavaScript variante={variante} textoCargando="" className="mt-4 w-full" onClick={abrir}>
           {icono}
           {etiqueta}
         </Boton>

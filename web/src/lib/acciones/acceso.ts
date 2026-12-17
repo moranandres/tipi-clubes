@@ -1,6 +1,7 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { api } from "@/lib/api/cliente";
 import { intentar, type Resultado } from "@/lib/api/con-sesion";
 import {
@@ -10,12 +11,20 @@ import {
   erroresDeClaveNueva,
   esEnlaceValido,
 } from "@/lib/acceso/reglas-clave";
-import { COOKIE_SESION, RUTA_PORTAL, opcionesCookieSesion } from "@/lib/sesion/cookie";
+import {
+  COOKIE_SESION,
+  RUTA_CAMBIO_DE_CLAVE,
+  RUTA_PORTAL,
+  esDestinoDelPortal,
+  opcionesCookieSesion,
+} from "@/lib/sesion/cookie";
+import { LONGITUD_MAXIMA_DE_CREDENCIAL, iniciarSesionEnElServidor } from "@/lib/sesion/inicio";
 import { leerToken } from "@/lib/sesion/usuario";
 import {
   accionCorrecta,
   accionFallida,
   camposInvalidos,
+  type EstadoSinJavaScript,
   type ResultadoDeAccion,
 } from "./resultado";
 
@@ -200,4 +209,89 @@ export async function restablecerClave(entrada: unknown): Promise<ResultadoDeAcc
     }
   }
   return falloGeneral(resultado);
+}
+
+function campoDelFormulario(datos: FormData, campo: string, maximo: number): string {
+  const valor = datos.get(campo);
+  return typeof valor === "string" ? valor.slice(0, maximo) : "";
+}
+
+function estadoDe(
+  resultado: ResultadoDeAccion,
+  valores: Record<string, string> = {},
+): EstadoSinJavaScript {
+  return resultado.ok
+    ? { tipo: "exito", mensaje: resultado.mensaje, errores: {}, valores }
+    : { tipo: "error", mensaje: resultado.mensaje, errores: resultado.errores, valores };
+}
+
+async function destinoTrasEntrar(): Promise<string> {
+  const referencia = (await headers()).get("referer");
+  if (!referencia) {
+    return RUTA_PORTAL;
+  }
+  try {
+    const destino = new URL(referencia).searchParams.get("destino");
+    return esDestinoDelPortal(destino) ? destino : RUTA_PORTAL;
+  } catch {
+    return RUTA_PORTAL;
+  }
+}
+
+export async function entrarSinJavaScript(
+  _previo: EstadoSinJavaScript,
+  datos: FormData,
+): Promise<EstadoSinJavaScript> {
+  const identificador = campoDelFormulario(
+    datos,
+    "identificador",
+    LONGITUD_MAXIMA_DE_CREDENCIAL + 1,
+  ).trim();
+  const password = campoDelFormulario(datos, "password", LONGITUD_MAXIMA_DE_CREDENCIAL + 1);
+  const valores = { identificador };
+
+  if (!identificador || !password) {
+    return estadoDe(
+      camposInvalidos({
+        identificador: identificador ? undefined : "Escribe tu usuario o tu correo.",
+        password: password ? undefined : "Escribe tu contraseña.",
+      }),
+      valores,
+    );
+  }
+
+  const inicio = await iniciarSesionEnElServidor(identificador, password);
+  if (inicio.estado === "rechazada") {
+    return estadoDe(accionFallida(inicio.mensaje), valores);
+  }
+
+  (await cookies()).set(
+    COOKIE_SESION,
+    inicio.token,
+    opcionesCookieSesion(inicio.duracionSegundos),
+  );
+  redirect(inicio.usuario?.debeCambiarPassword ? RUTA_CAMBIO_DE_CLAVE : await destinoTrasEntrar());
+}
+
+export async function solicitarRecuperacionSinJavaScript(
+  _previo: EstadoSinJavaScript,
+  datos: FormData,
+): Promise<EstadoSinJavaScript> {
+  const identificador = campoDelFormulario(datos, "identificador", 200).trim();
+  return estadoDe(await solicitarRecuperacion({ identificador }), { identificador });
+}
+
+export async function cambiarClavePropiaSinJavaScript(
+  _previo: EstadoSinJavaScript,
+  datos: FormData,
+): Promise<EstadoSinJavaScript> {
+  const resultado = await cambiarClavePropia({
+    actual: campoDelFormulario(datos, "actual", LONGITUD_MAXIMA_DE_CLAVE),
+    nueva: campoDelFormulario(datos, "nueva", LONGITUD_MAXIMA_DE_CLAVE),
+    confirmacion: campoDelFormulario(datos, "confirmacion", LONGITUD_MAXIMA_DE_CLAVE),
+  });
+  if (resultado.ok) {
+    redirect(resultado.destino ?? RUTA_PORTAL);
+  }
+  return estadoDe(resultado);
 }

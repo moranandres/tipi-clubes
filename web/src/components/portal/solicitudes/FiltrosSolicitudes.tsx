@@ -2,7 +2,9 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
+  CamposConservados,
   CampoDeBusqueda,
   Selector,
   useFiltrosEnUrl,
@@ -22,7 +24,7 @@ type Props = {
 };
 
 export function FiltrosSolicitudes({ filtros, instituciones, soloCodigo }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaDeSolicitudes,
     FILTROS_DE_SOLICITUDES_VACIOS,
@@ -40,6 +42,7 @@ export function FiltrosSolicitudes({ filtros, instituciones, soloCodigo }: Props
       onSubmit={alEnviar}
       className="mt-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end"
     >
+      <CamposConservados valores={{ estado: filtros.estado }} />
       <CampoDeBusqueda
         etiqueta={soloCodigo ? "Buscar por código del estudiante" : "Buscar por estudiante"}
         texto={texto}
@@ -48,6 +51,7 @@ export function FiltrosSolicitudes({ filtros, instituciones, soloCodigo }: Props
       />
       {instituciones ? (
         <Selector
+          nombre="institucion"
           etiqueta="Institución"
           valor={filtros.institucion ? String(filtros.institucion) : ""}
           opciones={instituciones.map((institucion) => ({
@@ -59,9 +63,11 @@ export function FiltrosSolicitudes({ filtros, instituciones, soloCodigo }: Props
           alCambiar={(valor) => cambiar({ institucion: valor ? Number(valor) : null })}
         />
       ) : null}
+      <BotonAplicarFiltros />
       <BotonQuitarFiltros
         visible={hayFiltrosDeSolicitudes(filtros) || texto.trim() !== ""}
         alPulsar={quitar}
+        href={rutaSinFiltros}
       />
     </form>
   );

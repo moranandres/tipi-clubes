@@ -53,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
+      data-scroll-behavior="smooth"
       className={`${fuenteTexto.variable} ${fuenteMono.variable} antialiased`}
       suppressHydrationWarning
     >

@@ -2,7 +2,9 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
+  CamposConservados,
   CampoDeBusqueda,
   Selector,
   SelectorDeFecha,
@@ -26,7 +28,7 @@ type Props = {
 };
 
 export function FiltrosCertificados({ filtros, instituciones, clubes, minima }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaDeCertificados,
     FILTROS_DE_CERTIFICADOS_VACIOS,
@@ -44,6 +46,7 @@ export function FiltrosCertificados({ filtros, instituciones, clubes, minima }: 
       onSubmit={alEnviar}
       className="mt-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end"
     >
+      <CamposConservados valores={{ estado: filtros.estado }} />
       <CampoDeBusqueda
         etiqueta="Buscar"
         texto={texto}
@@ -52,6 +55,7 @@ export function FiltrosCertificados({ filtros, instituciones, clubes, minima }: 
       />
       {instituciones ? (
         <Selector
+          nombre="institucion"
           etiqueta="Institución"
           valor={filtros.institucion ? String(filtros.institucion) : ""}
           opciones={instituciones}
@@ -61,6 +65,7 @@ export function FiltrosCertificados({ filtros, instituciones, clubes, minima }: 
         />
       ) : null}
       <Selector
+        nombre="club"
         etiqueta="Club"
         valor={filtros.club ? String(filtros.club) : ""}
         opciones={clubes}
@@ -69,6 +74,7 @@ export function FiltrosCertificados({ filtros, instituciones, clubes, minima }: 
         alCambiar={(valor) => cambiar({ club: valor ? Number(valor) : null })}
       />
       <Selector
+        nombre="tipo"
         etiqueta="Tipo"
         valor={filtros.tipo ?? ""}
         opciones={OPCIONES_DE_TIPO_DE_CERTIFICADO}
@@ -78,19 +84,26 @@ export function FiltrosCertificados({ filtros, instituciones, clubes, minima }: 
       />
       <div className="grid grid-cols-2 gap-3 md:contents">
         <SelectorDeFecha
+          nombre="desde"
           etiqueta="Emitidos desde"
           valor={filtros.desde ?? ""}
           maximo={filtros.hasta ?? undefined}
           alCambiar={(valor) => cambiar({ desde: valor })}
         />
         <SelectorDeFecha
+          nombre="hasta"
           etiqueta="Hasta"
           valor={filtros.hasta ?? ""}
           minimo={filtros.desde ?? undefined}
           alCambiar={(valor) => cambiar({ hasta: valor })}
         />
       </div>
-      <BotonQuitarFiltros visible={hayFiltrosDeCertificados(filtros)} alPulsar={quitar} />
+      <BotonAplicarFiltros />
+      <BotonQuitarFiltros
+        visible={hayFiltrosDeCertificados(filtros)}
+        alPulsar={quitar}
+        href={rutaSinFiltros}
+      />
     </form>
   );
 }

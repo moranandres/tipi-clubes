@@ -99,7 +99,7 @@ export function FormularioEjecucion({
           ? "Puedes corregir el resumen, las observaciones y los contenidos trabajados. Cada corrección queda en la auditoría."
           : "Cuéntanos qué se trabajó realmente. Al guardar, la sesión pasa a Ejecutada y se habilitan la asistencia y las evidencias."}
       </p>
-      <form ref={formulario} onSubmit={alEnviar} noValidate className="mt-4 flex flex-col gap-3">
+      <form method="post" ref={formulario} onSubmit={alEnviar} noValidate className="mt-4 flex flex-col gap-3">
         <CampoTextoLargo
           etiqueta="Resumen de lo impartido"
           name="resumen"

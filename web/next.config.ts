@@ -38,6 +38,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  logging: {
+    serverFunctions: false,
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "6mb",

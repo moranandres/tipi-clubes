@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Info, Users } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { PanelDeEmision } from "@/components/portal/certificados/PanelDeEmision";
 import { ResultadoDelParticipante } from "@/components/portal/certificados/ResultadoDelParticipante";
@@ -13,7 +12,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { PuntoDeEstado } from "@/components/portal/PuntoDeEstado";
 import { listarParticipantesDeCurso, type ParticipanteDeCurso } from "@/lib/api/certificados";
@@ -206,9 +204,7 @@ export default function PaginaParticipantesDelCurso({ params }: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_EMITIR_CERTIFICADO}>Volver a la emisión</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando los participantes del curso." />}>
-        <Contenido params={params} />
-      </Suspense>
+      <Contenido params={params} />
     </div>
   );
 }

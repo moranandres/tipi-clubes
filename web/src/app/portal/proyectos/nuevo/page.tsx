@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import {
   AvisoDeRequisito,
   AvisoSinServicio,
@@ -9,7 +8,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { FormularioProyecto } from "@/components/portal/proyectos/FormularioProyecto";
 import { listarClubesParaFormulario } from "@/lib/api/clubes";
@@ -93,9 +91,7 @@ export default function PaginaNuevoProyecto({ searchParams }: Props) {
         titulo="Registrar proyecto"
         detalle="El proyecto empieza En desarrollo. Su tutor registra los avances con el porcentaje logrado y, al terminarlo, el resultado final con sus evidencias."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario del proyecto." />}>
-        <Contenido searchParams={searchParams} />
-      </Suspense>
+      <Contenido searchParams={searchParams} />
     </div>
   );
 }

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { BookMarked, CircleAlert, Plus, SearchX, ShieldAlert, Trophy } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import {
   BotonReintentar,
@@ -11,12 +9,9 @@ import {
 } from "@/components/portal/Busqueda";
 import { FiltrosParticipaciones } from "@/components/portal/competencias/FiltrosParticipaciones";
 import {
-  EsqueletoResumenDeParticipaciones,
   ResumenDeParticipaciones,
 } from "@/components/portal/competencias/ResumenDeParticipaciones";
 import { TablaParticipaciones } from "@/components/portal/competencias/TablaParticipaciones";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { AvisoDeResultado } from "@/components/portal/formularios/PiezasDeGestion";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
@@ -42,6 +37,7 @@ import { opcionesConNombre } from "@/lib/portal/opciones";
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { esDocente, puedeRegistrarParticipaciones, soloVeDatosMinimos } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Competencias",
@@ -52,7 +48,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-52", "md:w-52"];
 const AVISO_ELIMINADA = "eliminada";
 
 function alcanceDe(rol?: string): string {
@@ -150,7 +145,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const { elementos, total, pagina, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeParticipaciones({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeParticipaciones({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -218,25 +213,15 @@ export default function PaginaCompetencias({ searchParams }: PageProps<"/portal/
             activos con la autorización de participación otorgada.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionesPrincipales />
-        </Suspense>
+        <AccionesPrincipales />
       </div>
-      <Suspense fallback={null}>
-        <AvisoDeEliminacion parametros={searchParams} />
-      </Suspense>
+      <AvisoDeEliminacion parametros={searchParams} />
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
-        <Suspense fallback={<EsqueletoResumenDeParticipaciones />}>
-          <Resumen parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
+        <Resumen parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando las participaciones." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

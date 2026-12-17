@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { CircleAlert, DatabaseBackup, MailWarning, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { BotonReintentar, ProveedorDeBusqueda, ZonaDeResultados } from "@/components/portal/Busqueda";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { AvisoSinAcceso } from "@/components/portal/formularios/AvisosDeGestion";
 import { CONTENEDOR_DE_GESTION } from "@/components/portal/formularios/PiezasDeGestion";
 import { Paginacion } from "@/components/portal/Paginacion";
@@ -27,6 +24,7 @@ import { enteroPositivo, primerValor, type ParametrosDeBusqueda } from "@/lib/po
 import { puedeAdministrarRespaldos } from "@/lib/portal/permisos";
 import { RESPALDOS_POR_PAGINA, rutaDeRespaldos } from "@/lib/portal/reglas-respaldos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Respaldos",
@@ -38,33 +36,6 @@ type PropsConParametros = {
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
 const ID_MOTIVO_DE_LISTA = "motivo-sin-verificacion";
-
-function EsqueletoDeEstado() {
-  return (
-    <div aria-busy="true" className="mt-8">
-      <p className="sr-only" role="status">
-        Cargando el estado de los respaldos.
-      </p>
-      <div aria-hidden="true" className="rounded-pieza bg-superficie p-5 motion-safe:animate-pulse sm:p-6">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
-          <div>
-            <div className="h-7 w-80 max-w-full rounded-full bg-superficie-alta" />
-            <div className="mt-3 h-4 w-[32rem] max-w-full rounded-full bg-superficie-alta" />
-          </div>
-          <div className="h-11 rounded-control bg-superficie-alta" />
-        </div>
-        <div className="mt-8 grid gap-5 border-t border-linea pt-6 sm:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2, 3, 4].map((indice) => (
-            <div key={indice}>
-              <div className="h-3.5 w-32 rounded-full bg-superficie-alta" />
-              <div className="mt-2.5 h-4 w-44 rounded-full bg-superficie-alta" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 async function Estado() {
   const resultado = await consultarEstadoDeRespaldos();
@@ -95,33 +66,6 @@ async function Estado() {
   }
 
   return <EstadoDeRespaldos estado={resultado.datos} ahora={resultado.consultadoEn} />;
-}
-
-function EsqueletoDeCorreo() {
-  return (
-    <div aria-busy="true">
-      <p className="sr-only" role="status">
-        Cargando la configuración del correo.
-      </p>
-      <div aria-hidden="true" className="rounded-pieza bg-superficie p-5 motion-safe:animate-pulse sm:p-6">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
-          <div>
-            <div className="h-6 w-72 max-w-full rounded-full bg-superficie-alta" />
-            <div className="mt-3 h-4 w-[28rem] max-w-full rounded-full bg-superficie-alta" />
-          </div>
-          <div className="h-11 rounded-control bg-superficie-alta" />
-        </div>
-        <div className="mt-8 grid gap-5 border-t border-linea pt-6 sm:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((indice) => (
-            <div key={indice}>
-              <div className="h-3.5 w-28 rounded-full bg-superficie-alta" />
-              <div className="mt-2.5 h-4 w-44 rounded-full bg-superficie-alta" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
 }
 
 async function AvisosPorCorreo() {
@@ -193,7 +137,7 @@ async function Historial({ parametros }: PropsConParametros) {
   const { elementos, total, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeRespaldos(totalPaginas));
+    return <Redireccion destino={rutaDeRespaldos(totalPaginas)} />;
   }
 
   const datos = estado.estado === "ok" ? estado.datos : null;
@@ -255,17 +199,13 @@ async function Contenido({ parametros }: PropsConParametros) {
 
   return (
     <>
-      <Suspense fallback={<EsqueletoDeEstado />}>
-        <Estado />
-      </Suspense>
+      <Estado />
       <section aria-labelledby="avisos-por-correo" className="mt-12">
         <h2 id="avisos-por-correo" className="text-lg font-medium">
           Avisos por correo
         </h2>
         <div className="mt-3">
-          <Suspense fallback={<EsqueletoDeCorreo />}>
-            <AvisosPorCorreo />
-          </Suspense>
+          <AvisosPorCorreo />
         </div>
       </section>
       <section aria-labelledby="historial-de-respaldos" className="mt-12">
@@ -274,9 +214,7 @@ async function Contenido({ parametros }: PropsConParametros) {
         </h2>
         <div className="mt-3">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando el historial de respaldos." />}>
-              <Historial parametros={parametros} />
-            </Suspense>
+            <Historial parametros={parametros} />
           </ZonaDeResultados>
         </div>
       </section>
@@ -294,9 +232,7 @@ export default function PaginaRespaldos({ searchParams }: PageProps<"/portal/res
         técnico, no desde el portal.
       </p>
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoDeEstado />}>
-          <Contenido parametros={searchParams} />
-        </Suspense>
+        <Contenido parametros={searchParams} />
       </ProveedorDeBusqueda>
     </div>
   );

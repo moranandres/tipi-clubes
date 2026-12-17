@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarX2 } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { AvisoDenegado, AvisoNoEncontrado, AvisoSinServicio } from "@/components/portal/formularios/AvisosDeGestion";
 import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import {
   EstadoDeSeguimiento,
@@ -149,9 +147,7 @@ export default function PaginaSeguimientoDeClub(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_SEGUIMIENTO}>Volver al seguimiento</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando el seguimiento del club." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

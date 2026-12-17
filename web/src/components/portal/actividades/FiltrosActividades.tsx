@@ -2,7 +2,9 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
+  CamposConservados,
   CampoDeBusqueda,
   Selector,
   SelectorDeFecha,
@@ -24,7 +26,7 @@ type Props = {
 };
 
 export function FiltrosActividades({ filtros, instituciones, clubes, cursos }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaDeActividades,
     FILTROS_DE_ACTIVIDADES_VACIOS,
@@ -42,6 +44,7 @@ export function FiltrosActividades({ filtros, instituciones, clubes, cursos }: P
       onSubmit={alEnviar}
       className="mt-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end"
     >
+      <CamposConservados valores={{ estado: filtros.estado }} />
       <CampoDeBusqueda
         etiqueta="Buscar por tema"
         texto={texto}
@@ -50,6 +53,7 @@ export function FiltrosActividades({ filtros, instituciones, clubes, cursos }: P
       />
       {instituciones ? (
         <Selector
+          nombre="institucion"
           etiqueta="Institución"
           valor={filtros.institucion ? String(filtros.institucion) : ""}
           opciones={instituciones}
@@ -61,6 +65,7 @@ export function FiltrosActividades({ filtros, instituciones, clubes, cursos }: P
         />
       ) : null}
       <Selector
+        nombre="club"
         etiqueta="Club"
         valor={filtros.club ? String(filtros.club) : ""}
         opciones={clubes}
@@ -70,6 +75,7 @@ export function FiltrosActividades({ filtros, instituciones, clubes, cursos }: P
       />
       {filtros.club && cursos.length > 0 ? (
         <Selector
+          nombre="curso"
           etiqueta="Curso"
           valor={filtros.curso ? String(filtros.curso) : ""}
           opciones={cursos}
@@ -80,21 +86,25 @@ export function FiltrosActividades({ filtros, instituciones, clubes, cursos }: P
       ) : null}
       <div className="grid grid-cols-2 gap-3 md:contents">
         <SelectorDeFecha
+          nombre="desde"
           etiqueta="Desde"
           valor={filtros.desde ?? ""}
           maximo={filtros.hasta ?? undefined}
           alCambiar={(valor) => cambiar({ desde: valor })}
         />
         <SelectorDeFecha
+          nombre="hasta"
           etiqueta="Hasta"
           valor={filtros.hasta ?? ""}
           minimo={filtros.desde ?? undefined}
           alCambiar={(valor) => cambiar({ hasta: valor })}
         />
       </div>
+      <BotonAplicarFiltros />
       <BotonQuitarFiltros
         visible={hayFiltrosDeActividades(filtros) || texto.trim() !== ""}
         alPulsar={quitar}
+        href={rutaSinFiltros}
       />
     </form>
   );

@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { FormularioAvance } from "@/components/portal/avances/FormularioAvance";
 import { AvisoDeRequisito, AvisoSinServicio, AvisoSoloLectura } from "@/components/portal/formularios/AvisosDeGestion";
 import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { armarClubesParaAvance, listarCompetenciasEvaluables } from "@/lib/api/avances";
 import { listarClubesParaFormulario } from "@/lib/api/clubes";
@@ -103,9 +101,7 @@ export default function PaginaNuevoAvance({ searchParams }: Props) {
         titulo="Registrar avance"
         detalle="Un avance por sujeto y fecha: del estudiante con sus competencias, del proyecto con su porcentaje o del club en general."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario del avance." />}>
-        <Contenido searchParams={searchParams} />
-      </Suspense>
+      <Contenido searchParams={searchParams} />
     </div>
   );
 }

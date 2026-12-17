@@ -116,7 +116,7 @@ function Evento({ evento }: { evento: EventoVisible }) {
           aria-expanded={abierto}
           aria-controls={idDetalle}
           onClick={() => setAbierto((previo) => !previo)}
-          className="mt-3 inline-flex h-9 select-none items-center justify-center gap-1.5 rounded-control md:w-[9.5rem] bg-superficie-alta px-3 text-sm font-medium transition-[transform,background-color] duration-150 ease-salida hover:bg-linea active:scale-[0.97] md:mt-0"
+          className="sin-js:hidden mt-3 inline-flex h-9 select-none items-center justify-center gap-1.5 rounded-control md:w-[9.5rem] bg-superficie-alta px-3 text-sm font-medium transition-[transform,background-color] duration-150 ease-salida hover:bg-linea active:scale-[0.97] md:mt-0"
         >
           {abierto ? "Ocultar detalle" : "Ver detalle"}
           <ChevronDown
@@ -130,7 +130,7 @@ function Evento({ evento }: { evento: EventoVisible }) {
       <div
         id={idDetalle}
         hidden={!abierto}
-        className="entrada-mensaje mt-4 rounded-control border border-linea p-4 md:ml-[10.75rem]"
+        className="entrada-mensaje mt-4 sin-js:block rounded-control border border-linea p-4 md:ml-[10.75rem]"
       >
         <DetalleDelEvento detalle={evento.detalle} />
         <p className="cifras mt-3 text-xs text-tenue">

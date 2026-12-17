@@ -119,6 +119,7 @@ export function FormularioProyecto({ proyectoId, iniciales, integrantesIniciales
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

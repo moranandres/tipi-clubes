@@ -2,7 +2,9 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
+  CamposConservados,
   CampoDeBusqueda,
   Selector,
   useFiltrosEnUrl,
@@ -37,7 +39,7 @@ const OPCIONES_DE_MODALIDAD = MODALIDADES_DE_CURSO.map((modalidad) => ({
 }));
 
 export function FiltrosCursos({ filtros, instituciones }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaDeCursos,
     FILTROS_DE_CURSOS_VACIOS,
@@ -55,6 +57,7 @@ export function FiltrosCursos({ filtros, instituciones }: Props) {
       onSubmit={alEnviar}
       className="mt-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end"
     >
+      <CamposConservados valores={{ estado: filtros.estado }} />
       <CampoDeBusqueda
         etiqueta="Buscar por nombre"
         texto={texto}
@@ -62,6 +65,7 @@ export function FiltrosCursos({ filtros, instituciones }: Props) {
         placeholder="Scratch, Arduino"
       />
       <Selector
+        nombre="nivel"
         etiqueta="Nivel"
         valor={filtros.nivel ?? ""}
         opciones={OPCIONES_DE_NIVEL}
@@ -70,6 +74,7 @@ export function FiltrosCursos({ filtros, instituciones }: Props) {
         alCambiar={(valor) => cambiar({ nivel: (valor || null) as NivelCurso | null })}
       />
       <Selector
+        nombre="modalidad"
         etiqueta="Modalidad"
         valor={filtros.modalidad ?? ""}
         opciones={OPCIONES_DE_MODALIDAD}
@@ -79,6 +84,7 @@ export function FiltrosCursos({ filtros, instituciones }: Props) {
       />
       {instituciones ? (
         <Selector
+          nombre="institucion"
           etiqueta="Institución"
           valor={filtros.institucion ? String(filtros.institucion) : ""}
           opciones={instituciones.map((institucion) => ({
@@ -90,9 +96,11 @@ export function FiltrosCursos({ filtros, instituciones }: Props) {
           alCambiar={(valor) => cambiar({ institucion: valor ? Number(valor) : null })}
         />
       ) : null}
+      <BotonAplicarFiltros />
       <BotonQuitarFiltros
         visible={hayFiltrosDeCursos(filtros) || texto.trim() !== ""}
         alPulsar={quitar}
+        href={rutaSinFiltros}
       />
     </form>
   );

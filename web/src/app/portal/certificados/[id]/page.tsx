@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Ban, Download, Eye, Lock, TriangleAlert } from "lucide-react";
-import { Suspense } from "react";
 import {
   CodigoDeVerificacion,
   EstadoDeCertificado,
@@ -18,7 +17,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ResolverConMotivo } from "@/components/portal/formularios/ResolverConMotivo";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
@@ -276,9 +274,7 @@ export default function PaginaCertificado(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_CERTIFICADOS}>Volver a certificados</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando el certificado." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

@@ -62,21 +62,3 @@ export async function Bienvenida() {
     </header>
   );
 }
-
-export function EsqueletoBienvenida() {
-  return (
-    <div aria-hidden="true" className="motion-safe:animate-pulse">
-      <div className="flex h-9 items-center">
-        <div className="h-7 w-72 max-w-full rounded-[10px] bg-superficie-alta" />
-      </div>
-      <div className="mt-3 flex h-6 items-center">
-        <div className="h-4 w-[34rem] max-w-full rounded-full bg-superficie" />
-      </div>
-      <div className="mt-6 flex flex-wrap gap-2">
-        {["w-28", "w-36", "w-32"].map((ancho) => (
-          <div key={ancho} className={`h-10 rounded-control bg-superficie ${ancho}`} />
-        ))}
-      </div>
-    </div>
-  );
-}

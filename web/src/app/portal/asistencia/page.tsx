@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ChartColumn, CircleAlert, ClipboardList, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
 import { FiltrosDeSesiones } from "@/components/portal/asistencia/FiltrosDeSesiones";
 import { ListaDeSesiones } from "@/components/portal/asistencia/ListaDeSesiones";
 import { ResumenDeAsistenciaDelClub } from "@/components/portal/asistencia/ResumenDeAsistenciaDelClub";
@@ -12,8 +10,6 @@ import {
   ProveedorDeBusqueda,
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { listarOpcionesDeClubes, listarSesionesEjecutadas } from "@/lib/api/actividades";
 import { obtenerResumenDeAsistencia } from "@/lib/api/asistencia";
@@ -30,6 +26,7 @@ import { opcionesConNombre } from "@/lib/portal/opciones";
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { esDocente, puedeGestionarActividades, soloVeDatosMinimos } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Asistencia",
@@ -40,8 +37,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-44", "md:w-44"];
-
 function alcanceDe(rol?: string): string {
   if (tieneAlcanceGlobal(rol)) {
     return "en todas las instituciones";
@@ -103,10 +98,6 @@ async function Resumen({ parametros }: PropsConParametros) {
   );
 }
 
-function EsqueletoResumen() {
-  return <div aria-hidden="true" className="mt-6 h-6 w-80 max-w-full rounded-full bg-superficie motion-safe:animate-pulse" />;
-}
-
 async function Resultados({ parametros }: PropsConParametros) {
   const filtros = leerFiltrosDeSesiones(await parametros);
   const [usuario, resultado] = await Promise.all([
@@ -139,7 +130,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const { elementos, total, pagina, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeSesiones(RUTA_ASISTENCIA, { ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeSesiones(RUTA_ASISTENCIA, { ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -208,17 +199,11 @@ export default function PaginaAsistencia({ searchParams }: PageProps<"/portal/as
         </p>
       </div>
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
         <ZonaDeResultados>
-          <Suspense fallback={<EsqueletoResumen />}>
-            <Resumen parametros={searchParams} />
-          </Suspense>
+          <Resumen parametros={searchParams} />
           <div className="mt-10">
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando las sesiones ejecutadas." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </div>
         </ZonaDeResultados>
       </ProveedorDeBusqueda>

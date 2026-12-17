@@ -73,7 +73,7 @@ export function FormularioResultado({ participacionId, iniciales, inicioDeEdicio
   }
 
   return (
-    <form ref={formulario} onSubmit={alEnviar} noValidate aria-labelledby="titulo-resultado">
+    <form method="post" ref={formulario} onSubmit={alEnviar} noValidate aria-labelledby="titulo-resultado">
       <h2 id="titulo-resultado" className="text-lg font-medium">
         Equipo y resultado
       </h2>

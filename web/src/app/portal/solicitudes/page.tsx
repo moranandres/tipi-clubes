@@ -1,22 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CircleAlert, ClipboardList, Plus, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import {
   BotonReintentar,
   ProveedorDeBusqueda,
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { FiltrosSolicitudes } from "@/components/portal/solicitudes/FiltrosSolicitudes";
-import {
-  EsqueletoResumenDeSolicitudes,
-  ResumenDeSolicitudes,
-} from "@/components/portal/solicitudes/ResumenDeSolicitudes";
+import { ResumenDeSolicitudes } from "@/components/portal/solicitudes/ResumenDeSolicitudes";
 import { TablaSolicitudes } from "@/components/portal/solicitudes/TablaSolicitudes";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { listarInstitucionesParaFiltro } from "@/lib/api/clubes";
@@ -37,6 +30,7 @@ import {
   soloVeDatosMinimos,
 } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Solicitudes de inscripción",
@@ -47,8 +41,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-64"];
-
 function alcanceDe(rol?: string): string {
   if (tieneAlcanceGlobal(rol)) {
     return "en todas las instituciones";
@@ -141,7 +133,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const { elementos, total, pagina, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeSolicitudes({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeSolicitudes({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -207,26 +199,16 @@ export default function PaginaSolicitudes({ searchParams }: PageProps<"/portal/s
             Cada estudiante entra a un club por medio de una solicitud que pasa de Pendiente a En
             revisión y termina aprobada o rechazada.
           </p>
-          <Suspense fallback={<div className="mt-2 h-6" />}>
-            <Cabecera />
-          </Suspense>
+          <Cabecera />
         </div>
-        <Suspense fallback={null}>
-          <AccionPrincipal />
-        </Suspense>
+        <AccionPrincipal />
       </div>
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
-        <Suspense fallback={<EsqueletoResumenDeSolicitudes />}>
-          <Resumen parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
+        <Resumen parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando la lista de solicitudes." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

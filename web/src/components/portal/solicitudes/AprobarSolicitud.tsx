@@ -207,7 +207,7 @@ export function AprobarSolicitud({
         ) : null}
       </div>
 
-      <form ref={formulario} onSubmit={alEnviar} noValidate className="mt-5 flex flex-col gap-y-3">
+      <form method="post" ref={formulario} onSubmit={alEnviar} noValidate className="mt-5 flex flex-col gap-y-3">
         <CampoSeleccion
           etiqueta="Nivel asignado"
           name="nivelAsignado"

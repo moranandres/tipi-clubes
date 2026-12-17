@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { BookOpen, CalendarClock, MapPin, Settings2, UserRound } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { BarraDeCupos, horarioDelClub } from "@/components/portal/catalogo/TarjetasDeClubes";
 import {
@@ -13,7 +12,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { PuntoDeEstado } from "@/components/portal/PuntoDeEstado";
@@ -294,9 +292,7 @@ export default function PaginaClubDelCatalogo({ params }: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_CATALOGO}>Volver al catálogo de clubes</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando la ficha del club." />}>
-        <Ficha params={params} />
-      </Suspense>
+      <Ficha params={params} />
     </div>
   );
 }

@@ -26,6 +26,7 @@ export function BotonCorreoDePrueba({ destino, limite }: Props) {
   return (
     <div className="min-w-0">
       <Boton
+        avisoSinJavaScript
         variante="elevado"
         tamano="normal"
         cargando={pendiente}

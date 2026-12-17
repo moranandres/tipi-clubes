@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
   CampoDeBusqueda,
   Selector,
@@ -37,7 +38,7 @@ const OPCIONES_DE_ESTADO = ESTADOS_DE_USUARIO.map((estado) => ({
 }));
 
 export function FiltrosUsuarios({ filtros, instituciones }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaDeUsuarios,
     FILTROS_DE_USUARIOS_VACIOS,
@@ -62,6 +63,7 @@ export function FiltrosUsuarios({ filtros, instituciones }: Props) {
         placeholder="Apellidos, usuario o correo"
       />
       <Selector
+        nombre="rol"
         etiqueta="Rol"
         valor={filtros.rol ?? ""}
         opciones={OPCIONES_DE_ROL}
@@ -70,6 +72,7 @@ export function FiltrosUsuarios({ filtros, instituciones }: Props) {
         alCambiar={(valor) => cambiar({ rol: (valor || null) as RolDeUsuario | null })}
       />
       <Selector
+        nombre="institucion"
         etiqueta="Institución"
         valor={filtros.institucion ? String(filtros.institucion) : ""}
         opciones={instituciones.map((institucion) => ({
@@ -81,6 +84,7 @@ export function FiltrosUsuarios({ filtros, instituciones }: Props) {
         alCambiar={(valor) => cambiar({ institucion: valor ? Number(valor) : null })}
       />
       <Selector
+        nombre="estado"
         etiqueta="Estado"
         valor={filtros.estado ?? ""}
         opciones={OPCIONES_DE_ESTADO}
@@ -88,9 +92,11 @@ export function FiltrosUsuarios({ filtros, instituciones }: Props) {
         className="md:w-40"
         alCambiar={(valor) => cambiar({ estado: (valor || null) as EstadoUsuario | null })}
       />
+      <BotonAplicarFiltros />
       <BotonQuitarFiltros
         visible={hayFiltrosDeUsuarios(filtros) || texto.trim() !== ""}
         alPulsar={quitar}
+        href={rutaSinFiltros}
       />
     </form>
   );

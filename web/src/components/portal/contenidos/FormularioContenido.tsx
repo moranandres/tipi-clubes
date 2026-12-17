@@ -104,6 +104,7 @@ export function FormularioContenido({ contenidoId, iniciales, actividades }: Pro
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

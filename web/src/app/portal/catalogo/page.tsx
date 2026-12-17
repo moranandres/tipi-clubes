@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CircleAlert, LayoutGrid, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import {
   BotonReintentar,
@@ -11,12 +9,8 @@ import {
 } from "@/components/portal/Busqueda";
 import { FiltrosCatalogo } from "@/components/portal/catalogo/FiltrosCatalogo";
 import { OfertaDeInstitucion } from "@/components/portal/catalogo/OfertaDeInstitucion";
-import {
-  EsqueletoResumenDelCatalogo,
-  ResumenDelCatalogo,
-} from "@/components/portal/catalogo/ResumenDelCatalogo";
+import { ResumenDelCatalogo } from "@/components/portal/catalogo/ResumenDelCatalogo";
 import { TarjetasDeClubes } from "@/components/portal/catalogo/TarjetasDeClubes";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { Paginacion } from "@/components/portal/Paginacion";
 import {
   contarClubesDelCatalogoPorEstado,
@@ -34,6 +28,7 @@ import {
 import { ESTADOS_DE_CLUB } from "@/lib/portal/filtros-clubes";
 import type { OpcionDeFormulario } from "@/lib/portal/opciones";
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Catálogo de clubes",
@@ -44,32 +39,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = [
-  "sm:col-span-2",
-  "min-w-0",
-  "min-w-0",
-  "min-w-0",
-  "min-w-0",
-  "min-w-0",
-  "min-w-0",
-  "min-w-0",
-];
-
-function EsqueletoDeFiltrosDelCatalogo() {
-  return (
-    <div aria-hidden="true" className="mt-6 grid gap-4 motion-safe:animate-pulse sm:grid-cols-2 lg:grid-cols-4">
-      {ANCHOS_DE_FILTROS.map((ancho, indice) => (
-        <div key={indice} className={ancho}>
-          <div className="flex h-[1.40625rem] items-center">
-            <div className="h-3.5 w-28 rounded-full bg-superficie" />
-          </div>
-          <div className="mt-2 h-11 rounded-control bg-superficie" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 async function opcionesDeInstituciones(periodo: number | null): Promise<OpcionDeFormulario[]> {
   const delCatalogo = await listarInstitucionesDelCatalogo(periodo);
   if (delCatalogo && delCatalogo.length > 0) {
@@ -154,7 +123,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const { elementos, total, pagina, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDelCatalogo({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDelCatalogo({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -211,20 +180,12 @@ export default function PaginaCatalogo({ searchParams }: PageProps<"/portal/cata
         su horario, su docente, sus cupos y los cursos que tienen abiertos.
       </p>
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoDeFiltrosDelCatalogo />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
-        <Suspense fallback={null}>
-          <Oferta parametros={searchParams} />
-        </Suspense>
-        <Suspense fallback={<EsqueletoResumenDelCatalogo />}>
-          <Resumen parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
+        <Oferta parametros={searchParams} />
+        <Resumen parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando el catálogo de clubes." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

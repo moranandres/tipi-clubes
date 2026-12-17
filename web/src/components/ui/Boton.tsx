@@ -1,5 +1,6 @@
 import { LoaderCircle } from "lucide-react";
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
+import { AvisoSinJavaScript } from "./AvisoSinJavaScript";
 import {
   BASE_BOTON,
   TAMANOS_BOTON,
@@ -14,6 +15,8 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   textoCargando?: string;
   tamano?: TamanoBoton;
   variante?: VarianteBoton;
+  funcionaSinJavaScript?: boolean;
+  avisoSinJavaScript?: boolean;
 };
 
 const CAPA =
@@ -30,6 +33,8 @@ export function Boton({
   className = "",
   type = "button",
   onClick,
+  funcionaSinJavaScript = false,
+  avisoSinJavaScript = type === "submit",
   ...resto
 }: Props) {
   function alPulsar(evento: MouseEvent<HTMLButtonElement>) {
@@ -40,14 +45,14 @@ export function Boton({
     onClick?.(evento);
   }
 
-  return (
+  const boton = (
     <button
       {...resto}
       type={type}
       onClick={alPulsar}
       aria-busy={cargando}
       aria-disabled={cargando || undefined}
-      className={`${BASE_BOTON} ${TAMANOS_BOTON[tamano]} ${VARIANTES_BOTON[variante]} disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress ${className}`}
+      className={`${BASE_BOTON} ${TAMANOS_BOTON[tamano]} ${VARIANTES_BOTON[variante]} disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress ${funcionaSinJavaScript ? "" : "sin-js:hidden"} ${className}`}
     >
       <span className="grid">
         <span
@@ -69,5 +74,16 @@ export function Boton({
         </span>
       </span>
     </button>
+  );
+
+  if (funcionaSinJavaScript || !avisoSinJavaScript) {
+    return boton;
+  }
+
+  return (
+    <>
+      {boton}
+      <AvisoSinJavaScript />
+    </>
   );
 }

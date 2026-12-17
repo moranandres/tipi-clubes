@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { GraduationCap, Trophy } from "lucide-react";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { SelectorDeDestino } from "@/components/portal/certificados/SelectorDeDestino";
 import { AvisoSinServicio, AvisoSoloLectura } from "@/components/portal/formularios/AvisosDeGestion";
 import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { listarCursosParaCertificar } from "@/lib/api/certificados";
 import { listarParticipacionesDelAlcance } from "@/lib/api/competencias";
@@ -180,9 +179,7 @@ export default function PaginaEmitirCertificado() {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_CERTIFICADOS}>Volver a certificados</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando los cursos y las participaciones." />}>
-        <Contenido />
-      </Suspense>
+      <Contenido />
     </div>
   );
 }

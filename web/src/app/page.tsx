@@ -6,6 +6,8 @@ import { Hero } from "@/components/landing/Hero";
 import { Navegacion } from "@/components/landing/Navegacion";
 import { Pie } from "@/components/landing/Pie";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };

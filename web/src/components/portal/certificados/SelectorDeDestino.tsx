@@ -45,7 +45,7 @@ export function SelectorDeDestino({
   }
 
   return (
-    <form ref={formulario} onSubmit={alEnviar} noValidate aria-label={`Elegir ${etiqueta.toLowerCase()}`}>
+    <form method="post" ref={formulario} onSubmit={alEnviar} noValidate aria-label={`Elegir ${etiqueta.toLowerCase()}`}>
       <CampoSeleccion
         etiqueta={etiqueta}
         name={nombre}

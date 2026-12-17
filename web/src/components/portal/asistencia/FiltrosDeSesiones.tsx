@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
   Selector,
   SelectorDeFecha,
@@ -23,7 +24,7 @@ type Props = {
 };
 
 export function FiltrosDeSesiones({ base, filtros, instituciones, clubes }: Props) {
-  const { cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     (siguientes) => rutaDeSesiones(base, siguientes),
     FILTROS_DE_SESIONES_VACIOS,
@@ -43,6 +44,7 @@ export function FiltrosDeSesiones({ base, filtros, instituciones, clubes }: Prop
     >
       {instituciones ? (
         <Selector
+          nombre="institucion"
           etiqueta="Institución"
           valor={filtros.institucion ? String(filtros.institucion) : ""}
           opciones={instituciones}
@@ -52,6 +54,7 @@ export function FiltrosDeSesiones({ base, filtros, instituciones, clubes }: Prop
         />
       ) : null}
       <Selector
+        nombre="club"
         etiqueta="Club"
         valor={filtros.club ? String(filtros.club) : ""}
         opciones={clubes}
@@ -61,19 +64,26 @@ export function FiltrosDeSesiones({ base, filtros, instituciones, clubes }: Prop
       />
       <div className="grid grid-cols-2 gap-3 md:contents">
         <SelectorDeFecha
+          nombre="desde"
           etiqueta="Desde"
           valor={filtros.desde ?? ""}
           maximo={filtros.hasta ?? undefined}
           alCambiar={(valor) => cambiar({ desde: valor })}
         />
         <SelectorDeFecha
+          nombre="hasta"
           etiqueta="Hasta"
           valor={filtros.hasta ?? ""}
           minimo={filtros.desde ?? undefined}
           alCambiar={(valor) => cambiar({ hasta: valor })}
         />
       </div>
-      <BotonQuitarFiltros visible={hayFiltrosDeSesiones(filtros)} alPulsar={quitar} />
+      <BotonAplicarFiltros />
+      <BotonQuitarFiltros
+        visible={hayFiltrosDeSesiones(filtros)}
+        alPulsar={quitar}
+        href={rutaSinFiltros}
+      />
     </form>
   );
 }

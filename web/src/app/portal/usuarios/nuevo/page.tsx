@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import {
   AvisoSinAcceso,
   AvisoSinServicio,
@@ -8,7 +7,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { FormularioUsuario } from "@/components/portal/usuarios/FormularioUsuario";
 import { listarInstitucionesParaFormulario } from "@/lib/api/clubes";
@@ -68,9 +66,7 @@ export default function PaginaNuevaCuenta() {
         titulo="Nueva cuenta"
         detalle="La cuenta queda activa con una contraseña temporal que la persona deberá cambiar en su primer ingreso."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario de la cuenta." />}>
-        <Contenido />
-      </Suspense>
+      <Contenido />
     </div>
   );
 }

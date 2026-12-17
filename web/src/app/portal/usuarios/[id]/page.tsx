@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { History } from "lucide-react";
-import { Suspense } from "react";
 import {
   AvisoDenegado,
   AvisoNoEncontrado,
@@ -14,7 +13,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { EstadoDelUsuario } from "@/components/portal/usuarios/EstadoDelUsuario";
@@ -192,11 +190,7 @@ export default function PaginaCuentaDeUsuario(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_USUARIOS}>Volver a usuarios</EnlaceVolver>
-      <Suspense
-        fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando la cuenta de usuario." />}
-      >
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

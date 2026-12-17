@@ -1,7 +1,4 @@
-import {
-  EsqueletoFichasPorEstado,
-  FichasPorEstado,
-} from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   ESTADOS_DE_ESTUDIANTE,
@@ -36,15 +33,6 @@ export function ResumenDeEstudiantes({ filtros, conteos }: Props) {
           pagina: 1,
         }),
       }))}
-    />
-  );
-}
-
-export function EsqueletoResumenDeEstudiantes() {
-  return (
-    <EsqueletoFichasPorEstado
-      cantidad={ESTADOS_DE_ESTUDIANTE.length}
-      columnas={COLUMNAS_DE_TRES_FICHAS}
     />
   );
 }

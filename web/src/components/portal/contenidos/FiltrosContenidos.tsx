@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
   CampoDeBusqueda,
   Selector,
@@ -37,7 +38,7 @@ const OPCIONES_DE_ESTADO = ESTADOS_DE_CONTENIDO.map((estado) => ({
 }));
 
 export function FiltrosContenidos({ filtros }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaDeContenidos,
     FILTROS_DE_CONTENIDOS_VACIOS,
@@ -62,6 +63,7 @@ export function FiltrosContenidos({ filtros }: Props) {
         placeholder="Por ejemplo, Arduino o Python"
       />
       <Selector
+        nombre="tipo"
         etiqueta="Tipo"
         valor={filtros.tipo ?? ""}
         opciones={OPCIONES_DE_TIPO}
@@ -69,6 +71,7 @@ export function FiltrosContenidos({ filtros }: Props) {
         alCambiar={(valor) => cambiar({ tipo: (valor || null) as TipoContenido | null })}
       />
       <Selector
+        nombre="estado"
         etiqueta="Estado"
         valor={filtros.estado ?? ""}
         opciones={OPCIONES_DE_ESTADO}
@@ -76,9 +79,11 @@ export function FiltrosContenidos({ filtros }: Props) {
         className="md:w-40"
         alCambiar={(valor) => cambiar({ estado: (valor || null) as EstadoContenido | null })}
       />
+      <BotonAplicarFiltros />
       <BotonQuitarFiltros
         visible={hayFiltrosDeContenidos(filtros) || texto.trim() !== ""}
         alPulsar={quitar}
+        href={rutaSinFiltros}
       />
     </form>
   );

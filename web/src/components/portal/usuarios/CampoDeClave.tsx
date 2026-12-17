@@ -80,7 +80,7 @@ export function CampoDeClave({ etiqueta, valor, error, ayuda, deshabilitado = fa
             aria-pressed={visible}
             aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
             disabled={deshabilitado}
-            className="grid size-10 place-items-center rounded-control text-tenue transition-[transform,background-color,color] duration-150 ease-salida hover:bg-superficie-alta hover:text-tinta active:scale-[0.97] disabled:pointer-events-none"
+            className="sin-js:hidden grid size-10 place-items-center rounded-control text-tenue transition-[transform,background-color,color] duration-150 ease-salida hover:bg-superficie-alta hover:text-tinta active:scale-[0.97] disabled:pointer-events-none"
           >
             {visible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
           </button>

@@ -1,7 +1,4 @@
-import {
-  EsqueletoFichasPorEstado,
-  FichasPorEstado,
-} from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   ESTADOS_DE_RETIRO,
@@ -35,8 +32,4 @@ export function ResumenDeRetiros({ filtros, conteos }: Props) {
       }))}
     />
   );
-}
-
-export function EsqueletoResumenDeRetiros() {
-  return <EsqueletoFichasPorEstado cantidad={ESTADOS_DE_RETIRO.length} />;
 }

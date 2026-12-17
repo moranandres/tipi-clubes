@@ -1,22 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CircleAlert, GraduationCap, SearchX, ShieldAlert, UserPlus } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import {
   BotonReintentar,
   ProveedorDeBusqueda,
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
 import { FiltrosDocentes } from "@/components/portal/docentes/FiltrosDocentes";
-import {
-  EsqueletoResumenDeDocentes,
-  ResumenDeDocentes,
-} from "@/components/portal/docentes/ResumenDeDocentes";
+import { ResumenDeDocentes } from "@/components/portal/docentes/ResumenDeDocentes";
 import { TablaDocentes } from "@/components/portal/docentes/TablaDocentes";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { listarInstitucionesParaFiltro } from "@/lib/api/clubes";
@@ -32,6 +25,7 @@ import { tieneAlcanceGlobal } from "@/lib/portal/menu";
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { esDocente, puedeGestionarDocentes } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Docentes",
@@ -42,8 +36,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-48", "md:w-72"];
-
 function alcanceDe(rol?: string): string {
   return tieneAlcanceGlobal(rol) ? "en todas las instituciones" : "en tu institución";
 }
@@ -111,7 +103,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const global = tieneAlcanceGlobal(usuario?.rol);
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeDocentes({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeDocentes({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -185,17 +177,11 @@ async function Contenido({ parametros }: PropsConParametros) {
 
   return (
     <>
-      <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-        <Filtros parametros={parametros} />
-      </Suspense>
-      <Suspense fallback={<EsqueletoResumenDeDocentes />}>
-        <Resumen parametros={parametros} />
-      </Suspense>
+      <Filtros parametros={parametros} />
+      <Resumen parametros={parametros} />
       <div className="mt-8">
         <ZonaDeResultados>
-          <Suspense fallback={<EsqueletoLista mensaje="Cargando la lista de docentes." />}>
-            <Resultados parametros={parametros} />
-          </Suspense>
+          <Resultados parametros={parametros} />
         </ZonaDeResultados>
       </div>
     </>
@@ -212,24 +198,10 @@ export default function PaginaDocentes({ searchParams }: PageProps<"/portal/doce
             Docentes coordinadores de club de cada institución, con su cuenta de acceso al portal.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionPrincipal />
-        </Suspense>
+        <AccionPrincipal />
       </div>
       <ProveedorDeBusqueda>
-        <Suspense
-          fallback={
-            <>
-              <EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />
-              <EsqueletoResumenDeDocentes />
-              <div className="mt-8">
-                <EsqueletoLista mensaje="Cargando la lista de docentes." />
-              </div>
-            </>
-          }
-        >
-          <Contenido parametros={searchParams} />
-        </Suspense>
+        <Contenido parametros={searchParams} />
       </ProveedorDeBusqueda>
     </div>
   );

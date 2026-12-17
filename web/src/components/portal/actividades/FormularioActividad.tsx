@@ -148,6 +148,7 @@ export function FormularioActividad({
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

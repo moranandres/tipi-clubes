@@ -71,7 +71,7 @@ export function ResultadoDelParticipante({
   }
 
   return (
-    <form id={idFormulario} onSubmit={alEnviar} noValidate aria-label={`Resultado de ${estudiante}`}>
+    <form method="post" id={idFormulario} onSubmit={alEnviar} noValidate aria-label={`Resultado de ${estudiante}`}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
         <div className="min-w-0 sm:flex-1">
           <CampoSeleccion

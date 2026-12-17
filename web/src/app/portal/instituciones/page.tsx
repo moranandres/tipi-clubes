@@ -1,21 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Building2, CircleAlert, Plus, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import {
   BotonReintentar,
   ProveedorDeBusqueda,
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { FiltrosInstituciones } from "@/components/portal/instituciones/FiltrosInstituciones";
-import {
-  EsqueletoResumenDeInstituciones,
-  ResumenDeInstituciones,
-} from "@/components/portal/instituciones/ResumenDeInstituciones";
+import { ResumenDeInstituciones } from "@/components/portal/instituciones/ResumenDeInstituciones";
 import { TablaInstituciones } from "@/components/portal/instituciones/TablaInstituciones";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
@@ -31,6 +24,7 @@ import { tieneAlcanceGlobal } from "@/lib/portal/menu";
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { puedeAdministrarInstituciones } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Instituciones",
@@ -41,8 +35,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-48"];
-
 async function AccionPrincipal() {
   const usuario = await exigirSesion();
 
@@ -101,7 +93,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const gestionable = puedeAdministrarInstituciones(usuario?.rol);
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeInstituciones({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeInstituciones({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -158,7 +150,7 @@ async function Contenido({ parametros }: PropsConParametros) {
 
   if (usuario && !tieneAlcanceGlobal(usuario.rol)) {
     if (usuario.institucionId) {
-      redirect(`${RUTA_INSTITUCIONES}/${usuario.institucionId}`);
+      return <Redireccion destino={`${RUTA_INSTITUCIONES}/${usuario.institucionId}`} />;
     }
     return (
       <div className="mt-8">
@@ -171,17 +163,11 @@ async function Contenido({ parametros }: PropsConParametros) {
 
   return (
     <ProveedorDeBusqueda>
-      <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-        <Filtros parametros={parametros} />
-      </Suspense>
-      <Suspense fallback={<EsqueletoResumenDeInstituciones />}>
-        <Resumen parametros={parametros} />
-      </Suspense>
+      <Filtros parametros={parametros} />
+      <Resumen parametros={parametros} />
       <div className="mt-8">
         <ZonaDeResultados>
-          <Suspense fallback={<EsqueletoLista mensaje="Cargando la lista de instituciones." />}>
-            <Resultados parametros={parametros} />
-          </Suspense>
+          <Resultados parametros={parametros} />
         </ZonaDeResultados>
       </div>
     </ProveedorDeBusqueda>
@@ -199,23 +185,9 @@ export default function PaginaInstituciones({ searchParams }: PageProps<"/portal
             su responsable institucional.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionPrincipal />
-        </Suspense>
+        <AccionPrincipal />
       </div>
-      <Suspense
-        fallback={
-          <>
-            <EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />
-            <EsqueletoResumenDeInstituciones />
-            <div className="mt-8">
-              <EsqueletoLista mensaje="Cargando la lista de instituciones." />
-            </div>
-          </>
-        }
-      >
-        <Contenido parametros={searchParams} />
-      </Suspense>
+      <Contenido parametros={searchParams} />
     </div>
   );
 }

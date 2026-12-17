@@ -177,6 +177,7 @@ export function FormularioSolicitud({ clubes, iniciales, opcionesIniciales }: Pr
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

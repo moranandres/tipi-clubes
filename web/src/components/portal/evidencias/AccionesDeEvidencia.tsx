@@ -165,7 +165,7 @@ export function AccionesDeEvidencia({
 
   if (modo === "editar") {
     return (
-      <form ref={formulario} onSubmit={guardar} noValidate className="entrada-mensaje flex flex-col gap-3">
+      <form method="post" ref={formulario} onSubmit={guardar} noValidate className="entrada-mensaje flex flex-col gap-3">
         <Campo
           etiqueta="Título"
           name="titulo"
@@ -258,7 +258,7 @@ export function AccionesDeEvidencia({
 
   if (modo === "retirar") {
     return (
-      <form ref={formulario} onSubmit={retirar} noValidate className="entrada-mensaje">
+      <form method="post" ref={formulario} onSubmit={retirar} noValidate className="entrada-mensaje">
         <CampoTextoLargo
           etiqueta="Motivo del retiro"
           name="motivo"
@@ -295,7 +295,7 @@ export function AccionesDeEvidencia({
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        <Boton variante="secundario" tamano="compacto" textoCargando="" onClick={() => abrir("editar")}>
+        <Boton avisoSinJavaScript variante="secundario" tamano="compacto" textoCargando="" onClick={() => abrir("editar")}>
           <PencilLine aria-hidden="true" size={16} />
           Editar
           <span className="sr-only"> {titulo}</span>

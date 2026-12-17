@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
   CampoDeBusqueda,
   Selector,
@@ -47,7 +48,7 @@ const OPCIONES_DE_NIVEL = opciones(NIVELES_DE_CURSO, NOMBRES_DE_NIVEL);
 const OPCIONES_DE_MODALIDAD = opciones(MODALIDADES_DE_CURSO, NOMBRES_DE_MODALIDAD);
 
 export function FiltrosCatalogo({ filtros, instituciones, periodos }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaDelCatalogo,
     FILTROS_DEL_CATALOGO_VACIOS,
@@ -74,6 +75,7 @@ export function FiltrosCatalogo({ filtros, instituciones, periodos }: Props) {
         />
       </div>
       <Selector
+        nombre="institucion"
         etiqueta="Institución"
         valor={filtros.institucion ? String(filtros.institucion) : ""}
         opciones={instituciones}
@@ -82,6 +84,7 @@ export function FiltrosCatalogo({ filtros, instituciones, periodos }: Props) {
         alCambiar={(valor) => cambiar({ institucion: valor ? Number(valor) : null })}
       />
       <Selector
+        nombre="periodo"
         etiqueta="Período"
         valor={filtros.periodo ? String(filtros.periodo) : ""}
         opciones={periodos}
@@ -90,6 +93,7 @@ export function FiltrosCatalogo({ filtros, instituciones, periodos }: Props) {
         alCambiar={(valor) => cambiar({ periodo: valor ? Number(valor) : null })}
       />
       <Selector
+        nombre="estado"
         etiqueta="Estado del club"
         valor={filtros.estado ?? ""}
         opciones={OPCIONES_DE_ESTADO}
@@ -98,6 +102,7 @@ export function FiltrosCatalogo({ filtros, instituciones, periodos }: Props) {
         alCambiar={(valor) => cambiar({ estado: (valor || null) as EstadoClub | null })}
       />
       <Selector
+        nombre="inscripciones"
         etiqueta="Inscripciones"
         valor={filtros.inscripciones ?? ""}
         opciones={OPCIONES_DE_INSCRIPCIONES}
@@ -108,6 +113,7 @@ export function FiltrosCatalogo({ filtros, instituciones, periodos }: Props) {
         }
       />
       <Selector
+        nombre="cupo"
         etiqueta="Cupos"
         valor={filtros.cupo ?? ""}
         opciones={OPCIONES_DE_CUPOS}
@@ -116,6 +122,7 @@ export function FiltrosCatalogo({ filtros, instituciones, periodos }: Props) {
         alCambiar={(valor) => cambiar({ cupo: (valor || null) as OpcionDeCupo | null })}
       />
       <Selector
+        nombre="nivel"
         etiqueta="Nivel de curso abierto"
         valor={filtros.nivel ?? ""}
         opciones={OPCIONES_DE_NIVEL}
@@ -124,6 +131,7 @@ export function FiltrosCatalogo({ filtros, instituciones, periodos }: Props) {
         alCambiar={(valor) => cambiar({ nivel: (valor || null) as NivelCurso | null })}
       />
       <Selector
+        nombre="modalidad"
         etiqueta="Modalidad"
         valor={filtros.modalidad ?? ""}
         opciones={OPCIONES_DE_MODALIDAD}
@@ -132,9 +140,11 @@ export function FiltrosCatalogo({ filtros, instituciones, periodos }: Props) {
         alCambiar={(valor) => cambiar({ modalidad: (valor || null) as ModalidadCurso | null })}
       />
       <div className="flex items-end sm:col-span-2 lg:col-span-1">
+        <BotonAplicarFiltros />
         <BotonQuitarFiltros
           visible={hayFiltrosDelCatalogo(filtros) || texto.trim() !== ""}
           alPulsar={quitar}
+          href={rutaSinFiltros}
         />
       </div>
     </form>

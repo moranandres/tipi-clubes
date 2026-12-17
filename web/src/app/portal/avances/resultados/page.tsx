@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { CircleAlert } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { ProveedorDeBusqueda, ZonaDeResultados } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { FiltrosDePeriodo } from "@/components/portal/FiltrosDePeriodo";
 import { CONTENEDOR_DE_GESTION, EncabezadoDeGestion, EnlaceVolver } from "@/components/portal/formularios/PiezasDeGestion";
 import { TablaDeIndicadores } from "@/components/portal/TablaDeIndicadores";
@@ -185,14 +182,10 @@ export default function PaginaResultados({ searchParams }: PageProps<"/portal/av
         detalle="Proyectos desarrollados, estudiantes con avances y competencias trabajadas por club. Los avances anulados y los proyectos cancelados no cuentan."
       />
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={["md:w-64", "md:w-64"]} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Calculando los resultados del período." />}>
-              <Resumen parametros={searchParams} />
-            </Suspense>
+            <Resumen parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

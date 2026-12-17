@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CircleAlert, History, Trash2 } from "lucide-react";
-import { Suspense } from "react";
 import {
   AvisoDenegado,
   AvisoNoEncontrado,
@@ -13,7 +12,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { BotonVerificar } from "@/components/portal/respaldos/AccionesDeRespaldo";
@@ -290,9 +288,7 @@ export default function PaginaRespaldo(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_RESPALDOS}>Volver a respaldos</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando el respaldo." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

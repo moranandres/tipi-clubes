@@ -39,7 +39,7 @@ export function TomarEnRevision({ solicitudId, destino }: Props) {
         Al tomarla quedas como responsable de revisarla. En el siguiente paso verás los requisitos
         y podrás aprobarla o rechazarla.
       </p>
-      <Boton cargando={pendiente} textoCargando="Tomando" className="mt-4 w-full" onClick={tomar}>
+      <Boton avisoSinJavaScript cargando={pendiente} textoCargando="Tomando" className="mt-4 w-full" onClick={tomar}>
         <ClipboardCheck aria-hidden="true" size={16} />
         Tomar en revisión
       </Boton>

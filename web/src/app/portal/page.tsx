@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense, type ReactNode } from "react";
-import { Bienvenida, EsqueletoBienvenida } from "@/components/portal/Bienvenida";
+import type { ReactNode } from "react";
+import { Bienvenida } from "@/components/portal/Bienvenida";
 import { AvisoDeRespaldosEnPanel } from "@/components/portal/respaldos/AvisoDeRespaldosEnPanel";
-import { EsqueletoSemaforo, SemaforoClubes } from "@/components/portal/SemaforoClubes";
+import { SemaforoClubes } from "@/components/portal/SemaforoClubes";
 import {
-  EsqueletoTarjeta,
   TarjetaMetrica,
   type DatosTarjeta,
   type TonoMetrica,
@@ -290,69 +289,15 @@ async function Seguimiento() {
   );
 }
 
-function EsqueletoSeccion({
-  titulo,
-  tarjetas,
-  conNota = false,
-}: {
-  titulo: string;
-  tarjetas: number;
-  conNota?: boolean;
-}) {
-  return (
-    <div aria-busy="true" className="mt-10">
-      <p className="sr-only" role="status">
-        Cargando {titulo.toLowerCase()}.
-      </p>
-      <div aria-hidden="true">
-        <p className={TITULO_SECCION}>{titulo}</p>
-        {conNota ? (
-          <div className="mt-1 flex h-[1.40625rem] items-center motion-safe:animate-pulse">
-            <div className="h-3.5 w-[28rem] max-w-full rounded-full bg-superficie" />
-          </div>
-        ) : null}
-        <div className={`mt-4 ${REJILLA}`}>
-          {Array.from({ length: tarjetas }, (_, indice) => (
-            <EsqueletoTarjeta key={indice} />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EsqueletoSeguimiento() {
-  return (
-    <div aria-hidden="true" className="mt-10">
-      <p className={TITULO_SECCION}>Seguimiento de clubes</p>
-      <div className="mt-4">
-        <EsqueletoSemaforo />
-      </div>
-    </div>
-  );
-}
-
 export default function PaginaPortal() {
   return (
     <div className="mx-auto w-full max-w-[78rem] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-      <Suspense fallback={<EsqueletoBienvenida />}>
-        <Bienvenida />
-      </Suspense>
-      <Suspense fallback={null}>
-        <AvisoDeRespaldosEnPanel />
-      </Suspense>
-      <Suspense fallback={<EsqueletoSeccion titulo="Pendientes" tarjetas={4} conNota />}>
-        <Pendientes />
-      </Suspense>
-      <Suspense fallback={<EsqueletoSeccion titulo="Actividad del período" tarjetas={4} />}>
-        <Actividad />
-      </Suspense>
-      <Suspense fallback={<EsqueletoSeccion titulo="Indicadores" tarjetas={3} />}>
-        <Indicadores />
-      </Suspense>
-      <Suspense fallback={<EsqueletoSeguimiento />}>
-        <Seguimiento />
-      </Suspense>
+      <Bienvenida />
+      <AvisoDeRespaldosEnPanel />
+      <Pendientes />
+      <Actividad />
+      <Indicadores />
+      <Seguimiento />
     </div>
   );
 }

@@ -3,7 +3,10 @@
 import { X } from "lucide-react";
 import { useId, type FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
+  CamposConservados,
+  EnlaceDeFiltro,
   Selector,
   useFiltrosEnUrl,
 } from "@/components/portal/ControlesDeFiltro";
@@ -25,7 +28,17 @@ type Props = {
   estudiante: string | null;
 };
 
-function FiltroDeEstudiante({ nombre, alQuitar }: { nombre: string; alQuitar: () => void }) {
+function FiltroDeEstudiante({
+  id: estudiante,
+  nombre,
+  rutaSinEstudiante,
+  alQuitar,
+}: {
+  id: number;
+  nombre: string;
+  rutaSinEstudiante: string;
+  alQuitar: () => void;
+}) {
   const id = useId();
 
   return (
@@ -38,22 +51,23 @@ function FiltroDeEstudiante({ nombre, alQuitar }: { nombre: string; alQuitar: ()
         aria-labelledby={id}
         className="mt-2 flex h-11 items-center justify-between gap-2 rounded-control border border-acento bg-superficie-alta pl-3.5 pr-1"
       >
+        <input type="hidden" name="estudiante" value={estudiante} />
         <span className="min-w-0 truncate">{nombre}</span>
-        <button
-          type="button"
-          onClick={alQuitar}
+        <EnlaceDeFiltro
+          href={rutaSinEstudiante}
+          alPulsar={alQuitar}
           className="grid size-9 shrink-0 select-none place-items-center rounded-[8px] text-tenue transition-[transform,background-color,color] duration-150 ease-salida hover:bg-linea hover:text-tinta active:scale-[0.97]"
         >
           <X aria-hidden="true" size={16} />
           <span className="sr-only">Quitar el filtro por estudiante</span>
-        </button>
+        </EnlaceDeFiltro>
       </div>
     </div>
   );
 }
 
 export function FiltrosAutorizaciones({ filtros, instituciones, estudiante }: Props) {
-  const { cambiar, quitar } = useFiltrosEnUrl(
+  const { cambiar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaDeAutorizaciones,
     FILTROS_DE_AUTORIZACIONES_VACIOS,
@@ -70,7 +84,9 @@ export function FiltrosAutorizaciones({ filtros, instituciones, estudiante }: Pr
       onSubmit={alEnviar}
       className="mt-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end"
     >
+      <CamposConservados valores={{ estado: filtros.estado }} />
       <Selector
+        nombre="tipo"
         etiqueta="Tipo de autorización"
         valor={filtros.tipo ?? ""}
         opciones={OPCIONES_DE_TIPO_DE_AUTORIZACION}
@@ -80,6 +96,7 @@ export function FiltrosAutorizaciones({ filtros, instituciones, estudiante }: Pr
       />
       {instituciones ? (
         <Selector
+          nombre="institucion"
           etiqueta="Institución"
           valor={filtros.institucion ? String(filtros.institucion) : ""}
           opciones={instituciones.map((institucion) => ({
@@ -93,11 +110,18 @@ export function FiltrosAutorizaciones({ filtros, instituciones, estudiante }: Pr
       ) : null}
       {filtros.estudiante ? (
         <FiltroDeEstudiante
+          id={filtros.estudiante}
           nombre={estudiante ?? `Estudiante ${filtros.estudiante}`}
+          rutaSinEstudiante={rutaDeAutorizaciones({ ...filtros, estudiante: null, pagina: 1 })}
           alQuitar={() => cambiar({ estudiante: null })}
         />
       ) : null}
-      <BotonQuitarFiltros visible={hayFiltrosDeAutorizaciones(filtros)} alPulsar={quitar} />
+      <BotonAplicarFiltros />
+      <BotonQuitarFiltros
+        visible={hayFiltrosDeAutorizaciones(filtros)}
+        alPulsar={quitar}
+        href={rutaSinFiltros}
+      />
     </form>
   );
 }

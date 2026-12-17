@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import {
   AvisoDenegado,
   AvisoNoEncontrado,
@@ -12,7 +11,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { FormularioPeriodo } from "@/components/portal/periodos/FormularioPeriodo";
 import { VigenciaDelPeriodo } from "@/components/portal/periodos/VigenciaDelPeriodo";
@@ -107,11 +105,7 @@ export default function PaginaGestionDePeriodo(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_PERIODOS}>Volver a períodos</EnlaceVolver>
-      <Suspense
-        fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando los datos del período." />}
-      >
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Ban, FileSignature, Lock, TriangleAlert, XCircle } from "lucide-react";
-import { Suspense } from "react";
 import {
   AvisoDenegado,
   AvisoNoEncontrado,
@@ -13,7 +12,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ResolverConMotivo } from "@/components/portal/formularios/ResolverConMotivo";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
@@ -383,11 +381,7 @@ export default function PaginaSolicitud(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_SOLICITUDES}>Volver a solicitudes</EnlaceVolver>
-      <Suspense
-        fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando la solicitud de inscripción." />}
-      >
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

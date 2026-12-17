@@ -38,7 +38,14 @@ export function FormularioDeVerificacion({ ruta, codigo }: Props) {
   }
 
   return (
-    <form onSubmit={alEnviar} noValidate className="mt-8" aria-label="Verificar un certificado">
+    <form
+      method="get"
+      action={ruta}
+      onSubmit={alEnviar}
+      noValidate
+      className="mt-8"
+      aria-label="Verificar un certificado"
+    >
       <Campo
         ref={campo}
         etiqueta="Código de verificación"
@@ -61,6 +68,7 @@ export function FormularioDeVerificacion({ ruta, codigo }: Props) {
       />
       <Boton
         type="submit"
+        funcionaSinJavaScript
         cargando={pendiente}
         textoCargando="Verificando"
         className="mt-2 w-full sm:w-auto"

@@ -1,7 +1,4 @@
-import {
-  EsqueletoFichasPorEstado,
-  FichasPorEstado,
-} from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   FICHAS_DE_ACTIVIDAD,
@@ -35,8 +32,4 @@ export function ResumenDeActividades({ filtros, conteos }: Props) {
       }))}
     />
   );
-}
-
-export function EsqueletoResumenDeActividades() {
-  return <EsqueletoFichasPorEstado cantidad={FICHAS_DE_ACTIVIDAD.length} />;
 }

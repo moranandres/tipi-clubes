@@ -9,6 +9,7 @@ import {
   useEnvio,
 } from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
+import { AvisoSinJavaScript } from "@/components/ui/AvisoSinJavaScript";
 import { Boton } from "@/components/ui/Boton";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { restablecerClave, validarEnlaceDeRecuperacion } from "@/lib/acciones/acceso";
@@ -38,10 +39,16 @@ const VINCULADOS = [["nueva", "confirmacion"]] as const;
 function MensajeDeEstado({ fase }: { fase: Exclude<Fase, { tipo: "listo" }> }) {
   if (fase.tipo === "comprobando") {
     return (
-      <p role="status" className="flex items-center gap-2 text-tenue">
-        <LoaderCircle aria-hidden="true" size={18} className="motion-safe:animate-spin" />
-        Comprobando el enlace…
-      </p>
+      <>
+        <p role="status" className="flex items-center gap-2 text-tenue sin-js:hidden">
+          <LoaderCircle aria-hidden="true" size={18} className="motion-safe:animate-spin" />
+          Comprobando el enlace…
+        </p>
+        <AvisoSinJavaScript>
+          Para restablecer tu contraseña activa JavaScript en tu navegador: el enlace del correo
+          solo se puede leer con JavaScript.
+        </AvisoSinJavaScript>
+      </>
     );
   }
   if (fase.tipo === "hecho") {
@@ -159,7 +166,7 @@ export function FormularioRestablecimiento({ idTitulo }: Props) {
   }
 
   return (
-    <form ref={formulario} onSubmit={alEnviar} noValidate aria-labelledby={idTitulo} className="w-full">
+    <form method="post" ref={formulario} onSubmit={alEnviar} noValidate aria-labelledby={idTitulo} className="w-full">
       <div className="flex flex-col gap-3">
         <CampoDeContrasena
           etiqueta="Contraseña nueva"

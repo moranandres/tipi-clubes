@@ -47,43 +47,6 @@ export function AvisoDeResultado({
   );
 }
 
-export function EsqueletoDeGestion({
-  mensaje,
-  conEncabezado = false,
-}: {
-  mensaje: string;
-  conEncabezado?: boolean;
-}) {
-  return (
-    <div aria-busy="true">
-      <p className="sr-only" role="status">
-        {mensaje}
-      </p>
-      <div aria-hidden="true" className="motion-safe:animate-pulse">
-        {conEncabezado ? (
-          <>
-            <div className="mt-6 h-9 w-72 max-w-full rounded-[8px] bg-superficie" />
-            <div className="mt-3 h-6 w-96 max-w-full rounded-[8px] bg-superficie" />
-          </>
-        ) : null}
-        <div className={COLUMNAS_DE_GESTION}>
-          <div className="flex flex-col gap-6">
-            <div className="h-12 rounded-control bg-superficie" />
-            <div className="h-28 rounded-control bg-superficie" />
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div className="h-12 rounded-control bg-superficie" />
-              <div className="h-12 rounded-control bg-superficie" />
-              <div className="h-12 rounded-control bg-superficie" />
-              <div className="h-12 rounded-control bg-superficie" />
-            </div>
-          </div>
-          <div className="h-72 rounded-pieza bg-superficie" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function EncabezadoDeGestion({
   titulo,
   detalle,

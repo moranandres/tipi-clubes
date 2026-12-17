@@ -61,7 +61,7 @@ export function FormularioContacto({ institucionId, iniciales }: Props) {
   }
 
   return (
-    <form ref={formulario} onSubmit={alEnviar} noValidate aria-label="Datos de contacto">
+    <form method="post" ref={formulario} onSubmit={alEnviar} noValidate aria-label="Datos de contacto">
       <fieldset className="min-w-0">
         <legend className="text-lg font-medium">Contacto y autoridad</legend>
         <p className="mt-1.5 text-[0.9375rem] text-tenue">

@@ -113,6 +113,7 @@ function AccionConfirmada({
       ) : (
         <>
           <Boton
+            avisoSinJavaScript
             data-principal=""
             variante={variante}
             tamano={tamano}

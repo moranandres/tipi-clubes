@@ -278,6 +278,7 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
 
       {editable ? (
         <form
+          method="post"
           ref={formulario}
           onSubmit={alEnviar}
           noValidate

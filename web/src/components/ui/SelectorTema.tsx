@@ -44,7 +44,7 @@ export function SelectorTema({ className = "" }: { className?: string }) {
         onClick={alternar}
         aria-label={etiqueta}
         title={etiqueta}
-        className={`relative grid size-11 shrink-0 select-none place-items-center rounded-control text-tenue transition-[transform,background-color,color] duration-150 ease-salida hover:bg-superficie hover:text-tinta active:scale-[0.97] ${className}`}
+        className={`sin-js:hidden relative grid size-11 shrink-0 select-none place-items-center rounded-control text-tenue transition-[transform,background-color,color] duration-150 ease-salida hover:bg-superficie hover:text-tinta active:scale-[0.97] ${className}`}
       >
         <AnimatePresence mode="popLayout" initial={false}>
           {montado ? (

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, CircleAlert, Plus, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import {
   BotonReintentar,
@@ -9,13 +8,8 @@ import {
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
 import { FiltrosContenidos } from "@/components/portal/contenidos/FiltrosContenidos";
-import {
-  EsqueletoResumenDeContenidos,
-  ResumenDeContenidos,
-} from "@/components/portal/contenidos/ResumenDeContenidos";
+import { ResumenDeContenidos } from "@/components/portal/contenidos/ResumenDeContenidos";
 import { TablaContenidos } from "@/components/portal/contenidos/TablaContenidos";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { AvisoSinAcceso } from "@/components/portal/formularios/AvisosDeGestion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { listarContenidos } from "@/lib/api/contenidos";
@@ -38,8 +32,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-48", "md:w-40"];
-
 async function AccionPrincipal() {
   const usuario = await exigirSesion();
 
@@ -154,17 +146,11 @@ async function Contenido({ parametros }: PropsConParametros) {
 
   return (
     <>
-      <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-        <Filtros parametros={parametros} />
-      </Suspense>
-      <Suspense fallback={<EsqueletoResumenDeContenidos />}>
-        <Resumen parametros={parametros} />
-      </Suspense>
+      <Filtros parametros={parametros} />
+      <Resumen parametros={parametros} />
       <div className="mt-8">
         <ZonaDeResultados>
-          <Suspense fallback={<EsqueletoLista mensaje="Cargando el catálogo de contenidos." />}>
-            <Resultados parametros={parametros} />
-          </Suspense>
+          <Resultados parametros={parametros} />
         </ZonaDeResultados>
       </div>
     </>
@@ -182,24 +168,10 @@ export default function PaginaContenidos({ searchParams }: PageProps<"/portal/co
             planificar sus sesiones y al registrar los avances de sus estudiantes.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionPrincipal />
-        </Suspense>
+        <AccionPrincipal />
       </div>
       <ProveedorDeBusqueda>
-        <Suspense
-          fallback={
-            <>
-              <EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />
-              <EsqueletoResumenDeContenidos />
-              <div className="mt-8">
-                <EsqueletoLista mensaje="Cargando el catálogo de contenidos." />
-              </div>
-            </>
-          }
-        >
-          <Contenido parametros={searchParams} />
-        </Suspense>
+        <Contenido parametros={searchParams} />
       </ProveedorDeBusqueda>
     </div>
   );

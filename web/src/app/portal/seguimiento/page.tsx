@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { CircleAlert } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { ProveedorDeBusqueda, ZonaDeResultados } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { FiltrosDePeriodo } from "@/components/portal/FiltrosDePeriodo";
 import { FormularioParametros } from "@/components/portal/seguimiento/FormularioParametros";
 import {
@@ -231,14 +228,10 @@ export default function PaginaSeguimiento({ searchParams }: PageProps<"/portal/s
         faltan registrar y cuántas vencieron, con el detalle mes a mes.
       </p>
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={["md:w-64", "md:w-64", "md:w-44", "md:w-44"]} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Calculando el seguimiento." />}>
-              <Resumen parametros={searchParams} />
-            </Suspense>
+            <Resumen parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

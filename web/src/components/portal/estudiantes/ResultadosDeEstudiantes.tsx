@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CircleAlert, SearchX, ShieldAlert, Users } from "lucide-react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { BotonReintentar } from "@/components/portal/Busqueda";
@@ -18,6 +17,7 @@ import { tieneAlcanceGlobal } from "@/lib/portal/menu";
 import { puedeRegistrarEstudiantes, soloVeDatosMinimos } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
 import { TablaEstudiantes } from "./TablaEstudiantes";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 type Props = {
   filtros: FiltrosEstudiantes;
@@ -60,7 +60,7 @@ export async function ResultadosDeEstudiantes({ filtros, destino }: Props) {
   const { elementos, total, pagina, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDe({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDe({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {

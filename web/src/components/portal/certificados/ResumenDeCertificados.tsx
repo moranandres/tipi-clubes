@@ -1,4 +1,4 @@
-import { EsqueletoFichasPorEstado, FichasPorEstado } from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   ESTADOS_DE_CERTIFICADO,
@@ -35,8 +35,4 @@ export function ResumenDeCertificados({ filtros, conteos }: Props) {
       }))}
     />
   );
-}
-
-export function EsqueletoResumenDeCertificados() {
-  return <EsqueletoFichasPorEstado cantidad={ESTADOS_DE_CERTIFICADO.length} columnas={COLUMNAS} />;
 }

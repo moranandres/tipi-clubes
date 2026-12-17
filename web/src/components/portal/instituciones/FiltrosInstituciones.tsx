@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
   CampoDeBusqueda,
   Selector,
@@ -21,7 +22,7 @@ type Props = {
 };
 
 export function FiltrosInstituciones({ filtros }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaDeInstituciones,
     FILTROS_DE_INSTITUCIONES_VACIOS,
@@ -46,15 +47,18 @@ export function FiltrosInstituciones({ filtros }: Props) {
         placeholder="Unidad Educativa, 09H00001"
       />
       <Selector
+        nombre="estado"
         etiqueta="Adhesión"
         valor={filtros.estado ?? ""}
         opciones={OPCIONES_DE_ADHESION}
         textoDeTodos="Todas"
         alCambiar={(valor) => cambiar({ estado: (valor || null) as EstadoAdhesion | null })}
       />
+      <BotonAplicarFiltros />
       <BotonQuitarFiltros
         visible={hayFiltrosDeInstituciones(filtros) || texto.trim() !== ""}
         alPulsar={quitar}
+        href={rutaSinFiltros}
       />
     </form>
   );

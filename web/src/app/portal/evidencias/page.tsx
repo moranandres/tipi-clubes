@@ -1,21 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CircleAlert, Images, Plus, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import {
   BotonReintentar,
   ProveedorDeBusqueda,
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { FiltrosEvidencias } from "@/components/portal/evidencias/FiltrosEvidencias";
-import {
-  EsqueletoResumenDeEvidencias,
-  ResumenDeEvidencias,
-} from "@/components/portal/evidencias/ResumenDeEvidencias";
+import { ResumenDeEvidencias } from "@/components/portal/evidencias/ResumenDeEvidencias";
 import { TarjetaDeEvidencia } from "@/components/portal/evidencias/TarjetaDeEvidencia";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
@@ -35,6 +28,7 @@ import { opcionesConNombre } from "@/lib/portal/opciones";
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { esDocente, puedeGestionarActividades, soloVeDatosMinimos } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Evidencias",
@@ -45,8 +39,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:min-w-[14rem] md:flex-1", "md:w-40", "md:w-44", "md:w-44"];
-
 function alcanceDe(rol?: string): string {
   if (tieneAlcanceGlobal(rol)) {
     return "en todas las instituciones";
@@ -124,7 +116,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const retiradas = filtros.estado === "RETIRADA";
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeEvidencias({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeEvidencias({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -195,22 +187,14 @@ export default function PaginaEvidencias({ searchParams }: PageProps<"/portal/ev
             imagen vigente.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionPrincipal />
-        </Suspense>
+        <AccionPrincipal />
       </div>
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
-        <Suspense fallback={<EsqueletoResumenDeEvidencias />}>
-          <Resumen parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
+        <Resumen parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando la lista de evidencias." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

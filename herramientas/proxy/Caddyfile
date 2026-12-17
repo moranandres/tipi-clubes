@@ -7,6 +7,23 @@
 	servers {
 		protocols h1 h2
 	}
+	log default {
+		output stderr
+		format filter {
+			request>uri query {
+				replace password REDACTADO
+				replace passwordActual REDACTADO
+				replace passwordNueva REDACTADO
+				replace passwordTemporal REDACTADO
+				replace token REDACTADO
+				replace actual REDACTADO
+				replace nueva REDACTADO
+				replace confirmacion REDACTADO
+				replace identificador REDACTADO
+			}
+			wrap json
+		}
+	}
 }
 
 http:// {
@@ -28,6 +45,17 @@ http:// {
 			request>headers>Authorization delete
 			request>headers>Proxy-Authorization delete
 			resp_headers>Set-Cookie delete
+			request>uri query {
+				replace password REDACTADO
+				replace passwordActual REDACTADO
+				replace passwordNueva REDACTADO
+				replace passwordTemporal REDACTADO
+				replace token REDACTADO
+				replace actual REDACTADO
+				replace nueva REDACTADO
+				replace confirmacion REDACTADO
+				replace identificador REDACTADO
+			}
 			wrap json
 		}
 	}

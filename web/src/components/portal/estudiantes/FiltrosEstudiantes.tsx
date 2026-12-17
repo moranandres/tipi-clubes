@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
   CampoDeBusqueda,
   Selector,
@@ -35,7 +36,7 @@ const RUTAS: Record<Destino, (filtros: Filtros) => string> = {
 };
 
 export function FiltrosEstudiantes({ filtros, instituciones, destino, soloCodigo }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     RUTAS[destino],
     FILTROS_DE_ESTUDIANTES_VACIOS,
@@ -60,6 +61,7 @@ export function FiltrosEstudiantes({ filtros, instituciones, destino, soloCodigo
         placeholder={soloCodigo ? "Código interno" : "Apellido, nombre o código"}
       />
       <Selector
+        nombre="curso"
         etiqueta="Curso educativo"
         valor={filtros.curso ?? ""}
         opciones={OPCIONES_DE_CURSO_EDUCATIVO}
@@ -69,6 +71,7 @@ export function FiltrosEstudiantes({ filtros, instituciones, destino, soloCodigo
       />
       {destino === "historial" ? (
         <Selector
+          nombre="estado"
           etiqueta="Estado"
           valor={filtros.estado ?? ""}
           opciones={OPCIONES_DE_ESTADO_DE_ESTUDIANTE}
@@ -79,6 +82,7 @@ export function FiltrosEstudiantes({ filtros, instituciones, destino, soloCodigo
       ) : null}
       {instituciones ? (
         <Selector
+          nombre="institucion"
           etiqueta="Institución"
           valor={filtros.institucion ? String(filtros.institucion) : ""}
           opciones={instituciones.map((institucion) => ({
@@ -90,9 +94,11 @@ export function FiltrosEstudiantes({ filtros, instituciones, destino, soloCodigo
           alCambiar={(valor) => cambiar({ institucion: valor ? Number(valor) : null })}
         />
       ) : null}
+      <BotonAplicarFiltros />
       <BotonQuitarFiltros
         visible={hayFiltrosDeEstudiantes(filtros) || texto.trim() !== ""}
         alPulsar={quitar}
+        href={rutaSinFiltros}
       />
     </form>
   );

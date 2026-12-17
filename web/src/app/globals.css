@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant sin-js (@media (scripting: none));
+
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
@@ -31,6 +33,24 @@
   --aviso: oklch(47.1% 0.099 76.3);
   --error: oklch(50.1% 0.178 28.7);
   --sombra: 0 18px 40px -22px oklch(30% 0.05 265 / 0.45);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --fondo: oklch(95.4% 0.005 258.3);
+    --superficie: oklch(92.1% 0.008 260.7);
+    --superficie-alta: oklch(89% 0.009 258.3);
+    --linea: oklch(83.2% 0.014 262.4);
+    --tinta: oklch(15.4% 0.005 264.4);
+    --tenue: oklch(45.7% 0.014 269.4);
+    --acento: oklch(45.5% 0.265 267.2);
+    --sobre-acento: oklch(100% 0 0);
+    --exito: oklch(46.7% 0.107 155.6);
+    --aviso: oklch(47.1% 0.099 76.3);
+    --error: oklch(50.1% 0.178 28.7);
+    --sombra: 0 18px 40px -22px oklch(30% 0.05 265 / 0.45);
+  }
 }
 
 @theme inline {

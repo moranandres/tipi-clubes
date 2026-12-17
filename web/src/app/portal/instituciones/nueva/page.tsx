@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AvisoSinServicio, AvisoSoloLectura } from "@/components/portal/formularios/AvisosDeGestion";
 import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { FormularioInstitucion } from "@/components/portal/instituciones/FormularioInstitucion";
 import { RUTA_INSTITUCIONES } from "@/lib/portal/filtros-instituciones";
@@ -64,9 +62,7 @@ export default function PaginaNuevaInstitucion() {
         titulo="Nueva institución"
         detalle="Registra la unidad educativa con su código AMIE. Después podrás asignarle su responsable institucional."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario de la institución." />}>
-        <Contenido />
-      </Suspense>
+      <Contenido />
     </div>
   );
 }

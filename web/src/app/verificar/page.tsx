@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, BadgeCheck, CircleAlert, CircleX, Clock } from "lucide-react";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { PieLegal } from "@/components/legal/PieLegal";
 import { BotonRecargar } from "@/components/portal/formularios/BotonRecargar";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
@@ -21,6 +21,8 @@ import {
 } from "@/lib/portal/filtros-certificados";
 import { metadatosDePagina } from "@/lib/metadatos";
 import { fechaCorta } from "@/lib/portal/tiempo";
+
+export const instant = false;
 
 export const metadata: Metadata = metadatosDePagina({
   titulo: "Verificar certificado",
@@ -170,17 +172,6 @@ async function Resultado({ codigo }: { codigo: string }) {
   );
 }
 
-function EsqueletoResultado() {
-  return (
-    <div aria-busy="true">
-      <p className="sr-only" role="status">
-        Consultando el certificado.
-      </p>
-      <div aria-hidden="true" className="h-72 rounded-pieza bg-superficie motion-safe:animate-pulse" />
-    </div>
-  );
-}
-
 function Indicaciones() {
   return (
     <section className="rounded-pieza border border-dashed border-linea p-6 sm:p-8">
@@ -209,26 +200,11 @@ async function Contenido({ searchParams }: Pick<Props, "searchParams">) {
       </div>
       <div className="lg:col-span-6 lg:col-start-7">
         {codigo ? (
-          <Suspense key={codigo} fallback={<EsqueletoResultado />}>
-            <Resultado codigo={codigo} />
-          </Suspense>
+          <Resultado codigo={codigo} />
         ) : (
           <Indicaciones />
         )}
       </div>
-    </div>
-  );
-}
-
-function EsqueletoContenido() {
-  return (
-    <div aria-hidden="true" className="grid gap-12 motion-safe:animate-pulse lg:grid-cols-12 lg:gap-6">
-      <div className="lg:col-span-5">
-        <div className="h-12 w-80 max-w-full rounded-[8px] bg-superficie" />
-        <div className="mt-5 h-12 max-w-[44ch] rounded-[8px] bg-superficie" />
-        <div className="mt-8 h-12 rounded-control bg-superficie" />
-      </div>
-      <div className="h-72 rounded-pieza bg-superficie lg:col-span-6 lg:col-start-7" />
     </div>
   );
 }
@@ -244,9 +220,7 @@ export default function PaginaVerificar({ searchParams }: Props) {
       </header>
       <main id="contenido" className="flex-1 py-16 lg:py-24">
         <div className="contenedor">
-          <Suspense fallback={<EsqueletoContenido />}>
-            <Contenido searchParams={searchParams} />
-          </Suspense>
+          <Contenido searchParams={searchParams} />
           <Link
             href="/"
             className="group mt-12 inline-flex items-center gap-2 text-[0.9375rem] font-medium text-acento"

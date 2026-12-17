@@ -1,7 +1,4 @@
-import {
-  EsqueletoFichasPorEstado,
-  FichasPorEstado,
-} from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   ESTADOS_DE_CONTENIDO,
@@ -35,15 +32,6 @@ export function ResumenDeContenidos({ filtros, conteos }: Props) {
           estado: filtros.estado === estado ? null : estado,
         }),
       }))}
-    />
-  );
-}
-
-export function EsqueletoResumenDeContenidos() {
-  return (
-    <EsqueletoFichasPorEstado
-      cantidad={ESTADOS_DE_CONTENIDO.length}
-      columnas={COLUMNAS_DE_DOS_FICHAS}
     />
   );
 }

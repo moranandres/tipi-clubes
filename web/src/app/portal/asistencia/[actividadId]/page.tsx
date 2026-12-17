@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { CalendarDays, Images, Lock, Users } from "lucide-react";
-import { Suspense } from "react";
 import { diaDe, horarioDe } from "@/components/portal/actividades/PiezasDeActividad";
 import { CorreccionesDeAsistencia } from "@/components/portal/asistencia/CorreccionesDeAsistencia";
 import {
@@ -19,7 +18,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
@@ -174,9 +172,7 @@ export default function PaginaPlanilla({ params }: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_ASISTENCIA}>Volver a asistencia</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando la planilla de asistencia." />}>
-        <Contenido params={params} />
-      </Suspense>
+      <Contenido params={params} />
     </div>
   );
 }

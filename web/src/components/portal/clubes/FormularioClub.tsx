@@ -166,6 +166,7 @@ export function FormularioClub({
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

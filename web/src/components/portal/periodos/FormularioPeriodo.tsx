@@ -82,6 +82,7 @@ export function FormularioPeriodo({ periodoId, iniciales }: Props) {
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

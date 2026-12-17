@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { CalendarDays, ClipboardCheck, Images, Lock, TriangleAlert } from "lucide-react";
-import { Suspense } from "react";
 import { diaDe } from "@/components/portal/actividades/PiezasDeActividad";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { AccionesDeEvidencia } from "@/components/portal/evidencias/AccionesDeEvidencia";
@@ -17,7 +16,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { obtenerPlanilla } from "@/lib/api/asistencia";
@@ -289,9 +287,7 @@ export default function PaginaEvidenciasDeSesion(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_EVIDENCIAS}>Volver a evidencias</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando las evidencias de la sesión." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

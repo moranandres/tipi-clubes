@@ -16,6 +16,13 @@ export type AccionFallida = {
 
 export type ResultadoDeAccion<D = undefined> = AccionCorrecta<D> | AccionFallida;
 
+export type EstadoSinJavaScript = {
+  tipo: "exito" | "error";
+  mensaje: string;
+  errores: ErroresDeCampos;
+  valores: Record<string, string>;
+} | null;
+
 export const MENSAJE_REVISAR_CAMPOS = "Revisa los campos marcados y vuelve a intentarlo.";
 export const MENSAJE_SIN_CONEXION =
   "No hay conexión con el portal. Tus datos siguen en el formulario; vuelve a intentarlo.";

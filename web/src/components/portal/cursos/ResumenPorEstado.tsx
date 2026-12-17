@@ -1,7 +1,4 @@
-import {
-  EsqueletoFichasPorEstado,
-  FichasPorEstado,
-} from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosPorEstado } from "@/lib/api/cursos";
 import {
   ESTADOS_DE_CURSO,
@@ -34,8 +31,4 @@ export function ResumenPorEstado({ filtros, conteos }: Props) {
       }))}
     />
   );
-}
-
-export function EsqueletoResumenPorEstado() {
-  return <EsqueletoFichasPorEstado cantidad={ESTADOS_DE_CURSO.length} />;
 }

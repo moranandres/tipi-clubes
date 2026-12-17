@@ -65,7 +65,7 @@ export function FormularioParametros({ iniciales, actualizacion }: Props) {
         Un club es adecuado si cumple al menos el umbral adecuado, en riesgo si alcanza el mínimo y
         crítico por debajo.{actualizacion ? ` Última actualización: ${actualizacion}.` : ""}
       </p>
-      <form ref={formulario} onSubmit={alEnviar} noValidate className="mt-4" aria-label="Parámetros del semáforo">
+      <form method="post" ref={formulario} onSubmit={alEnviar} noValidate className="mt-4" aria-label="Parámetros del semáforo">
         <Campo
           etiqueta="Días de gracia para registrar"
           name="diasGraciaRegistro"

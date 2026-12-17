@@ -1,7 +1,4 @@
-import {
-  EsqueletoFichasPorEstado,
-  FichasPorEstado,
-} from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   ESTADOS_DE_USUARIO,
@@ -37,11 +34,5 @@ export function ResumenDeUsuarios({ filtros, conteos }: Props) {
         }),
       }))}
     />
-  );
-}
-
-export function EsqueletoResumenDeUsuarios() {
-  return (
-    <EsqueletoFichasPorEstado cantidad={ESTADOS_DE_USUARIO.length} columnas={COLUMNAS_DE_DOS_FICHAS} />
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { BotonQuitarFiltros, Selector, useFiltrosEnUrl } from "@/components/portal/ControlesDeFiltro";
+import { BotonAplicarFiltros, BotonQuitarFiltros, CamposConservados, Selector, useFiltrosEnUrl } from "@/components/portal/ControlesDeFiltro";
 import {
   FILTROS_DE_PROYECTOS_VACIOS,
   OPCIONES_DE_TIPO_DE_PROYECTO,
@@ -24,7 +24,7 @@ function numeroDe(valor: string): number | null {
 }
 
 export function FiltrosProyectos({ filtros, instituciones, clubes, periodos }: Props) {
-  const { cambiar, enviar, quitar } = useFiltrosEnUrl(filtros, rutaDeProyectos, FILTROS_DE_PROYECTOS_VACIOS);
+  const { cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(filtros, rutaDeProyectos, FILTROS_DE_PROYECTOS_VACIOS);
 
   function alEnviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -38,8 +38,10 @@ export function FiltrosProyectos({ filtros, instituciones, clubes, periodos }: P
       onSubmit={alEnviar}
       className="mt-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end"
     >
+      <CamposConservados valores={{ estado: filtros.estado }} />
       {instituciones ? (
         <Selector
+          nombre="institucion"
           etiqueta="Institución"
           valor={filtros.institucion ? String(filtros.institucion) : ""}
           opciones={instituciones}
@@ -49,6 +51,7 @@ export function FiltrosProyectos({ filtros, instituciones, clubes, periodos }: P
         />
       ) : null}
       <Selector
+        nombre="club"
         etiqueta="Club"
         valor={filtros.club ? String(filtros.club) : ""}
         opciones={clubes}
@@ -57,6 +60,7 @@ export function FiltrosProyectos({ filtros, instituciones, clubes, periodos }: P
         alCambiar={(valor) => cambiar({ club: numeroDe(valor) })}
       />
       <Selector
+        nombre="periodo"
         etiqueta="Período"
         valor={filtros.periodo ? String(filtros.periodo) : ""}
         opciones={periodos}
@@ -65,6 +69,7 @@ export function FiltrosProyectos({ filtros, instituciones, clubes, periodos }: P
         alCambiar={(valor) => cambiar({ periodo: numeroDe(valor) })}
       />
       <Selector
+        nombre="tipo"
         etiqueta="Tipo"
         valor={filtros.tipo ?? ""}
         opciones={OPCIONES_DE_TIPO_DE_PROYECTO}
@@ -72,7 +77,12 @@ export function FiltrosProyectos({ filtros, instituciones, clubes, periodos }: P
         className="md:w-40"
         alCambiar={(valor) => cambiar({ tipo: valor ? (valor as TipoProyecto) : null })}
       />
-      <BotonQuitarFiltros visible={hayFiltrosDeProyectos(filtros)} alPulsar={quitar} />
+      <BotonAplicarFiltros />
+      <BotonQuitarFiltros
+        visible={hayFiltrosDeProyectos(filtros)}
+        alPulsar={quitar}
+        href={rutaSinFiltros}
+      />
     </form>
   );
 }

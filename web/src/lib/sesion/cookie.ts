@@ -5,6 +5,12 @@ export const RUTA_PORTAL = "/portal";
 export const RUTA_CAMBIO_DE_CLAVE = "/cambiar-clave";
 export const RUTA_SESION_EXPIRADA = "/login?sesion=expirada";
 
+const DESTINO_DEL_PORTAL = /^\/portal(?:[/?]|$)/;
+
+export function esDestinoDelPortal(destino: string | null | undefined): destino is string {
+  return typeof destino === "string" && DESTINO_DEL_PORTAL.test(destino);
+}
+
 const DURACION_PREDETERMINADA_S = 30 * 60;
 
 function cookieSegura(): boolean {

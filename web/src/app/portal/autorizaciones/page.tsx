@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CircleAlert, FileSignature, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { FiltrosAutorizaciones } from "@/components/portal/autorizaciones/FiltrosAutorizaciones";
 import {
-  EsqueletoResumenDeAutorizaciones,
   ResumenDeAutorizaciones,
 } from "@/components/portal/autorizaciones/ResumenDeAutorizaciones";
 import { TablaAutorizaciones } from "@/components/portal/autorizaciones/TablaAutorizaciones";
@@ -15,8 +13,6 @@ import {
   ProveedorDeBusqueda,
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { contarAutorizacionesPorEstado, listarAutorizaciones } from "@/lib/api/autorizaciones";
 import { listarInstitucionesParaFiltro } from "@/lib/api/clubes";
@@ -33,6 +29,7 @@ import { tieneAlcanceGlobal } from "@/lib/portal/menu";
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { puedeElegirInstitucion, puedeGestionarAutorizaciones } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Autorizaciones",
@@ -43,8 +40,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:w-72", "md:w-64"];
-
 function alcanceDe(rol?: string): string {
   return tieneAlcanceGlobal(rol) ? "en todas las instituciones" : "de tu institución";
 }
@@ -134,7 +129,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const { elementos, total, pagina, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeAutorizaciones({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeAutorizaciones({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -188,18 +183,6 @@ async function Resultados({ parametros }: PropsConParametros) {
   );
 }
 
-function EsqueletoDeSeccion() {
-  return (
-    <>
-      <EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />
-      <EsqueletoResumenDeAutorizaciones />
-      <div className="mt-8">
-        <EsqueletoLista mensaje="Cargando las autorizaciones." />
-      </div>
-    </>
-  );
-}
-
 export default function PaginaAutorizaciones({ searchParams }: PageProps<"/portal/autorizaciones">) {
   return (
     <div className="mx-auto w-full max-w-[78rem] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
@@ -211,25 +194,17 @@ export default function PaginaAutorizaciones({ searchParams }: PageProps<"/porta
           publicar fotografías en las que aparezca. Aquí registras sus datos y el documento firmado.
         </p>
       </div>
-      <Suspense fallback={<EsqueletoDeSeccion />}>
-        <Acceso>
-          <ProveedorDeBusqueda>
-            <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-              <Filtros parametros={searchParams} />
-            </Suspense>
-            <Suspense fallback={<EsqueletoResumenDeAutorizaciones />}>
-              <Resumen parametros={searchParams} />
-            </Suspense>
-            <div className="mt-8">
-              <ZonaDeResultados>
-                <Suspense fallback={<EsqueletoLista mensaje="Cargando las autorizaciones." />}>
-                  <Resultados parametros={searchParams} />
-                </Suspense>
-              </ZonaDeResultados>
-            </div>
-          </ProveedorDeBusqueda>
-        </Acceso>
-      </Suspense>
+      <Acceso>
+        <ProveedorDeBusqueda>
+          <Filtros parametros={searchParams} />
+          <Resumen parametros={searchParams} />
+          <div className="mt-8">
+            <ZonaDeResultados>
+              <Resultados parametros={searchParams} />
+            </ZonaDeResultados>
+          </div>
+        </ProveedorDeBusqueda>
+      </Acceso>
     </div>
   );
 }

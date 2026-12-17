@@ -73,6 +73,7 @@ export function FormularioCategoria({ competenciaId, categoriaId, iniciales, niv
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

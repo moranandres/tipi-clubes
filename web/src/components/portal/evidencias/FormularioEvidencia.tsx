@@ -191,7 +191,7 @@ export function FormularioEvidencia({ actividadId, fechaActividad, candidatos }:
   }
 
   return (
-    <form ref={formulario} onSubmit={alEnviar} noValidate aria-label="Nueva evidencia" className="flex flex-col gap-4">
+    <form method="post" ref={formulario} onSubmit={alEnviar} noValidate aria-label="Nueva evidencia" className="flex flex-col gap-4">
       <fieldset className="min-w-0">
         <legend className={ETIQUETA_CONTROL}>Tipo de evidencia</legend>
         <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">

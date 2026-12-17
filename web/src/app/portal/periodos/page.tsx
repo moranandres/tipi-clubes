@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { CalendarRange, CircleAlert, Plus } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { BotonRecargar } from "@/components/portal/formularios/BotonRecargar";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { TablaPeriodos } from "@/components/portal/periodos/TablaPeriodos";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { listarPeriodos } from "@/lib/api/clubes";
@@ -83,14 +81,10 @@ export default function PaginaPeriodos() {
             crear clubes nuevos.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionPrincipal />
-        </Suspense>
+        <AccionPrincipal />
       </div>
       <div className="mt-8">
-        <Suspense fallback={<EsqueletoLista mensaje="Cargando los períodos académicos." />}>
-          <Resultados />
-        </Suspense>
+        <Resultados />
       </div>
     </div>
   );

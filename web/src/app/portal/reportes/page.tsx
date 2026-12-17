@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { CalendarX, CircleAlert, Info } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { BotonReintentar, ProveedorDeBusqueda, ZonaDeResultados } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
 import { FiltrosDePeriodo } from "@/components/portal/FiltrosDePeriodo";
 import { AvisoDeResultado } from "@/components/portal/formularios/PiezasDeGestion";
 import { FormulariosDeReportes } from "@/components/portal/reportes/FormulariosDeReportes";
@@ -176,31 +174,6 @@ async function Contenido({ parametros }: PropsConParametros) {
   );
 }
 
-function EsqueletoReportes() {
-  return (
-    <div aria-busy="true">
-      <p className="sr-only" role="status">
-        Preparando los reportes.
-      </p>
-      <div aria-hidden="true" className="motion-safe:animate-pulse">
-        <div className="flex h-6 items-center">
-          <div className="h-3.5 w-80 max-w-full rounded-full bg-superficie" />
-        </div>
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          {[0, 1, 2, 3].map((indice) => (
-            <div key={indice} className="h-[22rem] rounded-pieza border border-linea p-5 sm:p-6">
-              <div className="h-5 w-48 rounded-full bg-superficie" />
-              <div className="mt-3 h-3.5 w-full max-w-sm rounded-full bg-superficie" />
-              <div className="mt-8 h-12 rounded-control bg-superficie" />
-              <div className="mt-8 h-12 rounded-control bg-superficie" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function PaginaReportes({ searchParams }: PageProps<"/portal/reportes">) {
   return (
     <div className="mx-auto w-full max-w-[78rem] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
@@ -210,14 +183,10 @@ export default function PaginaReportes({ searchParams }: PageProps<"/portal/repo
         respeta tu alcance: solo incluye las instituciones, los clubes y los datos de estudiantes que tu rol puede ver.
       </p>
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={["md:w-64", "md:w-64", "md:w-44", "md:w-44"]} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoReportes />}>
-              <Contenido parametros={searchParams} />
-            </Suspense>
+            <Contenido parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

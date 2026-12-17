@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { FormularioDocente } from "@/components/portal/docentes/FormularioDocente";
 import {
   AvisoDeRequisito,
@@ -10,7 +9,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import {
   listarInstitucionesParaFiltro,
@@ -100,9 +98,7 @@ export default function PaginaNuevoDocente() {
         titulo="Nuevo docente"
         detalle="El docente queda activo y disponible para asignarle clubes de su institución."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario del docente." />}>
-        <Contenido />
-      </Suspense>
+      <Contenido />
     </div>
   );
 }

@@ -148,6 +148,7 @@ export function FormularioEstudiante({
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

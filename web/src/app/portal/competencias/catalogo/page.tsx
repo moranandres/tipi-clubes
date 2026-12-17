@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { BookMarked, CircleAlert, ExternalLink } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import { FormularioCompetencia } from "@/components/portal/competencias/FormularioCompetencia";
 import { EstadoDeCatalogo } from "@/components/portal/competencias/PiezasDeCompetencia";
@@ -10,7 +9,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { listarCompetencias, type Competencia } from "@/lib/api/competencias";
@@ -138,9 +136,7 @@ export default function PaginaCatalogoDeCompetencias() {
         titulo="Catálogo de competencias"
         detalle="Competencias en las que participan los clubes, con sus ediciones por año y sus categorías básicas y avanzadas. Lo administra el administrador del sistema."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el catálogo de competencias." />}>
-        <Contenido />
-      </Suspense>
+      <Contenido />
     </div>
   );
 }

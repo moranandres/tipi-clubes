@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import {
   AvisoDeRequisito,
   AvisoSinServicio,
@@ -9,7 +8,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { FormularioRetiro } from "@/components/portal/retiros/FormularioRetiro";
 import { consultarIntegrantesDeClub } from "@/lib/acciones/retiros";
@@ -104,9 +102,7 @@ export default function PaginaNuevoRetiro({ searchParams }: Props) {
         titulo="Nueva solicitud de retiro"
         detalle="El retiro queda Pendiente hasta que otra persona con permiso lo apruebe o lo rechace. Mientras tanto, el estudiante sigue siendo integrante del club."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario de retiro." />}>
-        <Contenido searchParams={searchParams} />
-      </Suspense>
+      <Contenido searchParams={searchParams} />
     </div>
   );
 }

@@ -88,6 +88,7 @@ export function PanelDeEmision({ titulo, descripcion, origenId, opciones, compac
             </div>
           ) : (
             <Boton
+              avisoSinJavaScript
               tamano="compacto"
               variante="elevado"
               textoCargando=""

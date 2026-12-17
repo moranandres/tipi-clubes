@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { FormularioContenido } from "@/components/portal/contenidos/FormularioContenido";
 import {
   AvisoSinAcceso,
@@ -9,7 +8,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { RUTA_CONTENIDOS } from "@/lib/portal/filtros-contenidos";
 import { opcionValida, primerValor } from "@/lib/portal/parametros";
@@ -54,9 +52,7 @@ export default function PaginaNuevoContenido(props: Props) {
         titulo="Nuevo contenido"
         detalle="Queda activo y disponible enseguida para planificar actividades y registrar avances."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario del contenido." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

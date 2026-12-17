@@ -1,23 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CircleAlert, SearchX, ShieldAlert, UserPlus, UsersRound } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import {
   BotonReintentar,
   ProveedorDeBusqueda,
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { AvisoSinAcceso } from "@/components/portal/formularios/AvisosDeGestion";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { FiltrosUsuarios } from "@/components/portal/usuarios/FiltrosUsuarios";
-import {
-  EsqueletoResumenDeUsuarios,
-  ResumenDeUsuarios,
-} from "@/components/portal/usuarios/ResumenDeUsuarios";
+import { ResumenDeUsuarios } from "@/components/portal/usuarios/ResumenDeUsuarios";
 import { TablaUsuarios } from "@/components/portal/usuarios/TablaUsuarios";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { listarInstitucionesParaFiltro } from "@/lib/api/clubes";
@@ -32,6 +25,7 @@ import {
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { puedeAdministrarUsuarios } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Usuarios",
@@ -42,8 +36,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-56", "md:w-64", "md:w-40"];
-
 async function AccionPrincipal() {
   const usuario = await exigirSesion();
 
@@ -104,7 +96,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const { elementos, total, pagina, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeUsuarios({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeUsuarios({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -170,17 +162,11 @@ async function Contenido({ parametros }: PropsConParametros) {
 
   return (
     <>
-      <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-        <Filtros parametros={parametros} />
-      </Suspense>
-      <Suspense fallback={<EsqueletoResumenDeUsuarios />}>
-        <Resumen parametros={parametros} />
-      </Suspense>
+      <Filtros parametros={parametros} />
+      <Resumen parametros={parametros} />
       <div className="mt-8">
         <ZonaDeResultados>
-          <Suspense fallback={<EsqueletoLista mensaje="Cargando la lista de cuentas." />}>
-            <Resultados parametros={parametros} />
-          </Suspense>
+          <Resultados parametros={parametros} />
         </ZonaDeResultados>
       </div>
     </>
@@ -197,24 +183,10 @@ export default function PaginaUsuarios({ searchParams }: PageProps<"/portal/usua
             Cuentas de acceso al portal, con su rol, su institución y su estado.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionPrincipal />
-        </Suspense>
+        <AccionPrincipal />
       </div>
       <ProveedorDeBusqueda>
-        <Suspense
-          fallback={
-            <>
-              <EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />
-              <EsqueletoResumenDeUsuarios />
-              <div className="mt-8">
-                <EsqueletoLista mensaje="Cargando la lista de cuentas." />
-              </div>
-            </>
-          }
-        >
-          <Contenido parametros={searchParams} />
-        </Suspense>
+        <Contenido parametros={searchParams} />
       </ProveedorDeBusqueda>
     </div>
   );

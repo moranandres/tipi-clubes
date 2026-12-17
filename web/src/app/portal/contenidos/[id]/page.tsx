@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { History } from "lucide-react";
-import { Suspense } from "react";
 import { EstadoDelContenido } from "@/components/portal/contenidos/EstadoDelContenido";
 import { FormularioContenido } from "@/components/portal/contenidos/FormularioContenido";
 import {
@@ -16,7 +15,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import type { Contenido as ContenidoDelCatalogo } from "@/lib/api/actividades";
 import { obtenerContenido } from "@/lib/api/contenidos";
@@ -136,9 +134,7 @@ export default function PaginaContenidoDelCatalogo(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_CONTENIDOS}>Volver al catálogo de contenidos</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando el contenido." />}>
-        <Ficha {...props} />
-      </Suspense>
+      <Ficha {...props} />
     </div>
   );
 }

@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AvisoSinServicio, AvisoSoloLectura } from "@/components/portal/formularios/AvisosDeGestion";
 import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { FormularioPeriodo } from "@/components/portal/periodos/FormularioPeriodo";
 import { puedeGestionarPeriodos } from "@/lib/portal/permisos";
@@ -43,9 +41,7 @@ export default function PaginaNuevoPeriodo() {
         titulo="Nuevo período"
         detalle="El período se registra como no vigente. Podrás marcarlo como vigente desde su página."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario del período." />}>
-        <Contenido />
-      </Suspense>
+      <Contenido />
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Ban, Lock } from "lucide-react";
-import { Suspense } from "react";
 import { FormularioAvance } from "@/components/portal/avances/FormularioAvance";
 import { AlcanceDeAvance, NivelDeLogro, sujetoDe } from "@/components/portal/avances/PiezasDeAvance";
 import { AvisoDenegado, AvisoNoEncontrado, AvisoSinServicio } from "@/components/portal/formularios/AvisosDeGestion";
@@ -11,7 +10,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ResolverConMotivo } from "@/components/portal/formularios/ResolverConMotivo";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
@@ -262,9 +260,7 @@ export default function PaginaAvance(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_AVANCES}>Volver a avances</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando el avance." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

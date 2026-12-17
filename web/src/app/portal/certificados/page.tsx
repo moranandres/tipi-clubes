@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CircleAlert, ClipboardCheck, FileBadge, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import {
   BotonReintentar,
@@ -10,13 +8,8 @@ import {
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
 import { FiltrosCertificados } from "@/components/portal/certificados/FiltrosCertificados";
-import {
-  EsqueletoResumenDeCertificados,
-  ResumenDeCertificados,
-} from "@/components/portal/certificados/ResumenDeCertificados";
+import { ResumenDeCertificados } from "@/components/portal/certificados/ResumenDeCertificados";
 import { TablaCertificados } from "@/components/portal/certificados/TablaCertificados";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { listarOpcionesDeClubes } from "@/lib/api/actividades";
@@ -40,6 +33,7 @@ import {
   soloVeDatosMinimos,
 } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Certificados",
@@ -50,8 +44,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-52", "md:w-60", "md:w-44", "md:w-44"];
-
 function alcanceDe(rol?: string): string {
   if (tieneAlcanceGlobal(rol)) {
     return "en todas las instituciones";
@@ -137,7 +129,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const anulados = filtros.estado === "ANULADO";
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeCertificados({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeCertificados({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -206,22 +198,14 @@ export default function PaginaCertificados({ searchParams }: PageProps<"/portal/
             SHA-256 de su PDF.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionPrincipal />
-        </Suspense>
+        <AccionPrincipal />
       </div>
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
-        <Suspense fallback={<EsqueletoResumenDeCertificados />}>
-          <Resumen parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
+        <Resumen parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando los certificados." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

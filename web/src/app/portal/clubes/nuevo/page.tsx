@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { FormularioClub } from "@/components/portal/clubes/FormularioClub";
 import {
   AvisoDeRequisito,
@@ -10,7 +9,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import {
   listarDocentesActivos,
@@ -125,9 +123,7 @@ export default function PaginaNuevoClub() {
         titulo="Nuevo club"
         detalle="El club se crea en estado Planificado. Podrás activarlo cuando esté listo para funcionar."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario del club." />}>
-        <Contenido />
-      </Suspense>
+      <Contenido />
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { GraduationCap, Users } from "lucide-react";
-import { Suspense } from "react";
 import {
   AvisoDenegado,
   AvisoNoEncontrado,
@@ -12,7 +11,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { FormularioContacto } from "@/components/portal/instituciones/FormularioContacto";
 import { FormularioInstitucion } from "@/components/portal/instituciones/FormularioInstitucion";
@@ -159,10 +157,6 @@ function EnEstaInstitucion({ institucionId, global }: { institucionId: number; g
   );
 }
 
-function EsqueletoDePanel() {
-  return <div aria-hidden="true" className="h-64 rounded-pieza bg-superficie motion-safe:animate-pulse" />;
-}
-
 async function PanelDeResponsable({ institucion }: { institucion: Institucion }) {
   const id = institucion.id ?? 0;
   const cuentas = await listarResponsablesDeInstitucion(id);
@@ -272,9 +266,7 @@ async function Ficha({ params, searchParams }: Props) {
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           {administra ? (
-            <Suspense fallback={<EsqueletoDePanel />}>
-              <PanelDeResponsable institucion={institucion} />
-            </Suspense>
+            <PanelDeResponsable institucion={institucion} />
           ) : (
             <ResponsableFijo institucion={institucion} usuario={usuario} />
           )}
@@ -302,16 +294,7 @@ async function Contenido(props: Props) {
 export default function PaginaFichaDeInstitucion(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
-      <Suspense
-        fallback={
-          <>
-            <div aria-hidden="true" className="h-6" />
-            <EsqueletoDeGestion conEncabezado mensaje="Cargando la ficha de la institución." />
-          </>
-        }
-      >
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

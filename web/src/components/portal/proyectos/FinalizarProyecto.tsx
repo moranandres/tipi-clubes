@@ -69,7 +69,7 @@ export function FinalizarProyecto({ proyectoId, inicio, hoy }: Props) {
       <p className="mt-2 text-[0.9375rem] text-tenue">
         Registra lo que lograron. Su avance queda en 100 % y después solo se ajustan sus evidencias.
       </p>
-      <form ref={formulario} onSubmit={alEnviar} noValidate className="mt-4" aria-label="Finalización del proyecto">
+      <form method="post" ref={formulario} onSubmit={alEnviar} noValidate className="mt-4" aria-label="Finalización del proyecto">
         <CampoTextoLargo
           etiqueta="Resultado final"
           name="resultadoFinal"

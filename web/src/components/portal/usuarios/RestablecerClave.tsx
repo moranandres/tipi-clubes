@@ -73,7 +73,7 @@ export function RestablecerClave({ usuarioId, esPropio }: Props) {
             Reemplaza la contraseña actual, desbloquea la cuenta si estaba bloqueada y cierra sus
             sesiones abiertas. Comunícasela a la persona por un medio seguro.
           </p>
-          <form ref={formulario} onSubmit={alEnviar} noValidate className="mt-4">
+          <form method="post" ref={formulario} onSubmit={alEnviar} noValidate className="mt-4">
             <CampoDeClave
               etiqueta="Nueva contraseña temporal"
               valor={clave}

@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { ProveedorDeBusqueda, ZonaDeResultados } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { FiltrosEstudiantes } from "@/components/portal/estudiantes/FiltrosEstudiantes";
 import { ResultadosDeEstudiantes } from "@/components/portal/estudiantes/ResultadosDeEstudiantes";
 import { listarInstitucionesParaFiltro } from "@/lib/api/clubes";
@@ -19,8 +16,6 @@ export const metadata: Metadata = {
 type PropsConParametros = {
   parametros: Promise<ParametrosDeBusqueda>;
 };
-
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-44", "md:w-40", "md:w-64"];
 
 function alcanceDelHistorial(rol?: string): string {
   if (soloVeDatosMinimos(rol)) {
@@ -72,18 +67,12 @@ export default function PaginaHistorial({ searchParams }: PageProps<"/portal/his
         Busca a un estudiante para revisar su trayectoria: clubes, cursos, retiros, competencias y
         certificados en orden cronológico.
       </p>
-      <Suspense fallback={<div className="mt-2 h-6" />}>
-        <Alcance />
-      </Suspense>
+      <Alcance />
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando la lista de estudiantes." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

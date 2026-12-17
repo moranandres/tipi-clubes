@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CircleAlert, History, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
 import { FiltrosAuditoria } from "@/components/portal/auditoria/FiltrosAuditoria";
 import { ListaDeEventos, type EventoVisible } from "@/components/portal/auditoria/ListaDeEventos";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
@@ -11,8 +9,6 @@ import {
   ProveedorDeBusqueda,
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { AvisoSinAcceso } from "@/components/portal/formularios/AvisosDeGestion";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { listarEventosDeAuditoria, type EventoDeAuditoria } from "@/lib/api/auditoria";
@@ -31,6 +27,7 @@ import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { puedeAdministrarUsuarios, puedeConsultarAuditoria } from "@/lib/portal/permisos";
 import { momentoCorto } from "@/lib/portal/tiempo";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Auditoría",
@@ -41,14 +38,6 @@ type PropsConParametros = {
 };
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
-const ANCHOS_DE_FILTROS = [
-  "md:min-w-[16rem] md:flex-1",
-  "md:w-60",
-  "md:w-72",
-  "md:w-44",
-  "md:w-44",
-];
-
 function visible(evento: EventoDeAuditoria, esAdministrador: boolean): EventoVisible {
   return {
     id: evento.id ?? 0,
@@ -99,7 +88,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const { elementos, total, pagina, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeAuditoria({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeAuditoria({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -157,14 +146,10 @@ async function Contenido({ parametros }: PropsConParametros) {
 
   return (
     <>
-      <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-        <Filtros parametros={parametros} />
-      </Suspense>
+      <Filtros parametros={parametros} />
       <div className="mt-8">
         <ZonaDeResultados>
-          <Suspense fallback={<EsqueletoLista mensaje="Cargando los eventos de la auditoría." />}>
-            <Resultados parametros={parametros} />
-          </Suspense>
+          <Resultados parametros={parametros} />
         </ZonaDeResultados>
       </div>
     </>
@@ -180,18 +165,7 @@ export default function PaginaAuditoria({ searchParams }: PageProps<"/portal/aud
         cuándo, desde qué dirección y qué datos cambiaron. Solo se consulta; nadie puede editarlo.
       </p>
       <ProveedorDeBusqueda>
-        <Suspense
-          fallback={
-            <>
-              <EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />
-              <div className="mt-8">
-                <EsqueletoLista mensaje="Cargando los eventos de la auditoría." />
-              </div>
-            </>
-          }
-        >
-          <Contenido parametros={searchParams} />
-        </Suspense>
+        <Contenido parametros={searchParams} />
       </ProveedorDeBusqueda>
     </div>
   );

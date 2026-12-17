@@ -1,14 +1,8 @@
 import type { Metadata } from "next";
 import { UserPlus } from "lucide-react";
-import { Suspense } from "react";
 import { ProveedorDeBusqueda, ZonaDeResultados } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { FiltrosEstudiantes } from "@/components/portal/estudiantes/FiltrosEstudiantes";
-import {
-  EsqueletoResumenDeEstudiantes,
-  ResumenDeEstudiantes,
-} from "@/components/portal/estudiantes/ResumenDeEstudiantes";
+import { ResumenDeEstudiantes } from "@/components/portal/estudiantes/ResumenDeEstudiantes";
 import { ResultadosDeEstudiantes } from "@/components/portal/estudiantes/ResultadosDeEstudiantes";
 import { AvisoDeResultado } from "@/components/portal/formularios/PiezasDeGestion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
@@ -28,7 +22,6 @@ type PropsConParametros = {
   parametros: Promise<ParametrosDeBusqueda>;
 };
 
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-44", "md:w-64"];
 const AVISO_DE_ELIMINACION = "estudiante-eliminado";
 
 async function AccionPrincipal() {
@@ -95,25 +88,15 @@ export default function PaginaEstudiantes({ searchParams }: PageProps<"/portal/e
             y consulta su recorrido por los clubes.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionPrincipal />
-        </Suspense>
+        <AccionPrincipal />
       </div>
-      <Suspense fallback={null}>
-        <AvisoDeAccion parametros={searchParams} />
-      </Suspense>
+      <AvisoDeAccion parametros={searchParams} />
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
-        <Suspense fallback={<EsqueletoResumenDeEstudiantes />}>
-          <Resumen parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
+        <Resumen parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando la lista de estudiantes." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

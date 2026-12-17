@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Ban } from "lucide-react";
-import { Suspense } from "react";
 import { AccesosDeSesion } from "@/components/portal/actividades/AccesosDeSesion";
 import { FormularioActividad } from "@/components/portal/actividades/FormularioActividad";
 import { FormularioEjecucion } from "@/components/portal/actividades/FormularioEjecucion";
@@ -17,7 +16,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ResolverConMotivo } from "@/components/portal/formularios/ResolverConMotivo";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
@@ -400,9 +398,7 @@ export default function PaginaActividad(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_ACTIVIDADES}>Volver a actividades</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando la actividad." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

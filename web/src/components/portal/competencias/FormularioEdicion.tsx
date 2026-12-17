@@ -72,6 +72,7 @@ export function FormularioEdicion({ competenciaId, edicionId, iniciales }: Props
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

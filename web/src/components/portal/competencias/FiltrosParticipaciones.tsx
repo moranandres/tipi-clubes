@@ -2,7 +2,9 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
+  CamposConservados,
   CampoDeBusqueda,
   Selector,
   useFiltrosEnUrl,
@@ -36,7 +38,7 @@ export function FiltrosParticipaciones({
   ediciones,
   minima,
 }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaDeParticipaciones,
     FILTROS_DE_PARTICIPACIONES_VACIOS,
@@ -54,6 +56,7 @@ export function FiltrosParticipaciones({
       onSubmit={alEnviar}
       className="mt-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end"
     >
+      <CamposConservados valores={{ nivel: filtros.nivel }} />
       <CampoDeBusqueda
         etiqueta="Buscar estudiante"
         texto={texto}
@@ -62,6 +65,7 @@ export function FiltrosParticipaciones({
       />
       {instituciones ? (
         <Selector
+          nombre="institucion"
           etiqueta="Institución"
           valor={filtros.institucion ? String(filtros.institucion) : ""}
           opciones={instituciones}
@@ -71,6 +75,7 @@ export function FiltrosParticipaciones({
         />
       ) : null}
       <Selector
+        nombre="club"
         etiqueta="Club"
         valor={filtros.club ? String(filtros.club) : ""}
         opciones={clubes}
@@ -79,6 +84,7 @@ export function FiltrosParticipaciones({
         alCambiar={(valor) => cambiar({ club: numeroDe(valor) })}
       />
       <Selector
+        nombre="competencia"
         etiqueta="Competencia"
         valor={filtros.competencia ? String(filtros.competencia) : ""}
         opciones={competencias}
@@ -88,6 +94,7 @@ export function FiltrosParticipaciones({
       />
       {filtros.competencia ? (
         <Selector
+          nombre="edicion"
           etiqueta="Edición"
           valor={filtros.edicion ? String(filtros.edicion) : ""}
           opciones={ediciones}
@@ -96,7 +103,12 @@ export function FiltrosParticipaciones({
           alCambiar={(valor) => cambiar({ edicion: numeroDe(valor) })}
         />
       ) : null}
-      <BotonQuitarFiltros visible={hayFiltrosDeParticipaciones(filtros)} alPulsar={quitar} />
+      <BotonAplicarFiltros />
+      <BotonQuitarFiltros
+        visible={hayFiltrosDeParticipaciones(filtros)}
+        alPulsar={quitar}
+        href={rutaSinFiltros}
+      />
     </form>
   );
 }

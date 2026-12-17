@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CircleAlert, ClipboardList, SearchX, ShieldAlert } from "lucide-react";
-import { Suspense } from "react";
 import { FiltrosDeSesiones } from "@/components/portal/asistencia/FiltrosDeSesiones";
 import { ListaDeSesiones } from "@/components/portal/asistencia/ListaDeSesiones";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
@@ -11,8 +9,6 @@ import {
   ProveedorDeBusqueda,
   ZonaDeResultados,
 } from "@/components/portal/Busqueda";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { AvisoSoloLectura } from "@/components/portal/formularios/AvisosDeGestion";
 import {
   CONTENEDOR_DE_GESTION,
@@ -34,6 +30,7 @@ import { opcionesConNombre } from "@/lib/portal/opciones";
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
 import { puedeGestionarActividades } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Registrar evidencia",
@@ -43,7 +40,6 @@ type PropsConParametros = {
   parametros: Promise<ParametrosDeBusqueda>;
 };
 
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-44", "md:w-44"];
 const QUIENES = "el administrador, el responsable institucional y el docente del club";
 
 async function Filtros({ parametros }: PropsConParametros) {
@@ -101,7 +97,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const { elementos, total, pagina, totalPaginas } = resultado.datos;
 
   if (elementos.length === 0 && total > 0) {
-    redirect(rutaDeSesiones(RUTA_NUEVA_EVIDENCIA, { ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaDeSesiones(RUTA_NUEVA_EVIDENCIA, { ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -159,14 +155,10 @@ export default function PaginaNuevaEvidencia({ searchParams }: PageProps<"/porta
         detalle="Elige la sesión ejecutada a la que pertenece la evidencia. Ahí subes el archivo o el enlace y relacionas a los estudiantes."
       />
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando las sesiones ejecutadas." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

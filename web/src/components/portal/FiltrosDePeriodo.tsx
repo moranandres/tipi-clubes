@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { BotonQuitarFiltros, Selector, SelectorDeFecha, useFiltrosEnUrl } from "@/components/portal/ControlesDeFiltro";
+import { BotonAplicarFiltros, BotonQuitarFiltros, Selector, SelectorDeFecha, useFiltrosEnUrl } from "@/components/portal/ControlesDeFiltro";
 import type { OpcionDeFormulario } from "@/lib/portal/opciones";
 import { FILTROS_DE_PERIODO_VACIOS, type FiltrosDePeriodo as Filtros } from "@/lib/portal/filtros-seguimiento";
 import { rutaConConsulta } from "@/lib/portal/parametros";
@@ -23,7 +23,7 @@ export function FiltrosDePeriodo({ etiqueta, ruta, filtros, periodos, institucio
       desde: conFechas ? siguientes.desde : null,
       hasta: conFechas ? siguientes.hasta : null,
     });
-  const { cambiar, enviar, quitar } = useFiltrosEnUrl(filtros, rutaDe, FILTROS_DE_PERIODO_VACIOS);
+  const { cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(filtros, rutaDe, FILTROS_DE_PERIODO_VACIOS);
   const hayFiltros = Boolean(filtros.periodo || filtros.institucion || (conFechas && (filtros.desde || filtros.hasta)));
 
   function alEnviar(evento: FormEvent<HTMLFormElement>) {
@@ -39,6 +39,7 @@ export function FiltrosDePeriodo({ etiqueta, ruta, filtros, periodos, institucio
       className="mt-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end"
     >
       <Selector
+        nombre="periodo"
         etiqueta="Período"
         valor={filtros.periodo ? String(filtros.periodo) : ""}
         opciones={periodos}
@@ -48,6 +49,7 @@ export function FiltrosDePeriodo({ etiqueta, ruta, filtros, periodos, institucio
       />
       {instituciones ? (
         <Selector
+          nombre="institucion"
           etiqueta="Institución"
           valor={filtros.institucion ? String(filtros.institucion) : ""}
           opciones={instituciones}
@@ -59,12 +61,14 @@ export function FiltrosDePeriodo({ etiqueta, ruta, filtros, periodos, institucio
       {conFechas ? (
         <div className="grid grid-cols-2 gap-3 md:contents">
           <SelectorDeFecha
+            nombre="desde"
             etiqueta="Desde"
             valor={filtros.desde ?? ""}
             maximo={filtros.hasta ?? undefined}
             alCambiar={(valor) => cambiar({ desde: valor })}
           />
           <SelectorDeFecha
+            nombre="hasta"
             etiqueta="Hasta"
             valor={filtros.hasta ?? ""}
             minimo={filtros.desde ?? undefined}
@@ -72,7 +76,12 @@ export function FiltrosDePeriodo({ etiqueta, ruta, filtros, periodos, institucio
           />
         </div>
       ) : null}
-      <BotonQuitarFiltros visible={hayFiltros} alPulsar={quitar} />
+      <BotonAplicarFiltros />
+      <BotonQuitarFiltros
+        visible={hayFiltros}
+        alPulsar={quitar}
+        href={rutaSinFiltros}
+      />
     </form>
   );
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Ban, Lock, Plus } from "lucide-react";
-import { Suspense } from "react";
 import { ListaDeAvances } from "@/components/portal/avances/PiezasDeAvance";
 import { AvisoDenegado, AvisoNoEncontrado, AvisoSinServicio } from "@/components/portal/formularios/AvisosDeGestion";
 import {
@@ -9,7 +8,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ResolverConMotivo } from "@/components/portal/formularios/ResolverConMotivo";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
@@ -326,9 +324,7 @@ export default function PaginaProyecto(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_PROYECTOS}>Volver a proyectos</EnlaceVolver>
-      <Suspense fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando el proyecto." />}>
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

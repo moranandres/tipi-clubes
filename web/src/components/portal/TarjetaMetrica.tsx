@@ -87,19 +87,3 @@ export function TarjetaMetrica({
     </Link>
   );
 }
-
-export function EsqueletoTarjeta() {
-  return (
-    <div aria-hidden="true" className={`${BASE} motion-safe:animate-pulse`}>
-      <span className={TEXTOS}>
-        <span className={`${FILA_ETIQUETA} h-[1.40625rem] items-center`}>
-          <span className="h-3.5 w-32 max-w-full rounded-full bg-superficie-alta" />
-        </span>
-        <span className={`${FILA_DETALLE} h-5`}>
-          <span className="h-3 w-24 rounded-full bg-superficie-alta" />
-        </span>
-      </span>
-      <span className={`${CIFRA} h-[1.875rem] w-12 rounded-[8px] bg-superficie-alta sm:h-9 sm:w-16`} />
-    </div>
-  );
-}

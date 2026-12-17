@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { CircleAlert } from "lucide-react";
-import { Suspense } from "react";
 import { FormularioCambioDeClave } from "@/components/acceso/FormularioCambioDeClave";
 import { MarcoDeAcceso } from "@/components/acceso/MarcoDeAcceso";
 import { BotonCerrarSesion } from "@/components/portal/BotonCerrarSesion";
 import { BotonRecargar } from "@/components/portal/formularios/BotonRecargar";
+import { Redireccion } from "@/components/portal/Redireccion";
 import { RUTA_SESION_EXPIRADA } from "@/lib/sesion/cookie";
 import { leerSesion } from "@/lib/sesion/usuario";
+
+export const instant = false;
 
 export const metadata: Metadata = {
   title: "Cambiar contraseña",
@@ -16,26 +17,11 @@ export const metadata: Metadata = {
 
 const ID_TITULO = "titulo-cambio-clave";
 
-function EsqueletoFormulario() {
-  return (
-    <div aria-hidden="true" className="flex flex-col gap-3 motion-safe:animate-pulse">
-      {[0, 1, 2].map((fila) => (
-        <div key={fila}>
-          <span className="block h-3.5 w-32 rounded-full bg-superficie-alta" />
-          <span className="mt-2 block h-12 rounded-control bg-superficie" />
-          <span className="mt-2 block h-4" />
-        </div>
-      ))}
-      <span className="mt-3 block h-12 rounded-control bg-superficie-alta" />
-    </div>
-  );
-}
-
 async function Contenido() {
   const sesion = await leerSesion();
 
   if (sesion.estado === "ausente") {
-    redirect(RUTA_SESION_EXPIRADA);
+    return <Redireccion destino={RUTA_SESION_EXPIRADA} />;
   }
 
   if (sesion.estado === "sin-servicio") {
@@ -84,9 +70,7 @@ export default function PaginaCambiarClave() {
       }
       vuelta={{ href: "/portal", texto: "Volver al portal" }}
     >
-      <Suspense fallback={<EsqueletoFormulario />}>
-        <Contenido />
-      </Suspense>
+      <Contenido />
     </MarcoDeAcceso>
   );
 }

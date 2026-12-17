@@ -52,7 +52,7 @@ export function EvidenciasDelProyecto({ proyectoId, candidatas, vinculadas }: Pr
   }
 
   return (
-    <form onSubmit={alEnviar} noValidate aria-label="Evidencias vinculadas al proyecto">
+    <form method="post" onSubmit={alEnviar} noValidate aria-label="Evidencias vinculadas al proyecto">
       <SelectorDeEstudiantes
         etiqueta="Evidencias del club"
         candidatos={candidatas}

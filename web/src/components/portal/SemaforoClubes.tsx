@@ -85,19 +85,3 @@ export function SemaforoClubes({ seguimiento }: { seguimiento?: Seguimiento }) {
     </div>
   );
 }
-
-export function EsqueletoSemaforo() {
-  return (
-    <div aria-hidden="true" className={`${BASE} motion-safe:animate-pulse`}>
-      <div className="flex h-8 items-center">
-        <div className="h-5 w-56 max-w-full rounded-full bg-superficie-alta" />
-      </div>
-      <div className="mt-5 h-2.5 rounded-full bg-superficie-alta" />
-      <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-        {[0, 1, 2, 3].map((columna) => (
-          <div key={columna} className="h-[3.25rem] rounded-[8px] bg-superficie-alta" />
-        ))}
-      </div>
-    </div>
-  );
-}

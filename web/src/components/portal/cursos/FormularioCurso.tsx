@@ -167,6 +167,7 @@ export function FormularioCurso({
 
   return (
     <form
+      method="post"
       ref={formulario}
       onSubmit={alEnviar}
       noValidate

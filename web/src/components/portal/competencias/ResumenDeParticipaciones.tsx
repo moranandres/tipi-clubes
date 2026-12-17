@@ -1,4 +1,4 @@
-import { EsqueletoFichasPorEstado, FichasPorEstado } from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   NIVELES_DE_CATEGORIA,
@@ -35,8 +35,4 @@ export function ResumenDeParticipaciones({ filtros, conteos }: Props) {
       }))}
     />
   );
-}
-
-export function EsqueletoResumenDeParticipaciones() {
-  return <EsqueletoFichasPorEstado cantidad={NIVELES_DE_CATEGORIA.length} columnas={COLUMNAS} />;
 }

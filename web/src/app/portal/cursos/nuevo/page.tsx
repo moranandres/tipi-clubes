@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { FormularioCurso } from "@/components/portal/cursos/FormularioCurso";
 import {
   AvisoDeRequisito,
@@ -10,7 +9,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { listarClubesParaFormulario, listarPeriodos } from "@/lib/api/clubes";
 import { RUTA_CURSOS } from "@/lib/portal/filtros-cursos";
@@ -104,9 +102,7 @@ export default function PaginaNuevoCurso({ searchParams }: Props) {
         titulo="Nuevo curso"
         detalle="El curso se crea en estado Planificado. Después de guardarlo podrás agregar su horario semanal e iniciarlo."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario del curso." />}>
-        <Contenido searchParams={searchParams} />
-      </Suspense>
+      <Contenido searchParams={searchParams} />
     </div>
   );
 }

@@ -1,9 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@/lib/api/cliente";
-import { COOKIE_SESION, opcionesCookieVencida } from "@/lib/sesion/cookie";
+import { COOKIE_SESION, RUTA_LOGIN, opcionesCookieVencida } from "@/lib/sesion/cookie";
 import { esMismoOrigen } from "@/lib/sesion/peticion";
 
 const ESPERA_MAXIMA_MS = 5000;
+const VER_OTRA_PAGINA = 303;
+
+function esNavegacionDelFormulario(request: NextRequest): boolean {
+  return request.headers.get("sec-fetch-mode") === "navigate";
+}
 
 export async function POST(request: NextRequest) {
   if (!esMismoOrigen(request)) {
@@ -22,7 +27,9 @@ export async function POST(request: NextRequest) {
       .catch(() => null);
   }
 
-  const respuesta = new NextResponse(null, { status: 204 });
+  const respuesta = esNavegacionDelFormulario(request)
+    ? new NextResponse(null, { status: VER_OTRA_PAGINA, headers: { Location: RUTA_LOGIN } })
+    : new NextResponse(null, { status: 204 });
   respuesta.cookies.set(COOKIE_SESION, "", opcionesCookieVencida());
   return respuesta;
 }

@@ -123,7 +123,7 @@ export function AprobarRetiro({ retiroId, efectos, destino }: Props) {
         El estudiante sale del club hoy y se cierran sus cursos activos en él.
       </p>
       <Efectos efectos={efectos} />
-      <form ref={formulario} onSubmit={alEnviar} noValidate className="mt-5">
+      <form method="post" ref={formulario} onSubmit={alEnviar} noValidate className="mt-5">
         <CampoTextoLargo
           etiqueta="Observación (opcional)"
           name="observacion"

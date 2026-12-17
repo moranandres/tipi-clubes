@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import {
   AvisoDeRequisito,
   AvisoSinServicio,
@@ -9,7 +8,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import {
   FormularioSolicitud,
@@ -117,9 +115,7 @@ export default function PaginaNuevaSolicitud({ searchParams }: Props) {
         titulo="Nueva solicitud de inscripción"
         detalle="La solicitud queda Pendiente. Otra persona con permiso de revisión la toma, comprueba los requisitos (entre ellos la autorización de participación) y la aprueba o la rechaza."
       />
-      <Suspense fallback={<EsqueletoDeGestion mensaje="Cargando el formulario de la solicitud." />}>
-        <Contenido searchParams={searchParams} />
-      </Suspense>
+      <Contenido searchParams={searchParams} />
     </div>
   );
 }

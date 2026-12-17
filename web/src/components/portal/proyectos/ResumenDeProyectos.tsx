@@ -1,4 +1,4 @@
-import { EsqueletoFichasPorEstado, FichasPorEstado } from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   ESTADOS_DE_PROYECTO,
@@ -31,8 +31,4 @@ export function ResumenDeProyectos({ filtros, conteos }: Props) {
       }))}
     />
   );
-}
-
-export function EsqueletoResumenDeProyectos() {
-  return <EsqueletoFichasPorEstado cantidad={ESTADOS_DE_PROYECTO.length} columnas={COLUMNAS} />;
 }

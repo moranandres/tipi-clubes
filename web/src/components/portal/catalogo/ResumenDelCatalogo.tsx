@@ -1,7 +1,4 @@
-import {
-  EsqueletoFichasPorEstado,
-  FichasPorEstado,
-} from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import { rutaDelCatalogo, type FiltrosCatalogo } from "@/lib/portal/filtros-catalogo";
 import {
@@ -34,8 +31,4 @@ export function ResumenDelCatalogo({ filtros, conteos }: Props) {
       }))}
     />
   );
-}
-
-export function EsqueletoResumenDelCatalogo() {
-  return <EsqueletoFichasPorEstado cantidad={ESTADOS_DE_CLUB.length} />;
 }

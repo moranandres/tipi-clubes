@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { EliminarCurso } from "@/components/portal/cursos/EliminarCurso";
 import { EstadoDelCurso } from "@/components/portal/cursos/EstadoDelCurso";
 import { FormularioCurso } from "@/components/portal/cursos/FormularioCurso";
@@ -16,7 +15,6 @@ import {
   CONTENEDOR_DE_GESTION,
   EncabezadoDeGestion,
   EnlaceVolver,
-  EsqueletoDeGestion,
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { listarPeriodos, obtenerClub } from "@/lib/api/clubes";
 import { obtenerCurso, type Curso } from "@/lib/api/cursos";
@@ -168,11 +166,7 @@ export default function PaginaGestionDeCurso(props: Props) {
   return (
     <div className={CONTENEDOR_DE_GESTION}>
       <EnlaceVolver href={RUTA_CURSOS}>Volver a cursos</EnlaceVolver>
-      <Suspense
-        fallback={<EsqueletoDeGestion conEncabezado mensaje="Cargando los datos del curso." />}
-      >
-        <Contenido {...props} />
-      </Suspense>
+      <Contenido {...props} />
     </div>
   );
 }

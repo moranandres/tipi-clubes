@@ -131,7 +131,7 @@ export function SelectorDeDocumento({
               type="button"
               onClick={quitar}
               disabled={deshabilitado}
-              className="grid size-9 shrink-0 select-none place-items-center rounded-[8px] text-tenue transition-[transform,background-color,color] duration-150 ease-salida hover:bg-superficie-alta hover:text-tinta active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
+              className="sin-js:hidden grid size-9 shrink-0 select-none place-items-center rounded-[8px] text-tenue transition-[transform,background-color,color] duration-150 ease-salida hover:bg-superficie-alta hover:text-tinta active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
             >
               <X aria-hidden="true" size={16} />
               <span className="sr-only">Quitar el archivo {archivo.name}</span>

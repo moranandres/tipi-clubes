@@ -1,4 +1,4 @@
-import { EsqueletoFichasPorEstado, FichasPorEstado } from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   ALCANCES_DE_AVANCE,
@@ -31,8 +31,4 @@ export function ResumenDeAvances({ filtros, conteos }: Props) {
       }))}
     />
   );
-}
-
-export function EsqueletoResumenDeAvances() {
-  return <EsqueletoFichasPorEstado cantidad={ALCANCES_DE_AVANCE.length} columnas={COLUMNAS} />;
 }

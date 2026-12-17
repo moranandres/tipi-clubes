@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { ArrowRight, CircleAlert, Eye, EyeOff, Info } from "lucide-react";
-import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useActionState, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
-import { RUTA_CAMBIO_DE_CLAVE, RUTA_PORTAL } from "@/lib/sesion/cookie";
+import { entrarSinJavaScript } from "@/lib/acciones/acceso";
+import { RUTA_CAMBIO_DE_CLAVE, RUTA_PORTAL, esDestinoDelPortal } from "@/lib/sesion/cookie";
 
 const CARGA_MINIMA_MS = 400;
-const DESTINO_VALIDO = /^\/portal(?:[/?]|$)/;
 
 const MENSAJE_SIN_RED = "No hay conexión con el portal. Revisa tu red y vuelve a intentarlo.";
 const MENSAJE_GENERICO = "No se pudo iniciar la sesión. Vuelve a intentarlo.";
@@ -26,7 +26,7 @@ const sesionExpiradaEnServidor = () => false;
 
 function destinoTrasEntrar(): string {
   const destino = new URLSearchParams(window.location.search).get("destino");
-  return destino && DESTINO_VALIDO.test(destino) ? destino : RUTA_PORTAL;
+  return esDestinoDelPortal(destino) ? destino : RUTA_PORTAL;
 }
 
 function esperar(milisegundos: number) {
@@ -35,6 +35,8 @@ function esperar(milisegundos: number) {
 
 export function FormularioAcceso() {
   const [errores, setErrores] = useState<Errores>({});
+  const [estadoDelServidor, accionSinJavaScript] = useActionState(entrarSinJavaScript, null);
+  const [estadoDelServidorVisto, setEstadoDelServidorVisto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const refIdentificador = useRef<HTMLInputElement>(null);
@@ -45,7 +47,14 @@ export function FormularioAcceso() {
     sesionExpiradaEnServidor,
   );
 
+  const erroresDelServidor = estadoDelServidorVisto ? null : estadoDelServidor;
+  const errorGeneral = errores.general ?? (erroresDelServidor?.mensaje || undefined);
+  const errorDeIdentificador =
+    errores.identificador ?? erroresDelServidor?.errores.identificador;
+  const errorDePassword = errores.password ?? erroresDelServidor?.errores.password;
+
   function limpiarError(campo: "identificador" | "password") {
+    setEstadoDelServidorVisto(true);
     setErrores((previos) => (previos[campo] ? { ...previos, [campo]: undefined } : previos));
   }
 
@@ -54,6 +63,7 @@ export function FormularioAcceso() {
     if (enviando) {
       return;
     }
+    setEstadoDelServidorVisto(true);
 
     const datos = new FormData(evento.currentTarget);
     const identificador = String(datos.get("identificador") ?? "").trim();
@@ -109,7 +119,13 @@ export function FormularioAcceso() {
   }
 
   return (
-    <form onSubmit={enviar} noValidate aria-labelledby="titulo-acceso" className="w-full">
+    <form
+      action={accionSinJavaScript}
+      onSubmit={enviar}
+      noValidate
+      aria-labelledby="titulo-acceso"
+      className="w-full"
+    >
       <div className="flex flex-col gap-3">
         <Campo
           ref={refIdentificador}
@@ -121,7 +137,8 @@ export function FormularioAcceso() {
           autoCorrect="off"
           spellCheck={false}
           maxLength={200}
-          error={errores.identificador}
+          defaultValue={estadoDelServidor?.valores.identificador}
+          error={errorDeIdentificador}
           onInput={() => limpiarError("identificador")}
         />
         <Campo
@@ -134,7 +151,7 @@ export function FormularioAcceso() {
           autoCorrect="off"
           spellCheck={false}
           maxLength={200}
-          error={errores.password}
+          error={errorDePassword}
           onInput={() => limpiarError("password")}
           accion={
             <button
@@ -143,7 +160,7 @@ export function FormularioAcceso() {
               aria-pressed={passwordVisible}
               aria-label={passwordVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
               title={passwordVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
-              className="grid size-10 select-none place-items-center rounded-[8px] text-tenue transition-[transform,color] duration-150 ease-salida hover:text-tinta active:scale-[0.97]"
+              className="grid size-10 select-none place-items-center rounded-[8px] text-tenue transition-[transform,color] duration-150 ease-salida hover:text-tinta active:scale-[0.97] sin-js:hidden"
             >
               {passwordVisible ? (
                 <EyeOff aria-hidden="true" size={18} />
@@ -157,6 +174,7 @@ export function FormularioAcceso() {
 
       <Boton
         type="submit"
+        funcionaSinJavaScript
         cargando={enviando}
         textoCargando="Entrando"
         className="mt-3 h-12 w-full text-base"
@@ -172,10 +190,10 @@ export function FormularioAcceso() {
       </p>
 
       <div role="alert" className="mt-4 min-h-12 text-sm">
-        {errores.general ? (
-          <p key={errores.general} className="entrada-mensaje flex items-start gap-2 text-error">
+        {errorGeneral ? (
+          <p key={errorGeneral} className="entrada-mensaje flex items-start gap-2 text-error">
             <CircleAlert aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
-            {errores.general}
+            {errorGeneral}
           </p>
         ) : sesionExpirada ? (
           <p className="flex items-start gap-2 text-tenue">

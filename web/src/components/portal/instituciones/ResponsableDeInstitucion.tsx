@@ -77,7 +77,7 @@ export function ResponsableDeInstitucion({
           primero la cuenta en la sección Usuarios.
         </p>
       ) : (
-        <form ref={formulario} onSubmit={alEnviar} noValidate className="mt-5">
+        <form method="post" ref={formulario} onSubmit={alEnviar} noValidate className="mt-5">
           <CampoSeleccion
             etiqueta={responsableNombre ? "Cambiar por" : "Asignar a"}
             name="usuarioId"

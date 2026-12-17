@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CircleAlert, Plus, SearchX, ShieldAlert, Users } from "lucide-react";
-import { Suspense } from "react";
 import { AvisoDeLista } from "@/components/portal/AvisoDeLista";
 import {
   BotonReintentar,
@@ -11,8 +9,6 @@ import {
 } from "@/components/portal/Busqueda";
 import { FiltrosClubes } from "@/components/portal/clubes/FiltrosClubes";
 import { TablaClubes } from "@/components/portal/clubes/TablaClubes";
-import { EsqueletoFiltros } from "@/components/portal/ControlesDeFiltro";
-import { EsqueletoLista } from "@/components/portal/EsqueletoLista";
 import { Paginacion } from "@/components/portal/Paginacion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { listarClubes, listarInstitucionesParaFiltro } from "@/lib/api/clubes";
@@ -27,6 +23,7 @@ import {
 import { tieneAlcanceGlobal } from "@/lib/portal/menu";
 import { puedeGestionarClubesYCursos } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
+import { Redireccion } from "@/components/portal/Redireccion";
 
 export const metadata: Metadata = {
   title: "Clubes",
@@ -38,8 +35,6 @@ type PropsConParametros = {
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-EC");
 const ROL_DOCENTE = "DOCENTE";
-const ANCHOS_DE_FILTROS = ["md:min-w-[16rem] md:flex-1", "md:w-48", "md:w-72"];
-
 function alcanceDe(rol?: string): string {
   if (tieneAlcanceGlobal(rol)) {
     return "en todas las instituciones";
@@ -102,7 +97,7 @@ async function Resultados({ parametros }: PropsConParametros) {
   const gestionable = puedeGestionarClubesYCursos(usuario?.rol);
 
   if (clubes.length === 0 && total > 0) {
-    redirect(rutaConFiltros({ ...filtros, pagina: totalPaginas }));
+    return <Redireccion destino={rutaConFiltros({ ...filtros, pagina: totalPaginas })} />;
   }
 
   if (total === 0) {
@@ -170,19 +165,13 @@ export default function PaginaClubes({ searchParams }: PageProps<"/portal/clubes
             Consulta los clubes de robótica y programación con su docente, su horario y sus cupos.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <AccionPrincipal />
-        </Suspense>
+        <AccionPrincipal />
       </div>
       <ProveedorDeBusqueda>
-        <Suspense fallback={<EsqueletoFiltros anchos={ANCHOS_DE_FILTROS} />}>
-          <Filtros parametros={searchParams} />
-        </Suspense>
+        <Filtros parametros={searchParams} />
         <div className="mt-8">
           <ZonaDeResultados>
-            <Suspense fallback={<EsqueletoLista mensaje="Cargando la lista de clubes." />}>
-              <Resultados parametros={searchParams} />
-            </Suspense>
+            <Resultados parametros={searchParams} />
           </ZonaDeResultados>
         </div>
       </ProveedorDeBusqueda>

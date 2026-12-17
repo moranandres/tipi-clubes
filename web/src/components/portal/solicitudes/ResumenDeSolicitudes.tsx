@@ -1,7 +1,4 @@
-import {
-  EsqueletoFichasPorEstado,
-  FichasPorEstado,
-} from "@/components/portal/FichasPorEstado";
+import { FichasPorEstado } from "@/components/portal/FichasPorEstado";
 import type { ConteosDe } from "@/lib/api/lista";
 import {
   ESTADOS_DE_SOLICITUD,
@@ -36,15 +33,6 @@ export function ResumenDeSolicitudes({ filtros, conteos }: Props) {
           pagina: 1,
         }),
       }))}
-    />
-  );
-}
-
-export function EsqueletoResumenDeSolicitudes() {
-  return (
-    <EsqueletoFichasPorEstado
-      cantidad={ESTADOS_DE_SOLICITUD.length}
-      columnas={COLUMNAS_DE_CINCO_FICHAS}
     />
   );
 }

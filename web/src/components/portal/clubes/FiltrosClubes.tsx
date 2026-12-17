@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import {
+  BotonAplicarFiltros,
   BotonQuitarFiltros,
   CampoDeBusqueda,
   Selector,
@@ -29,7 +30,7 @@ const OPCIONES_DE_ESTADO = ESTADOS_DE_CLUB.map((estado) => ({
 }));
 
 export function FiltrosClubes({ filtros, instituciones }: Props) {
-  const { texto, alEscribir, cambiar, enviar, quitar } = useFiltrosEnUrl(
+  const { texto, alEscribir, cambiar, enviar, quitar, rutaSinFiltros } = useFiltrosEnUrl(
     filtros,
     rutaConFiltros,
     FILTROS_DE_CLUBES_VACIOS,
@@ -54,6 +55,7 @@ export function FiltrosClubes({ filtros, instituciones }: Props) {
         placeholder="Robótica, programación"
       />
       <Selector
+        nombre="estado"
         etiqueta="Estado"
         valor={filtros.estado ?? ""}
         opciones={OPCIONES_DE_ESTADO}
@@ -62,6 +64,7 @@ export function FiltrosClubes({ filtros, instituciones }: Props) {
       />
       {instituciones ? (
         <Selector
+          nombre="institucion"
           etiqueta="Institución"
           valor={filtros.institucion ? String(filtros.institucion) : ""}
           opciones={instituciones.map((institucion) => ({
@@ -73,9 +76,11 @@ export function FiltrosClubes({ filtros, instituciones }: Props) {
           alCambiar={(valor) => cambiar({ institucion: valor ? Number(valor) : null })}
         />
       ) : null}
+      <BotonAplicarFiltros />
       <BotonQuitarFiltros
         visible={hayFiltrosActivos(filtros) || texto.trim() !== ""}
         alPulsar={quitar}
+        href={rutaSinFiltros}
       />
     </form>
   );

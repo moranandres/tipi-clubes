@@ -194,7 +194,7 @@ export function FormularioAutorizacion({
   }
 
   return (
-    <form ref={formulario} onSubmit={alEnviar} noValidate aria-label="Registro de la autorización">
+    <form method="post" ref={formulario} onSubmit={alEnviar} noValidate aria-label="Registro de la autorización">
       <fieldset disabled={pendiente} className="min-w-0">
         <legend className={LEYENDA}>Representante legal</legend>
         {copiadoDe ? (

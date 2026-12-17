@@ -1,6 +1,7 @@
 "use client";
 
 import { useBusqueda } from "./Busqueda";
+import { EnlaceDeFiltro } from "./ControlesDeFiltro";
 
 export type FichaDeEstado = {
   valor: string;
@@ -39,11 +40,11 @@ export function FichasPorEstado({
       {fichas.map((ficha) => {
         const marcada = ficha.valor === elegido;
         return (
-          <button
+          <EnlaceDeFiltro
             key={ficha.valor}
-            type="button"
-            aria-pressed={marcada}
-            onClick={() => navegar(ficha.ruta, { conservarPosicion: true })}
+            href={ficha.ruta}
+            actual={marcada}
+            alPulsar={() => navegar(ficha.ruta, { conservarPosicion: true })}
             className={`${FICHA} select-none transition-[transform,background-color,border-color] duration-150 ease-salida active:scale-[0.98] ${
               marcada
                 ? "border-acento bg-superficie-alta"
@@ -59,28 +60,9 @@ export function FichasPorEstado({
                 ? FORMATO_NUMERO.format(ficha.cantidad)
                 : SIN_DATO}
             </span>
-          </button>
+          </EnlaceDeFiltro>
         );
       })}
-    </div>
-  );
-}
-
-export function EsqueletoFichasPorEstado({
-  cantidad,
-  columnas = COLUMNAS_DE_CUATRO_FICHAS,
-}: {
-  cantidad: number;
-  columnas?: string;
-}) {
-  return (
-    <div aria-hidden="true" className={`${REJILLA} ${columnas} motion-safe:animate-pulse`}>
-      {Array.from({ length: cantidad }, (_, indice) => (
-        <div key={indice} className={`${FICHA} border-transparent bg-superficie`}>
-          <span className="h-3 w-20 rounded-full bg-superficie-alta" />
-          <span className="h-5 w-10 rounded-[6px] bg-superficie-alta" />
-        </div>
-      ))}
     </div>
   );
 }

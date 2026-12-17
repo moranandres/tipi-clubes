@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import {
   obtenerEstadisticasPublicas,
   type EstadisticasPublicas,
@@ -58,10 +57,7 @@ function valor(cifras: EstadisticasPublicas | null, clave: keyof EstadisticasPub
   return typeof dato === "number" ? FORMATO_NUMERO.format(dato) : SIN_DATO;
 }
 
-function notaDe(cifras: EstadisticasPublicas | null, cargando: boolean): string {
-  if (cargando) {
-    return "Leyendo las cifras del servidor.";
-  }
+function notaDe(cifras: EstadisticasPublicas | null): string {
   if (!cifras) {
     return "No pudimos leer las cifras en este momento. Vuelve a intentarlo en unos minutos.";
   }
@@ -74,15 +70,9 @@ function notaDe(cifras: EstadisticasPublicas | null, cargando: boolean): string 
   return `${periodo}${hora}`;
 }
 
-function Tablero({
-  cifras,
-  cargando = false,
-}: {
-  cifras: EstadisticasPublicas | null;
-  cargando?: boolean;
-}) {
+function Tablero({ cifras }: { cifras: EstadisticasPublicas | null }) {
   return (
-    <div aria-busy={cargando} className="mt-14 rounded-pieza bg-superficie p-6 sm:p-8 lg:p-10">
+    <div className="mt-14 rounded-pieza bg-superficie p-6 sm:p-8 lg:p-10">
       <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
         {GRUPOS.map((grupo) => (
           <section key={grupo.titulo} aria-label={grupo.titulo}>
@@ -106,7 +96,7 @@ function Tablero({
         ))}
       </div>
       <p role="status" className="mt-8 border-t border-linea pt-5 text-sm text-tenue">
-        {notaDe(cifras, cargando)}
+        {notaDe(cifras)}
       </p>
     </div>
   );
@@ -134,9 +124,7 @@ export function Cifras() {
             Son conteos generales: no incluyen nombres ni datos de estudiantes.
           </p>
         </div>
-        <Suspense fallback={<Tablero cifras={null} cargando />}>
-          <TableroEnVivo />
-        </Suspense>
+        <TableroEnVivo />
       </div>
     </section>
   );

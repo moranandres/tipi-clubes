@@ -54,6 +54,7 @@ export function ElementoDelCatalogo({
         {gestionable ? (
           <div className="flex shrink-0 gap-2">
             <Boton
+              avisoSinJavaScript
               tamano="compacto"
               variante="elevado"
               textoCargando=""
