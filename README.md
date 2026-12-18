@@ -11,7 +11,7 @@ Sistema web multiinstitucional para administrar, monitorear y evaluar los clubes
 | `backend/` | API REST con Java 17, Spring Boot 4, Spring Security (JWT), Flyway y PostgreSQL. |
 | `web/` | Frontend oficial con Next.js 16 (App Router, Cache Components) y Tailwind CSS 4. Es el único frontend del sistema. |
 | `herramientas/tipos-api/` | Descarga el documento OpenAPI del backend y genera `web/src/lib/api/tipos-api.d.ts`. |
-| `docs/` | Diagnóstico inicial, modelo entidad-relación y scripts SQL de pruebas. |
+| `docs/` | Diagnóstico inicial, modelo entidad-relación, scripts SQL de pruebas y los datos ficticios de demostración. |
 
 El antiguo frontend estático (`frontend/`, HTML + Bootstrap servido en el puerto 5500) se retiró en el Paso 4. Sus flujos de contraseña (cambio obligatorio de la clave temporal, recuperación y restablecimiento) viven ahora en `web/` en `/cambiar-clave`, `/recuperar` y `/restablecer`. Los enlaces antiguos `verificar-certificado.html` y `restablecer.html` redirigen a `/verificar` y `/restablecer`.
 
@@ -104,7 +104,7 @@ Pasos:
 3. HTTPS: el servicio `proxy` (Caddy 2) ya viene incluido. Con un dominio real en `TIPI_SITIO` (por ejemplo `clubes.ejemplo.ec`), con su DNS apuntando al servidor y los puertos 80 y 443 abiertos, Caddy obtiene y renueva solo el certificado de Let's Encrypt (avisos de vencimiento a `TIPI_CORREO_ACME`); en ese caso `TIPI_PUERTO_HTTP` y `TIPI_PUERTO_HTTPS` deben quedar en 80 y 443. Con `TIPI_SITIO=localhost:8443` usa su CA interna, útil para ensayos. `FRONTEND_BASE_URL` y `CORS_ALLOWED_ORIGINS` deben ser `https://` seguido del valor de `TIPI_SITIO`. Caddy descarta el `X-Forwarded-For` que envíe el navegador y reenvía a `web` solo la IP real de la conexión; `web` la valida y la pasa al backend, que solo la acepta si la petición viene de un proxy de `TIPI_PROXIES_INTERNOS`. Ni `web` ni el backend se publican en el host.
 
    Para usar un proxy propio del servidor (por ejemplo Nginx) en lugar de Caddy, publique `web` solo en `127.0.0.1:3000` con un archivo de Compose adicional fuera del repositorio que agregue a `web` la clave `ports` con `"127.0.0.1:3000:3000"`, y levante solo `db`, `backend` y `web` (`docker compose -f docker-compose.prod.yml -f <su-archivo>.yml up -d db backend web`; `TIPI_SITIO` y `TIPI_CORREO_ACME` siguen siendo obligatorias en el `.env`). Ese proxy debe reemplazar `X-Forwarded-For` por la IP de la conexión, nunca agregarla a la que trae el cliente: en Nginx, `proxy_set_header X-Forwarded-For $remote_addr;` y no `$proxy_add_x_forwarded_for`, además de `proxy_set_header Host $host;` y `proxy_set_header X-Forwarded-Proto $scheme;`.
-4. En el primer arranque, si la base está vacía, se crea el usuario `admin` con `ADMIN_INITIAL_PASSWORD`; el sistema obliga a cambiarla en el primer acceso.
+4. En el primer arranque, si la base está vacía, se crea el usuario `admin` con `ADMIN_INITIAL_PASSWORD`; el sistema obliga a cambiarla en el primer acceso. Si la base está vacía y `ADMIN_INITIAL_PASSWORD` no tiene valor, el backend no arranca. Una vez creado el `admin`, conviene dejar la variable vacía en el `.env`.
 5. Respaldos: el backend genera cada día, a las 02:30 de Guayaquil (`RESPALDO_CRON`), un único archivo cifrado `tipi-respaldo-AAAAMMDD-HHmmss.tipibak` con el `pg_dump` de la base y todo el contenido de `tipi_archivos` (los PDF e imágenes de autorizaciones, evidencias y certificados; en PostgreSQL solo quedan sus metadatos y rutas). Los guarda en el volumen `tipi_respaldos`, conserva `RESPALDO_RETENCION_DIAS` días y nunca borra los 3 más recientes. Un administrador puede lanzar uno manual y ver su estado en `/api/respaldos`; ningún endpoint descarga un respaldo. Genere `RESPALDO_CLAVE` una sola vez y guárdela **fuera del servidor** (gestor de contraseñas o sobre sellado): sin esa clave ningún respaldo se puede descifrar, y quien la tenga junto con el volumen puede leer datos personales de menores de edad. Para guardar copias en otro equipo, copie los `.tipibak` del volumen `tipi_respaldos`; viajan cifrados. Para verificar o restaurar un respaldo use `herramientas/respaldos/restaurar.sh verificar|restaurar` o, en Windows con Docker Desktop, `herramientas\respaldos\restaurar.ps1 verificar|restaurar -Compose`, con los mismos requisitos: lee el `.tipibak` del volumen `tipi_respaldos` en solo lectura, toma la clave y la contraseña del `.env` y solo restaura sobre una base y un volumen de archivos vacíos, con el `backend` detenido y `db` en ejecución. Sin `-Compose`, `restaurar.ps1` restaura contra un PostgreSQL y una carpeta del propio equipo.
 
    ```powershell
@@ -119,7 +119,64 @@ El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos 
 
 Requisitos mínimos del servidor, medidos en un ensayo completo con `docker-compose.prod.yml` (sin carga sintética): en reposo el backend usa entre 0,6 y 0,9 GB de memoria, PostgreSQL unos 70 MB, `web` entre 60 y 150 MB y Caddy unos 20 MB; el backend arranca en unos 8 a 10 s y la CPU solo sube durante la navegación, el respaldo y el arranque. Para las siete instituciones se recomiendan 2 vCPU, 4 GB de RAM y un disco SSD de 120 GB: las imágenes ocupan unos 1,5 GB y cada respaldo diario copia todos los archivos subidos, así que con la retención de 14 días el volumen `tipi_respaldos` llega a unas 17 veces el tamaño de `tipi_archivos`. `docker-compose.prod.yml` limita la memoria de cada servicio con `mem_limit`: backend 1536m (con `-XX:MaxRAMPercentage=75` queda un heap máximo de 1,1 GB), db 512m, web 768m y proxy 128m, 2,9 GB en total. Con 50 usuarios concurrentes los picos medidos fueron unos 610 MB del backend, 190 MB de PostgreSQL, 200 MB de `web` y 30 MB de Caddy; con 100 usuarios `web` llegó a unos 225 MB, así que 768m le deja margen. Los límites de CPU dependen del servidor y no van en el archivo.
 
-La prueba de carga con JMeter está en `docs/pruebas/carga/tipi-carga.jmx` y los datos sintéticos en `docs/pruebas/datos_prueba_carga.sql`, que como todos los `docs/pruebas/datos_prueba_*.sql` solo se carga con `psql -v base_confirmada=<nombre de la base de ensayo>` y se niega a ejecutarse sobre `tipi_clubes` y `tipi_clubes_test`; el CSV de credenciales se genera con `docs/pruebas/carga/generar_credenciales.sql` y el plan se ejecuta en modo CLI (`jmeter -n -t tipi-carga.jmx -Jescenario=portal|api -Jcsv.dir=<carpeta del CSV> -l resultados.jtl -e -o informe`), siempre contra un proyecto de Compose de ensayo y nunca contra la base de producción.
+La prueba de carga con JMeter está en `docs/pruebas/carga/tipi-carga.jmx` y los datos sintéticos en `docs/pruebas/datos_prueba_carga.sql`, que como todos los `docs/pruebas/datos_prueba_*.sql` solo se carga con `psql -v base_confirmada=<nombre de la base de ensayo>` y se niega a ejecutarse sobre `tipi_clubes` y `tipi_clubes_test` (la única excepción son los datos ficticios de demostración de la sección siguiente, que aceptan `tipi_clubes` solo con una confirmación explícita); el CSV de credenciales se genera con `docs/pruebas/carga/generar_credenciales.sql` y el plan se ejecuta en modo CLI (`jmeter -n -t tipi-carga.jmx -Jescenario=portal|api -Jcsv.dir=<carpeta del CSV> -l resultados.jtl -e -o informe`), siempre contra un proyecto de Compose de ensayo y nunca contra la base de producción.
+
+### Datos ficticios de demostración
+
+Para demostraciones y sesiones de usabilidad, `docs/pruebas/datos_ficticios.sql` carga un volumen realista de datos inventados: 12 instituciones, 24 clubes, 36 docentes, 480 estudiantes, unas 12 semanas de sesiones con asistencia y correcciones, solicitudes, evidencias, proyectos, avances, tres competencias y unos 30 certificados. Todo se reconoce a simple vista:
+
+- instituciones con AMIE `99D90001` a `99D90012` y nombre «Unidad Educativa Demostración NN (datos ficticios)», y el período «Período de demostración (datos ficticios)»;
+- usuarios que terminan en `.demo` o `.demoNN`, con correo en `demo.tipi.test`;
+- clubes, cursos y sesiones con «(demo NN)» o «(demo)» en el nombre, y competencias que terminan en «(datos ficticios)»;
+- estudiantes sin cédula, correo ni teléfono; representantes con nombres inventados, teléfonos `02000xxxx` y la cédula ficticia `3059999999` (con `TIPI_CEDULAS=por_representante` cada uno recibe una del bloque `305999xxx`);
+- documentos, fotografías y certificados generados en la carga y subidos por la API: figuras con el texto «Documento ficticio» o «Evidencia ficticia», nunca fotos de personas. Ninguna fila apunta a un archivo inexistente.
+
+Solo seis cuentas reciben contraseña: `coord.demo` (coordinador), `consulta.demo` (consulta), `resp.demo01` y `resp.demo02` (responsables de las instituciones 01 y 02) y `doc.demo01` y `doc.demo02` (docentes de un club de esas instituciones). Ninguna es administradora; las demás cuentas ficticias no pueden iniciar sesión. La carga no envía correos, no modifica filas reales y no exige una base vacía, pero se niega si ya hay datos ficticios o si hay otro período activo.
+
+Los scripts piden `-v base_confirmada=<base conectada>` y se niegan sobre `tipi_clubes_test`. Sobre `tipi_clubes` la carga exige además `-v confirmar_produccion=CARGAR_DATOS_FICTICIOS` y la limpieza `-v confirmar_limpieza=BORRAR_DATOS_FICTICIOS`. Los pasos con archivos usan `cargar_archivos_ficticios.sh` (Git Bash en Windows), con `TIPI_API_URL` apuntando al backend y, para revisar o borrar archivos, `TIPI_DIR_ARCHIVOS` (la carpeta `APP_STORAGE_DIR`) o `TIPI_COMPOSE` (por ejemplo `docker compose -f docker-compose.prod.yml --env-file .env`, que trabaja dentro del contenedor `backend`). En producción el backend no se publica: se llega a él con un túnel SSH a la IP interna del contenedor, que se cierra al terminar.
+
+Carga, en este orden:
+
+1. Generar siete claves aleatorias y sus hashes con el mismo codificador BCrypt del backend, en un archivo temporal fuera del repositorio. La clave `CARGA` solo sirve durante la carga; las otras seis son las de las cuentas.
+
+   ```bash
+   ./backend/mvnw -q -f backend/pom.xml dependency:build-classpath -Dmdep.outputFile="$TEMP/cp-claves.txt" -DincludeArtifactIds=spring-security-crypto,spring-core,commons-logging
+   (umask 077; java -cp "$(cat "$TEMP/cp-claves.txt")" docs/pruebas/ficticios/ClavesFicticias.java > "$TEMP/claves-demo.env")
+   set -a; . "$TEMP/claves-demo.env"; set +a
+   ```
+
+2. Etapa 1 (instituciones, cuentas, docentes, clubes, cursos y estudiantes) y autorizaciones con sus documentos:
+
+   ```bash
+   psql -v base_confirmada=<base> -v etapa=1 -v hash_carga="$HASH_CARGA" -f docs/pruebas/datos_ficticios.sql > plan1.txt
+   TIPI_CLAVE_CARGA="$CLAVE_CARGA" bash docs/pruebas/ficticios/cargar_archivos_ficticios.sh autorizaciones plan1.txt
+   ```
+
+3. Etapa 2 (inscripciones, solicitudes, sesiones, asistencia, competencias, proyectos y avances), y evidencias y certificados:
+
+   ```bash
+   psql -v base_confirmada=<base> -v etapa=2 -f docs/pruebas/datos_ficticios.sql > plan2.txt
+   TIPI_CLAVE_CARGA="$CLAVE_CARGA" bash docs/pruebas/ficticios/cargar_archivos_ficticios.sh evidencias plan2.txt
+   ```
+
+4. Etapa 3, que deja las claves de las seis cuentas y retira la temporal:
+
+   ```bash
+   psql -v base_confirmada=<base> -v etapa=3 -v hash_coord="$HASH_COORD" -v hash_consulta="$HASH_CONSULTA" -v hash_resp01="$HASH_RESP01" -v hash_resp02="$HASH_RESP02" -v hash_doc01="$HASH_DOC01" -v hash_doc02="$HASH_DOC02" -f docs/pruebas/datos_ficticios.sql
+   ```
+
+5. Entregar las seis claves y borrar `$TEMP/claves-demo.env`, `$TEMP/cp-claves.txt` y los planes.
+
+En producción cada `psql` va por la entrada estándar: `docker compose -f docker-compose.prod.yml --env-file .env exec -T db psql -U <usuario> -d tipi_clubes -v base_confirmada=tipi_clubes -v confirmar_produccion=CARGAR_DATOS_FICTICIOS ... -f - < docs/pruebas/datos_ficticios.sql`.
+
+Comprobación, de solo lectura: `psql -v base_confirmada=<base> -f docs/pruebas/comprobaciones_datos_ficticios.sql > comprobacion.txt` muestra por tabla las filas ficticias y reales, los conteos de cada pantalla, los archivos ficticios y las filas reales que apuntan a datos ficticios (deben ser 0); `cargar_archivos_ficticios.sh comprobar-archivos comprobacion.txt` confirma que cada archivo existe y conserva su hash.
+
+Los datos ficticios se borran antes de cargar los datos reales de la Zona 8. Los respaldos tomados mientras estén cargados los contienen: restaurar uno de ellos los devuelve y habría que borrarlos otra vez. Para borrarlos:
+
+1. Lanzar un respaldo manual y esperar a que quede COMPLETADO.
+2. `psql -v base_confirmada=<base> [-v confirmar_limpieza=BORRAR_DATOS_FICTICIOS] -f docs/pruebas/limpiar_datos_ficticios.sql > limpieza.txt`. Primero lista los archivos ficticios y después borra todo en una sola transacción. Si alguna fila real apunta a datos ficticios, se detiene sin borrar nada y la muestra. Desactiva solo sus propios disparadores dentro de la transacción y los reactiva antes de confirmar. Borra la auditoría de las cuentas y entidades ficticias, conserva la de las cuentas reales e informa cuántas de esas filas mencionan ids ficticios.
+3. `cargar_archivos_ficticios.sh borrar-archivos limpieza.txt` y después `cargar_archivos_ficticios.sh quedan-archivos limpieza.txt`, que debe indicar 0 presentes. Solo borra las rutas listadas que tienen la forma de las rutas del sistema y dentro de `APP_STORAGE_DIR`.
+4. Repetir la comprobación: todas las filas ficticias deben quedar en 0.
 
 ### Variables de entorno del backend
 
@@ -159,6 +216,8 @@ La prueba de carga con JMeter está en `docs/pruebas/carga/tipi-carga.jmx` y los
 | `RECUPERACION_MINUTOS_VALIDEZ` | No | `30` | Vigencia del enlace de recuperación. |
 | `OPENAPI_ENABLED` | No | `true` en dev, `false` en prod | Publica `/v3/api-docs` y Swagger UI. |
 | `PUBLIC_STATS_CACHE_SECONDS` | No | `300` | Caché de las estadísticas públicas. |
+| `LIMITE_LOGIN_FALLIDOS_POR_IP`, `LIMITE_LOGIN_VENTANA_MINUTOS` | No | `30`, `15` | Intentos fallidos de inicio de sesión desde una misma conexión, contra cualquier cuenta, antes de responder 429 durante la ventana. |
+| `LIMITE_VERIFICACION_CONSULTAS_POR_IP`, `LIMITE_VERIFICACION_VENTANA_MINUTOS` | No | `30`, `1` | Consultas a la verificación pública de certificados desde una misma conexión antes de responder 429 durante la ventana. |
 | `LIMITE_LOGIN_ALERTA_POR_CUENTA`, `LIMITE_LOGIN_ALERTA_VENTANA_MINUTOS` | No | `50`, `60` | Intentos fallidos contra una misma cuenta, desde cualquier conexión, que registran una sola alerta `CUENTA_ATACADA` por ventana. No bloquean la cuenta: el bloqueo de 15 minutos tras 5 fallos es solo para esa cuenta desde esa conexión. |
 | `TIPI_PROXIES_INTERNOS` | No | `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,100.64.0.0/10,127.0.0.0/8,::1/128,fe80::/10,fc00::/7` | Proxies de confianza (CIDR separados por comas, o una expresión regular) para el `RemoteIpValve` de Tomcat: el backend solo toma la IP del cliente de `X-Forwarded-For` si la conexión llega desde una de estas redes, y en una cadena toma el primer valor no confiable desde la derecha. El valor por defecto es el mismo de Tomcat 11 (redes privadas y loopback). Vacía en el `.env` usa ese valor por defecto. |
 
@@ -174,7 +233,7 @@ La prueba de carga con JMeter está en `docs/pruebas/carga/tipi-carga.jmx` y los
 
 Además de las anteriores, el archivo `.env` de la raíz define `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD` (usadas por `db` y por el backend), `TIPI_VERSION` (etiqueta de las imágenes), `SESION_COOKIE_SEGURA` (para `web`) y las del proxy. Son obligatorias, y Compose se detiene si faltan: `POSTGRES_PASSWORD`, `JWT_SECRET`, `FRONTEND_BASE_URL`, `CORS_ALLOWED_ORIGINS`, `MAIL_HOST`, `MAIL_FROM`, `RESPALDO_CLAVE`, `TIPI_SITIO` y `TIPI_CORREO_ACME`.
 
-El compose fija en el backend `SPRING_PROFILES_ACTIVE=prod`, `SERVER_PORT=8080`, `OPENAPI_ENABLED=false`, `RESPALDO_HABILITADO=true`, `APP_STORAGE_DIR=/var/lib/tipi/archivos` y `RESPALDO_DIR=/var/lib/tipi/respaldos`, y solo reenvía desde el `.env` `JWT_EXPIRATION_MINUTES`, `FRONTEND_BASE_URL`, `CORS_ALLOWED_ORIGINS`, `ADMIN_INITIAL_PASSWORD`, las `MAIL_*`, `TIPI_CORREO_AVISOS`, `AVISO_RESPALDOS_CRON`, `RESPALDO_CLAVE`, `RESPALDO_CRON`, `RESPALDO_RETENCION_DIAS` y `TIPI_PROXIES_INTERNOS`. Las demás variables del backend (`DB_POOL_MAX`, `TOKENS_LIMPIEZA_CRON`, `RECUPERACION_MINUTOS_VALIDEZ`, `PUBLIC_STATS_CACHE_SECONDS`, `RESPALDO_TIEMPO_MAXIMO_MINUTOS`) toman en Docker su valor por defecto aunque se escriban en el `.env`. Los cuatro servicios rotan sus registros (`json-file`, 5 archivos de 10 MB como máximo por servicio).
+El compose fija en el backend `SPRING_PROFILES_ACTIVE=prod`, `SERVER_PORT=8080`, `OPENAPI_ENABLED=false`, `RESPALDO_HABILITADO=true`, `APP_STORAGE_DIR=/var/lib/tipi/archivos` y `RESPALDO_DIR=/var/lib/tipi/respaldos`, y solo reenvía desde el `.env` `JWT_EXPIRATION_MINUTES`, `FRONTEND_BASE_URL`, `CORS_ALLOWED_ORIGINS`, `ADMIN_INITIAL_PASSWORD`, las `MAIL_*`, `TIPI_CORREO_AVISOS`, `AVISO_RESPALDOS_CRON`, `RESPALDO_CLAVE`, `RESPALDO_CRON`, `RESPALDO_RETENCION_DIAS` y `TIPI_PROXIES_INTERNOS`. Las demás variables del backend (`DB_POOL_MAX`, `TOKENS_LIMPIEZA_CRON`, `RECUPERACION_MINUTOS_VALIDEZ`, `PUBLIC_STATS_CACHE_SECONDS`, `RESPALDO_TIEMPO_MAXIMO_MINUTOS` y las `LIMITE_*`) toman en Docker su valor por defecto aunque se escriban en el `.env`. Los cuatro servicios rotan sus registros (`json-file`, 5 archivos de 10 MB como máximo por servicio).
 
 | Variable | Obligatoria | Valor por defecto | Descripción |
 | --- | --- | --- | --- |
