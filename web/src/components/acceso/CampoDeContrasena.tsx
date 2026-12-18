@@ -3,7 +3,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Campo } from "@/components/ui/Campo";
-import { LONGITUD_MAXIMA_DE_CLAVE } from "@/lib/acceso/reglas-clave";
+import { LONGITUD_MAXIMA_DE_CLAVE, LONGITUD_MAXIMA_DE_CLAVE_GUARDADA } from "@/lib/acceso/reglas-clave";
 
 type Props = {
   etiqueta: string;
@@ -37,7 +37,7 @@ export function CampoDeContrasena({
       autoCapitalize="none"
       autoCorrect="off"
       spellCheck={false}
-      maxLength={LONGITUD_MAXIMA_DE_CLAVE}
+      maxLength={autocompletar === "new-password" ? LONGITUD_MAXIMA_DE_CLAVE : LONGITUD_MAXIMA_DE_CLAVE_GUARDADA}
       value={valor}
       error={error}
       ayuda={ayuda}

@@ -41,7 +41,13 @@ import { NOMBRES_DE_ESTADO_DE_ESTUDIANTE, RUTA_ESTUDIANTES } from "@/lib/portal/
 import { RUTA_SOLICITUDES } from "@/lib/portal/filtros-solicitudes";
 import { identidadDe } from "@/lib/portal/identidad";
 import { puedeGestionarAutorizaciones } from "@/lib/portal/permisos";
-import { hoyEnGuayaquil, tamanoLegible, type DatosDeAutorizacion } from "@/lib/portal/reglas-autorizaciones";
+import {
+  esCedulaEnmascarada,
+  finalDeCedula,
+  hoyEnGuayaquil,
+  tamanoLegible,
+  type DatosDeAutorizacion,
+} from "@/lib/portal/reglas-autorizaciones";
 import { fechaCorta, momentoCorto } from "@/lib/portal/tiempo";
 import { idDe } from "@/lib/portal/validacion";
 import { exigirSesion } from "@/lib/sesion/usuario";
@@ -90,7 +96,7 @@ function datosIniciales(
     observacion: autorizacion?.observacion ?? "",
     nombres: representante?.nombres ?? "",
     apellidos: representante?.apellidos ?? "",
-    cedula: representante?.cedula ?? "",
+    cedula: esCedulaEnmascarada(representante?.cedula) ? "" : (representante?.cedula ?? ""),
     parentesco: representante?.parentesco ?? "",
     telefono: representante?.telefono ?? "",
     correo: representante?.correo ?? "",
@@ -396,6 +402,16 @@ async function Contenido({ params, searchParams }: Props) {
               documentoTrasRevocacion={documentoTrasRevocacion(autorizacion)}
               iniciales={datosIniciales(autorizacion, representante)}
               copiadoDe={copiadoDe}
+              cedulaRegistrada={
+                esCedulaEnmascarada(autorizacion?.representante?.cedula)
+                  ? (autorizacion?.representante?.cedula ?? null)
+                  : null
+              }
+              finalDeCedulaCopiada={
+                copiadoDe && representante?.cedula && esCedulaEnmascarada(representante.cedula)
+                  ? finalDeCedula(representante.cedula)
+                  : null
+              }
               hoy={hoyEnGuayaquil()}
               rutaDeVuelta={vuelta.ruta}
               textoDeVuelta={vuelta.texto}

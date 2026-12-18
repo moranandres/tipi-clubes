@@ -1,6 +1,7 @@
 package ec.edu.ups.tipi.common;
 
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -21,12 +22,15 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final String CODIGO_REGLA_NEGOCIO = "23TP1";
+    private static final Pattern NOMBRE_DE_RESTRICCION = Pattern.compile("[«\"]([A-Za-z0-9_]+)[»\"]");
     private static final String MENSAJE_INTEGRIDAD =
             "La operación viola una restricción de integridad de datos (por ejemplo, un valor duplicado).";
 
@@ -108,8 +112,35 @@ public class GlobalExceptionHandler {
         if (causa instanceof SQLException sql && CODIGO_REGLA_NEGOCIO.equals(sql.getSQLState())) {
             return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, mensajeDeRegla(sql.getMessage()));
         }
-        log.warn("Violación de integridad de datos: {}", causa.getMessage());
+        log.warn("Violación de integridad de datos: restricción={}, sqlstate={}", restriccionDe(ex), sqlStateDe(causa));
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, MENSAJE_INTEGRIDAD);
+    }
+
+    private static String restriccionDe(DataIntegrityViolationException error) {
+        for (Throwable actual = error; actual != null; actual = actual.getCause()) {
+            if (actual instanceof ConstraintViolationException violacion && violacion.getConstraintName() != null) {
+                return violacion.getConstraintName();
+            }
+            if (actual.getCause() == actual) {
+                break;
+            }
+        }
+        String mensaje = error.getMostSpecificCause().getMessage();
+        if (mensaje != null) {
+            Matcher nombre = NOMBRE_DE_RESTRICCION.matcher(mensaje.split("\\R", 2)[0]);
+            String ultimo = null;
+            while (nombre.find()) {
+                ultimo = nombre.group(1);
+            }
+            if (ultimo != null) {
+                return ultimo;
+            }
+        }
+        return "desconocida";
+    }
+
+    private static String sqlStateDe(Throwable causa) {
+        return causa instanceof SQLException sql && sql.getSQLState() != null ? sql.getSQLState() : "desconocido";
     }
 
     private String mensajeDeRegla(String mensaje) {

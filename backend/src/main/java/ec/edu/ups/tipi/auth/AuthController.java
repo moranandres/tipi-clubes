@@ -34,7 +34,7 @@ public class AuthController {
     @Operation(summary = "Inicia sesión y entrega el token JWT")
     @ApiResponse(responseCode = "200", description = "Credenciales correctas",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = LoginResponse.class)))
-    @ApiResponse(responseCode = "429", description = "Demasiados intentos fallidos desde la misma IP; la cabecera Retry-After indica los segundos de espera",
+    @ApiResponse(responseCode = "429", description = "Demasiados intentos fallidos desde la misma IP, o con el mismo usuario desde la misma conexión; la cabecera Retry-After indica los segundos de espera",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemaResponse.class)))
     @SecurityRequirements
@@ -51,10 +51,16 @@ public class AuthController {
     }
 
     @Operation(summary = "Cambia la contraseña propia y entrega un token nuevo")
+    @ApiResponse(responseCode = "200", description = "Contraseña cambiada",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = LoginResponse.class)))
+    @ApiResponse(responseCode = "429", description = "Demasiados intentos con la contraseña actual incorrecta desde la misma conexión; la cabecera Retry-After indica los segundos de espera",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemaResponse.class)))
     @PostMapping("/cambiar-password")
     public ResponseEntity<LoginResponse> cambiarPassword(@AuthenticationPrincipal UsuarioPrincipal principal,
-                                                         @Valid @RequestBody CambiarPasswordRequest request) {
-        return ResponseEntity.ok(authService.cambiarPassword(principal, request));
+                                                         @Valid @RequestBody CambiarPasswordRequest request,
+                                                         HttpServletRequest peticion) {
+        return ResponseEntity.ok(authService.cambiarPassword(principal, request, peticion.getRemoteAddr()));
     }
 
     @Operation(summary = "Cierra la sesión actual y revoca su token")

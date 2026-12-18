@@ -112,18 +112,30 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                          Long inscripcionCursoActiva, Long cursoFinalizado, Long inscripcionCursoFinalizada,
                          Long actividad, Long actividadProgramada, Long evidencia, Long evidenciaProducto,
                          Long evidenciaRetirada, Long proyecto, Long avance,
-                         Long participacion, Long certificado, Long solicitudInscripcion, Long solicitudRetiro) {
+                         Long participacion, Long certificado, Long solicitudInscripcion, Long solicitudRetiro,
+                         String marcaReservada) {
 
         static Modulo crear(DatosDePrueba datos, String etiqueta, Long institucion, Cuenta cuentaDocente,
                             Catalogo catalogo, String marcaInstitucional) {
             JdbcTemplate jdbc = datos.jdbc();
             String marca = marcaInstitucional;
             String personal = EscenarioMatriz.marca();
+            String reservada = EscenarioMatriz.marca();
             Integer periodo = catalogo.periodo();
             Long docente = jdbc.queryForObject("""
-                    insert into docentes (institucion_id, usuario_id, nombres, apellidos) values (?, ?, 'Dario', ?)
+                    insert into docentes (institucion_id, usuario_id, nombres, apellidos, telefono)
+                    values (?, ?, 'Dario', ?, ?)
                     returning id
-                    """, Long.class, institucion, cuentaDocente.id(), "Docente " + marca);
+                    """, Long.class, institucion, cuentaDocente.id(), "Docente " + marca, reservada);
+            jdbc.update("""
+                    insert into auditoria (usuario_id, identificador, accion, entidad, entidad_id, detalle, ip)
+                    values (null, ?, 'LOGIN_FALLIDO', null, null, 'Identificador no registrado', '203.0.113.77')
+                    """, "doc." + reservada.toLowerCase() + "@correo.ec");
+            jdbc.update("""
+                    insert into auditoria (usuario_id, identificador, accion, entidad, entidad_id, detalle, ip)
+                    values (?, ?, 'DOCENTE_ACTUALIZADO', 'DOCENTE', ?, ?, '203.0.113.78')
+                    """, cuentaDocente.id(), cuentaDocente.usuario(), docente,
+                    "telefono: '' -> '" + reservada + "'");
             Long club = jdbc.queryForObject("""
                     insert into clubes (institucion_id, periodo_id, docente_id, nombre, objetivo, cupo_maximo, estado)
                     values (?, ?, ?, ?, 'Construir y programar robots', 20, 'ACTIVO') returning id
@@ -266,7 +278,7 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                     inscripcionRetiro, cursoActivo, horario, inscripcionCursoActiva, cursoFinalizado,
                     inscripcionCursoFinalizada, actividad, actividadProgramada, evidencia, evidenciaProducto,
                     evidenciaRetirada, proyecto, avance,
-                    participacion, certificado, solicitudInscripcion, solicitudRetiro);
+                    participacion, certificado, solicitudInscripcion, solicitudRetiro, reservada);
         }
 
         private static Long evidenciaRetirada(JdbcTemplate jdbc, Cuenta cuentaDocente, Long actividad, Long club,

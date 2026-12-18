@@ -15,6 +15,7 @@ import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
 import { CampoSeleccion } from "@/components/ui/CampoSeleccion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
+import { AYUDA_DE_CLAVE } from "@/lib/acceso/reglas-clave";
 import { MENSAJE_REVISAR_CAMPOS } from "@/lib/acciones/resultado";
 import { actualizarUsuario, crearUsuario } from "@/lib/acciones/usuarios";
 import {
@@ -244,7 +245,7 @@ export function FormularioUsuario({ usuarioId, iniciales, instituciones, esPropi
               etiqueta="Contraseña temporal"
               valor={valores.passwordTemporal}
               error={errores.passwordTemporal}
-              ayuda="Mínimo 10 caracteres con mayúscula, minúscula y número. Se pedirá cambiarla al entrar."
+              ayuda={`${AYUDA_DE_CLAVE} Se pedirá cambiarla al entrar.`}
               alCambiar={(valor) => cambiar("passwordTemporal", valor)}
             />
           </div>

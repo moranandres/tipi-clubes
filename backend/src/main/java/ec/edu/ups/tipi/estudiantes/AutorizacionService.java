@@ -9,6 +9,8 @@ import ec.edu.ups.tipi.estudiantes.dto.AutorizacionRequest;
 import ec.edu.ups.tipi.estudiantes.dto.AutorizacionResponse;
 import ec.edu.ups.tipi.estudiantes.dto.DocumentoDescarga;
 import ec.edu.ups.tipi.estudiantes.dto.RepresentanteRequest;
+import ec.edu.ups.tipi.evidencias.ArchivoPreparado;
+import ec.edu.ups.tipi.evidencias.SaneamientoArchivos;
 import ec.edu.ups.tipi.security.AlcanceInstitucional;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import lombok.RequiredArgsConstructor;
@@ -37,12 +39,13 @@ public class AutorizacionService {
     private final AlcanceInstitucional alcance;
     private final AuditoriaService auditoria;
     private final AlmacenamientoArchivos almacenamiento;
+    private final SaneamientoArchivos saneamiento;
 
     @Transactional(readOnly = true)
     public List<AutorizacionResponse> listar(Long estudianteId, UsuarioPrincipal usuario) {
         buscarEstudiante(estudianteId, usuario);
         return autorizacionRepository.findByEstudianteIdOrderByTipoAsc(estudianteId).stream()
-                .map(AutorizacionResponse::de)
+                .map(autorizacion -> AutorizacionResponse.de(autorizacion, cedulaCompleta(usuario)))
                 .toList();
     }
 
@@ -86,7 +89,7 @@ public class AutorizacionService {
             }
         }
         auditoria.registrar("AUTORIZACION_ACTUALIZADA", "ESTUDIANTE", estudianteId, detalle.toString());
-        return AutorizacionResponse.de(autorizacion, advertencia);
+        return AutorizacionResponse.de(autorizacion, advertencia, cedulaCompleta(usuario));
     }
 
     @Transactional
@@ -95,8 +98,9 @@ public class AutorizacionService {
         Estudiante estudiante = buscarEstudianteModificable(estudianteId, usuario);
         Autorizacion autorizacion = asegurar(estudianteId, tipo);
 
-        ArchivoGuardado guardado = almacenamiento.guardar(archivo, "autorizaciones",
-                FORMATOS_DOCUMENTO, MAX_DOCUMENTO_BYTES);
+        ArchivoPreparado preparado = saneamiento.preparar(archivo, FORMATOS_DOCUMENTO, MAX_DOCUMENTO_BYTES);
+        ArchivoGuardado guardado = almacenamiento.guardarGenerado(preparado.contenido(), preparado.tipo(),
+                "autorizaciones", preparado.nombreOriginal());
         String rutaAnterior = autorizacion.getDocumentoRuta();
 
         Instant ahora = Instant.now();
@@ -119,7 +123,7 @@ public class AutorizacionService {
                         + ", formato=" + guardado.tipoMime() + ", tamano=" + guardado.tamano()
                         + ", sha256=" + guardado.hash()
                         + (rutaAnterior != null ? "; reemplaza al documento anterior" : ""));
-        return AutorizacionResponse.de(autorizacion);
+        return AutorizacionResponse.de(autorizacion, cedulaCompleta(usuario));
     }
 
     @Transactional
@@ -174,11 +178,25 @@ public class AutorizacionService {
     private void asignarRepresentante(Autorizacion autorizacion, RepresentanteRequest representante) {
         autorizacion.setRepresentanteNombres(normalizar(representante.nombres()));
         autorizacion.setRepresentanteApellidos(normalizar(representante.apellidos()));
-        autorizacion.setRepresentanteCedula(representante.cedula().trim());
+        autorizacion.setRepresentanteCedula(cedulaDelRepresentante(autorizacion, representante));
         autorizacion.setRepresentanteParentesco(representante.parentesco());
         autorizacion.setRepresentanteTelefono(representante.telefono().trim());
         autorizacion.setRepresentanteCorreo(StringUtils.hasText(representante.correo())
                 ? representante.correo().trim().toLowerCase(Locale.ROOT) : null);
+    }
+
+    private String cedulaDelRepresentante(Autorizacion autorizacion, RepresentanteRequest representante) {
+        if (StringUtils.hasText(representante.cedula())) {
+            return representante.cedula().trim();
+        }
+        if (autorizacion.getRepresentanteCedula() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La cédula del representante es obligatoria.");
+        }
+        return autorizacion.getRepresentanteCedula();
+    }
+
+    private boolean cedulaCompleta(UsuarioPrincipal usuario) {
+        return !"DOCENTE".equals(usuario.getRolCodigo());
     }
 
     private String normalizar(String texto) {

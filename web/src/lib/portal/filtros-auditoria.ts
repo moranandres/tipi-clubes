@@ -41,7 +41,9 @@ type DefinicionDeAccion = readonly [codigo: string, entidad: EntidadDeAuditoria 
 const DEFINICIONES_DE_ACCION: readonly DefinicionDeAccion[] = [
   ["LOGIN_EXITOSO", null, "Inicio de sesión correcto"],
   ["LOGIN_FALLIDO", null, "Inicio de sesión fallido"],
-  ["CUENTA_BLOQUEADA", null, "Cuenta bloqueada por intentos fallidos"],
+  ["CUENTA_BLOQUEADA", null, "Intentos detenidos para una cuenta desde una conexión"],
+  ["CUENTA_ATACADA", null, "Muchos intentos fallidos contra una cuenta"],
+  ["CAMBIO_PASSWORD_FALLIDO", null, "Cambio de contraseña con la actual incorrecta"],
   ["RECUPERACION_SOLICITADA", null, "Recuperación de contraseña solicitada"],
   ["PASSWORD_RECUPERADA", null, "Contraseña recuperada por correo"],
   ["LOGOUT", "USUARIO", "Cierre de sesión"],

@@ -3,6 +3,7 @@ const ROLES_QUE_REGISTRAN = ["ADMIN", "RESP_INSTITUCIONAL", "DOCENTE"];
 const ROLES_CON_VISTA_MINIMA = ["COORDINADOR", "CONSULTA"];
 const ROL_ADMINISTRADOR = "ADMIN";
 const ROL_DOCENTE = "DOCENTE";
+const ROL_CONSULTA = "CONSULTA";
 
 function esUnoDe(roles: readonly string[], rol?: string): boolean {
   return Boolean(rol && roles.includes(rol));
@@ -46,6 +47,10 @@ export function puedeGestionarAutorizaciones(rol?: string): boolean {
 
 export function soloVeDatosMinimos(rol?: string): boolean {
   return esUnoDe(ROLES_CON_VISTA_MINIMA, rol);
+}
+
+export function veTelefonoDeDocentes(rol?: string): boolean {
+  return Boolean(rol) && rol !== ROL_CONSULTA;
 }
 
 export function esDocente(rol?: string): boolean {

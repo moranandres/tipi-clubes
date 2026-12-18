@@ -3,11 +3,23 @@ package ec.edu.ups.tipi.evidencias;
 import ec.edu.ups.tipi.almacenamiento.TipoArchivo;
 import ec.edu.ups.tipi.common.ApiException;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDDocumentNameDictionary;
+import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
+import org.apache.pdfbox.pdmodel.interactive.action.PDAction;
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionFactory;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript;
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionLaunch;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationFileAttachment;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
+import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
+import org.apache.pdfbox.pdmodel.interactive.form.PDField;
+import org.apache.pdfbox.pdmodel.interactive.form.PDTerminalField;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -27,7 +39,10 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -38,6 +53,7 @@ public class SaneamientoArchivos {
     private static final long PIXELES_MAXIMOS = 40_000_000L;
     private static final float CALIDAD_JPEG = 0.9f;
     private static final int ORIENTACION_NORMAL = 1;
+    private static final int MAXIMO_DE_ACCIONES_ENCADENADAS = 100;
 
     public ArchivoPreparado preparar(MultipartFile archivo, Set<TipoArchivo> permitidos, long maxBytes) {
         if (archivo == null || archivo.isEmpty()) {
@@ -56,7 +72,7 @@ public class SaneamientoArchivos {
         TipoArchivo tipo = TipoArchivo.detectar(contenido)
                 .filter(permitidos::contains)
                 .orElseThrow(() -> new ApiException(HttpStatus.valueOf(415),
-                        "Tipo de archivo no permitido para esta evidencia. Formatos aceptados: "
+                        "Tipo de archivo no permitido. Formatos aceptados: "
                                 + formatos(permitidos) + "."));
         byte[] limpio = tipo == TipoArchivo.PDF ? verificarPdf(contenido) : limpiarImagen(contenido, tipo);
         if (limpio.length > maxBytes) {
@@ -77,10 +93,27 @@ public class SaneamientoArchivos {
             }
             PDDocumentCatalog catalogo = documento.getDocumentCatalog();
             PDDocumentNameDictionary nombres = catalogo.getNames();
+            if (nombres != null && nombres.getEmbeddedFiles() != null) {
+                throw conArchivosIncrustados();
+            }
             if ((nombres != null && nombres.getJavaScript() != null)
-                    || catalogo.getOpenAction() instanceof PDActionJavaScript) {
-                throw new ApiException(HttpStatus.BAD_REQUEST,
-                        "El PDF contiene código JavaScript. Expórtelo de nuevo como PDF simple e intente otra vez.");
+                    || catalogo.getOpenAction() instanceof PDAction accion && esPeligrosa(accion)
+                    || tieneAccionesAdicionales(catalogo.getCOSObject())
+                    || tieneFormularioActivo(catalogo.getAcroForm())) {
+                throw conCodigoActivo();
+            }
+            for (PDPage pagina : documento.getPages()) {
+                if (tieneAccionesAdicionales(pagina.getCOSObject())) {
+                    throw conCodigoActivo();
+                }
+                for (PDAnnotation anotacion : pagina.getAnnotations()) {
+                    if (anotacion instanceof PDAnnotationFileAttachment) {
+                        throw conArchivosIncrustados();
+                    }
+                    if (anotacionPeligrosa(anotacion)) {
+                        throw conCodigoActivo();
+                    }
+                }
             }
             return contenido;
         } catch (InvalidPasswordException e) {
@@ -89,6 +122,91 @@ public class SaneamientoArchivos {
         } catch (IOException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El PDF está dañado o no se puede leer.");
         }
+    }
+
+    private boolean tieneAccionesAdicionales(COSDictionary diccionario) {
+        COSDictionary acciones = diccionario.getCOSDictionary(COSName.AA);
+        return acciones != null && acciones.size() > 0;
+    }
+
+    private boolean tieneFormularioActivo(PDAcroForm formulario) throws IOException {
+        if (formulario == null) {
+            return false;
+        }
+        if (formulario.hasXFA() || formulario.getCOSObject().containsKey(COSName.XFA)) {
+            return true;
+        }
+        for (PDField campo : formulario.getFieldTree()) {
+            if (accionesPeligrosas(campo.getCOSObject().getCOSDictionary(COSName.AA))) {
+                return true;
+            }
+            if (campo instanceof PDTerminalField terminal) {
+                for (PDAnnotationWidget widget : terminal.getWidgets()) {
+                    if (anotacionPeligrosa(widget)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean anotacionPeligrosa(PDAnnotation anotacion) throws IOException {
+        COSDictionary datos = anotacion.getCOSObject();
+        if (esPeligrosa(accionDe(datos.getCOSDictionary(COSName.A)))) {
+            return true;
+        }
+        return accionesPeligrosas(datos.getCOSDictionary(COSName.AA));
+    }
+
+    private boolean accionesPeligrosas(COSDictionary acciones) throws IOException {
+        if (acciones == null) {
+            return false;
+        }
+        for (COSName clave : acciones.keySet()) {
+            if (esPeligrosa(accionDe(acciones.getCOSDictionary(clave)))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private PDAction accionDe(COSDictionary accion) throws IOException {
+        return accion == null ? null : PDActionFactory.createAction(accion);
+    }
+
+    private boolean esPeligrosa(PDAction accion) throws IOException {
+        return esPeligrosa(accion, Collections.newSetFromMap(new IdentityHashMap<>()));
+    }
+
+    private boolean esPeligrosa(PDAction accion, Set<COSDictionary> revisadas) throws IOException {
+        if (accion == null || !revisadas.add(accion.getCOSObject())) {
+            return false;
+        }
+        if (accion instanceof PDActionJavaScript || accion instanceof PDActionLaunch
+                || revisadas.size() > MAXIMO_DE_ACCIONES_ENCADENADAS) {
+            return true;
+        }
+        List<PDAction> siguientes = accion.getNext();
+        if (siguientes == null) {
+            return false;
+        }
+        for (PDAction siguiente : siguientes) {
+            if (esPeligrosa(siguiente, revisadas)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private ApiException conCodigoActivo() {
+        return new ApiException(HttpStatus.BAD_REQUEST,
+                "El PDF contiene código JavaScript. Expórtelo de nuevo como PDF simple e intente otra vez.");
+    }
+
+    private ApiException conArchivosIncrustados() {
+        return new ApiException(HttpStatus.BAD_REQUEST,
+                "El PDF contiene archivos incrustados. Expórtelo de nuevo como PDF simple, sin adjuntos, e intente otra vez.");
     }
 
     private byte[] limpiarImagen(byte[] contenido, TipoArchivo tipo) {

@@ -1,5 +1,6 @@
 package ec.edu.ups.tipi.usuarios.dto;
 
+import ec.edu.ups.tipi.common.ClaveSegura;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -30,6 +31,6 @@ public record UsuarioCrearRequest(
         Long institucionId,
 
         @NotBlank(message = "La contraseña temporal es obligatoria")
-        @Pattern(regexp = PASSWORD_REGEX, message = PASSWORD_MSG)
+        @ClaveSegura
         String passwordTemporal) {
 }

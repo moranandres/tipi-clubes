@@ -7,6 +7,9 @@ import ec.edu.ups.tipi.auth.dto.LoginResponse;
 import ec.edu.ups.tipi.auth.dto.UsuarioResumen;
 import ec.edu.ups.tipi.common.ApiException;
 import ec.edu.ups.tipi.common.CredencialesInvalidasException;
+import ec.edu.ups.tipi.common.DemasiadasSolicitudesException;
+import ec.edu.ups.tipi.common.ReglasValidacion;
+import ec.edu.ups.tipi.security.BloqueoPorCuentaEIp;
 import ec.edu.ups.tipi.security.JwtService;
 import ec.edu.ups.tipi.security.LimitePorIp;
 import ec.edu.ups.tipi.security.LimitesPorIpConfig;
@@ -17,17 +20,21 @@ import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import ec.edu.ups.tipi.usuarios.Usuario;
 import ec.edu.ups.tipi.usuarios.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 
 @Service
 public class AuthService {
+
+    public static final String ACCION_CUENTA_BLOQUEADA = "CUENTA_BLOQUEADA";
+    public static final String ACCION_CUENTA_ATACADA = "CUENTA_ATACADA";
+    public static final String ACCION_CAMBIO_FALLIDO = "CAMBIO_PASSWORD_FALLIDO";
+
+    private static final String CLAVE_DE_RELLENO = "clave-de-relleno-para-igualar-tiempos";
 
     private final UsuarioRepository usuarioRepository;
     private final TokenRevocadoRepository tokenRevocadoRepository;
@@ -35,8 +42,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuditoriaService auditoria;
     private final LimitePorIp limiteDeFallidosPorIp;
-    private final int maxIntentos;
-    private final long minutosBloqueo;
+    private final BloqueoPorCuentaEIp bloqueoPorCuenta;
     private final String hashFalso;
 
     public AuthService(UsuarioRepository usuarioRepository,
@@ -45,44 +51,46 @@ public class AuthService {
                        JwtService jwtService,
                        AuditoriaService auditoria,
                        @Qualifier(LimitesPorIpConfig.LOGIN_FALLIDO) LimitePorIp limiteDeFallidosPorIp,
-                       @Value("${tipi.security.max-failed-attempts}") int maxIntentos,
-                       @Value("${tipi.security.lock-minutes}") long minutosBloqueo) {
+                       BloqueoPorCuentaEIp bloqueoPorCuenta) {
         this.usuarioRepository = usuarioRepository;
         this.tokenRevocadoRepository = tokenRevocadoRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.auditoria = auditoria;
         this.limiteDeFallidosPorIp = limiteDeFallidosPorIp;
-        this.maxIntentos = maxIntentos;
-        this.minutosBloqueo = minutosBloqueo;
+        this.bloqueoPorCuenta = bloqueoPorCuenta;
         this.hashFalso = passwordEncoder.encode("contrasena-falsa-para-igualar-tiempos");
     }
 
-    @Transactional(noRollbackFor = CredencialesInvalidasException.class)
+    @Transactional(noRollbackFor = {CredencialesInvalidasException.class, DemasiadasSolicitudesException.class})
     public LoginResponse login(LoginRequest request, String ip) {
         limiteDeFallidosPorIp.comprobar(ip);
+        String identificador = request.identificador().trim();
+        Usuario usuario = usuarioRepository.buscarPorIdentificador(identificador).orElse(null);
+        String cuenta = BloqueoPorCuentaEIp.cuentaDe(usuario == null ? null : usuario.getId(), identificador);
+        bloqueoPorCuenta.comprobar(cuenta, ip);
         try {
-            return autenticar(request);
+            LoginResponse respuesta = autenticar(request, identificador, usuario);
+            bloqueoPorCuenta.limpiar(cuenta, ip);
+            return respuesta;
         } catch (CredencialesInvalidasException e) {
             limiteDeFallidosPorIp.registrar(ip);
+            registrarFalloDeCuenta(usuario, cuenta, ip);
             throw e;
         }
     }
 
-    private LoginResponse autenticar(LoginRequest request) {
+    private LoginResponse autenticar(LoginRequest request, String identificador, Usuario usuario) {
         Instant ahora = Instant.now();
-        String identificador = request.identificador().trim();
-
-        Usuario usuario = usuarioRepository.buscarPorIdentificador(identificador).orElse(null);
 
         if (usuario == null) {
-            passwordEncoder.matches(request.password(), hashFalso);
+            coincide(request.password(), hashFalso);
             auditoria.registrarComo(null, identificador, "LOGIN_FALLIDO", null, null,
                     "Identificador no registrado");
             throw new CredencialesInvalidasException();
         }
 
-        boolean passwordCorrecta = passwordEncoder.matches(request.password(), usuario.getPasswordHash());
+        boolean passwordCorrecta = coincide(request.password(), usuario.getPasswordHash());
         boolean bloqueado = usuario.getBloqueadoHasta() != null
                 && usuario.getBloqueadoHasta().isAfter(ahora);
 
@@ -93,7 +101,8 @@ public class AuthService {
             throw new CredencialesInvalidasException();
         }
         if (!passwordCorrecta) {
-            registrarFallo(usuario, ahora);
+            auditoria.registrarComo(usuario.getId(), usuario.getUsername(), "LOGIN_FALLIDO",
+                    "USUARIO", usuario.getId(), "Contraseña incorrecta");
             throw new CredencialesInvalidasException();
         }
 
@@ -106,13 +115,19 @@ public class AuthService {
         return emitir(usuario);
     }
 
-    @Transactional
-    public LoginResponse cambiarPassword(UsuarioPrincipal principal, CambiarPasswordRequest request) {
+    @Transactional(noRollbackFor = {ApiException.class, DemasiadasSolicitudesException.class})
+    public LoginResponse cambiarPassword(UsuarioPrincipal principal, CambiarPasswordRequest request, String ip) {
         Usuario usuario = buscar(principal.getId());
+        String cuenta = BloqueoPorCuentaEIp.cuentaDe(usuario.getId(), null);
+        bloqueoPorCuenta.comprobar(cuenta, ip);
 
-        if (!passwordEncoder.matches(request.passwordActual(), usuario.getPasswordHash())) {
+        if (!coincide(request.passwordActual(), usuario.getPasswordHash())) {
+            auditoria.registrarComo(usuario.getId(), usuario.getUsername(), ACCION_CAMBIO_FALLIDO,
+                    "USUARIO", usuario.getId(), "Contraseña actual incorrecta al cambiar la contraseña");
+            registrarFalloDeCuenta(usuario, cuenta, ip);
             throw new ApiException(HttpStatus.BAD_REQUEST, "La contraseña actual es incorrecta.");
         }
+        bloqueoPorCuenta.limpiar(cuenta, ip);
         if (passwordEncoder.matches(request.passwordNueva(), usuario.getPasswordHash())) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "La contraseña nueva debe ser distinta de la actual.");
@@ -145,6 +160,32 @@ public class AuthService {
                 "Motivo: solicitud del propio usuario");
     }
 
+    private boolean coincide(String clave, String hash) {
+        if (!ReglasValidacion.cabeEnBcrypt(clave)) {
+            passwordEncoder.matches(CLAVE_DE_RELLENO, hash);
+            return false;
+        }
+        return passwordEncoder.matches(clave, hash);
+    }
+
+    private void registrarFalloDeCuenta(Usuario usuario, String cuenta, String ip) {
+        BloqueoPorCuentaEIp.Fallo fallo = bloqueoPorCuenta.registrarFallo(cuenta, ip, usuario != null);
+        if (usuario != null && fallo.alertaNueva()) {
+            auditoria.registrarComo(usuario.getId(), usuario.getUsername(), ACCION_CUENTA_ATACADA,
+                    "USUARIO", usuario.getId(), "Se alcanzaron " + bloqueoPorCuenta.umbralDeAlerta()
+                            + " intentos fallidos en " + bloqueoPorCuenta.ventanaDeAlerta().toMinutes()
+                            + " minutos desde una o varias conexiones; la cuenta no se bloqueó");
+        }
+        if (fallo.bloqueoNuevo()) {
+            if (usuario != null) {
+                auditoria.registrarComo(usuario.getId(), usuario.getUsername(), ACCION_CUENTA_BLOQUEADA,
+                        "USUARIO", usuario.getId(), "Bloqueo de " + bloqueoPorCuenta.duracionDelBloqueo().toMinutes()
+                                + " minutos de los intentos desde una conexión por intentos fallidos");
+            }
+            throw bloqueoPorCuenta.bloqueoRecienAplicado();
+        }
+    }
+
     private Usuario buscar(Long id) {
         return usuarioRepository.findById(id).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));
@@ -154,18 +195,5 @@ public class AuthService {
         String token = jwtService.generarToken(new UsuarioPrincipal(usuario));
         return new LoginResponse(token, "Bearer", jwtService.getExpirationSeconds(),
                 UsuarioResumen.de(usuario));
-    }
-
-    private void registrarFallo(Usuario usuario, Instant ahora) {
-        auditoria.registrarComo(usuario.getId(), usuario.getUsername(), "LOGIN_FALLIDO",
-                "USUARIO", usuario.getId(), "Contraseña incorrecta");
-        int intentos = usuario.getIntentosFallidos() + 1;
-        if (intentos >= maxIntentos) {
-            usuario.setBloqueadoHasta(ahora.plus(minutosBloqueo, ChronoUnit.MINUTES));
-            intentos = 0;
-            auditoria.registrarComo(usuario.getId(), usuario.getUsername(), "CUENTA_BLOQUEADA",
-                    "USUARIO", usuario.getId(), "Bloqueo de " + minutosBloqueo + " minutos por intentos fallidos");
-        }
-        usuario.setIntentosFallidos(intentos);
     }
 }

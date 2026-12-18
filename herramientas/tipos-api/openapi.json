@@ -1108,7 +1108,6 @@
           },
           "passwordNueva": {
             "minLength": 1,
-            "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{10,128}$",
             "type": "string"
           }
         },
@@ -3235,38 +3234,82 @@
         ],
         "type": "object"
       },
-      "DocenteResponse": {
-        "properties": {
-          "activo": {
-            "type": "boolean"
+      "DocenteMinimaResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DocenteVista"
           },
-          "apellidos": {
-            "type": "string"
-          },
-          "correo": {
-            "type": "string"
-          },
-          "id": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "institucionId": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "nombres": {
-            "type": "string"
-          },
-          "telefono": {
-            "type": "string"
-          },
-          "usuarioId": {
-            "format": "int64",
-            "type": "integer"
+          {
+            "properties": {
+              "activo": {
+                "type": "boolean"
+              },
+              "apellidos": {
+                "type": "string"
+              },
+              "correo": {
+                "type": "string"
+              },
+              "id": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "institucionId": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "nombres": {
+                "type": "string"
+              },
+              "usuarioId": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "type": "object"
           }
-        },
-        "type": "object"
+        ]
       },
+      "DocenteResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DocenteVista"
+          },
+          {
+            "properties": {
+              "activo": {
+                "type": "boolean"
+              },
+              "apellidos": {
+                "type": "string"
+              },
+              "correo": {
+                "type": "string"
+              },
+              "id": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "institucionId": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "nombres": {
+                "type": "string"
+              },
+              "telefono": {
+                "type": "string"
+              },
+              "usuarioId": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "DocenteVista": {},
       "EdicionRequest": {
         "properties": {
           "anio": {
@@ -5685,11 +5728,18 @@
         },
         "type": "object"
       },
-      "PaginaResponseDocenteResponse": {
+      "PaginaResponseDocenteVista": {
         "properties": {
           "contenido": {
             "items": {
-              "$ref": "#/components/schemas/DocenteResponse"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DocenteMinimaResponse"
+                },
+                {
+                  "$ref": "#/components/schemas/DocenteResponse"
+                }
+              ]
             },
             "type": "array"
           },
@@ -6507,7 +6557,6 @@
         "properties": {
           "passwordTemporal": {
             "minLength": 1,
-            "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{10,128}$",
             "type": "string"
           }
         },
@@ -7233,7 +7282,6 @@
             "type": "string"
           },
           "cedula": {
-            "minLength": 1,
             "type": "string"
           },
           "correo": {
@@ -7268,7 +7316,6 @@
         },
         "required": [
           "apellidos",
-          "cedula",
           "nombres",
           "parentesco",
           "telefono"
@@ -7447,7 +7494,6 @@
         "properties": {
           "passwordNueva": {
             "minLength": 1,
-            "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{10,128}$",
             "type": "string"
           },
           "token": {
@@ -8516,7 +8562,6 @@
           },
           "passwordTemporal": {
             "minLength": 1,
-            "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{10,128}$",
             "type": "string"
           },
           "rolCodigo": {
@@ -9645,7 +9690,17 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "Contraseña cambiada"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaResponse"
+                }
+              }
+            },
+            "description": "Demasiados intentos con la contraseña actual incorrecta desde la misma conexión; la cabecera Retry-After indica los segundos de espera"
           },
           "default": {
             "$ref": "#/components/responses/Problema"
@@ -9706,7 +9761,7 @@
                 }
               }
             },
-            "description": "Demasiados intentos fallidos desde la misma IP; la cabecera Retry-After indica los segundos de espera"
+            "description": "Demasiados intentos fallidos desde la misma IP, o con el mismo usuario desde la misma conexión; la cabecera Retry-After indica los segundos de espera"
           },
           "default": {
             "$ref": "#/components/responses/Problema"
@@ -12643,7 +12698,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaginaResponseDocenteResponse"
+                  "$ref": "#/components/schemas/PaginaResponseDocenteVista"
                 }
               }
             },
@@ -12766,7 +12821,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DocenteResponse"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DocenteMinimaResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DocenteResponse"
+                    }
+                  ]
                 }
               }
             },

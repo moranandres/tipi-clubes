@@ -72,7 +72,8 @@ public class AutorizacionConsultaService {
 
         Pageable pageable = PageRequest.of(Math.max(pagina, 0), Math.min(Math.max(tamano, 1), TAMANO_MAXIMO), ORDEN);
         Page<Autorizacion> resultado = autorizacionRepository.findAll(spec, pageable);
-        List<AutorizacionListadoResponse> contenido = armar(resultado.getContent());
+        List<AutorizacionListadoResponse> contenido = armar(resultado.getContent(),
+                !"DOCENTE".equals(usuario.getRolCodigo()));
         return PaginaResponse.de(new PageImpl<>(contenido, pageable, resultado.getTotalElements()));
     }
 
@@ -86,7 +87,7 @@ public class AutorizacionConsultaService {
         return alcance.institucionPropia(usuario);
     }
 
-    private List<AutorizacionListadoResponse> armar(List<Autorizacion> autorizaciones) {
+    private List<AutorizacionListadoResponse> armar(List<Autorizacion> autorizaciones, boolean cedulaCompleta) {
         if (autorizaciones.isEmpty()) {
             return List.of();
         }
@@ -103,7 +104,7 @@ public class AutorizacionConsultaService {
                 .map(autorizacion -> {
                     Estudiante estudiante = estudiantes.get(autorizacion.getEstudianteId());
                     return AutorizacionListadoResponse.de(autorizacion, estudiante,
-                            instituciones.get(estudiante.getInstitucionId()));
+                            instituciones.get(estudiante.getInstitucionId()), cedulaCompleta);
                 })
                 .toList();
     }

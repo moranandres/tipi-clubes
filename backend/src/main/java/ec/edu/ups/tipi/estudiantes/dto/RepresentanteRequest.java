@@ -19,7 +19,6 @@ public record RepresentanteRequest(
         @Pattern(regexp = ReglasValidacion.NOMBRE_PERSONA_REGEX, message = ReglasValidacion.NOMBRE_PERSONA_MSG)
         String apellidos,
 
-        @NotBlank(message = "La cédula del representante es obligatoria")
         @CedulaEcuatoriana
         String cedula,
 

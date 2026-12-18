@@ -15,7 +15,7 @@ import {
 } from "@/components/portal/formularios/PiezasDeGestion";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { PuntoDeEstado } from "@/components/portal/PuntoDeEstado";
-import type { Docente } from "@/lib/api/clubes";
+import { telefonoDeDocente, type Docente } from "@/lib/api/clubes";
 import { listarCuentasDisponibles, obtenerDocente } from "@/lib/api/docentes";
 import { obtenerInstitucion } from "@/lib/api/instituciones";
 import {
@@ -25,7 +25,7 @@ import {
   estadoDeDocente,
 } from "@/lib/portal/filtros-docentes";
 import { conOpcionActual, opcionesDeCuentas } from "@/lib/portal/opciones";
-import { puedeGestionarDocentes } from "@/lib/portal/permisos";
+import { puedeGestionarDocentes, veTelefonoDeDocentes } from "@/lib/portal/permisos";
 import type { DatosDeDocente } from "@/lib/portal/reglas-docentes";
 import { idDe } from "@/lib/portal/validacion";
 import { exigirSesion } from "@/lib/sesion/usuario";
@@ -50,7 +50,7 @@ function datosDe(docente: Docente): DatosDeDocente {
     nombres: docente.nombres ?? "",
     apellidos: docente.apellidos ?? "",
     correo: docente.correo ?? "",
-    telefono: docente.telefono ?? "",
+    telefono: telefonoDeDocente(docente) ?? "",
     usuarioId: docente.usuarioId ? String(docente.usuarioId) : "",
   };
 }
@@ -142,7 +142,9 @@ async function Contenido({ params, searchParams }: Props) {
                   datos={[
                     { termino: "Institución", valor: institucion },
                     { termino: "Correo", valor: docente.correo },
-                    { termino: "Teléfono", valor: docente.telefono },
+                    veTelefonoDeDocentes(usuario.rol)
+                      ? { termino: "Teléfono", valor: telefonoDeDocente(docente) }
+                      : null,
                     {
                       termino: "Acceso al portal",
                       valor: docente.usuarioId ? "Con cuenta vinculada" : "Sin cuenta vinculada",

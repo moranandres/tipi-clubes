@@ -6,6 +6,7 @@ import ec.edu.ups.tipi.docentes.dto.CuentaDocenteResponse;
 import ec.edu.ups.tipi.docentes.dto.DocenteActualizarRequest;
 import ec.edu.ups.tipi.docentes.dto.DocenteCrearRequest;
 import ec.edu.ups.tipi.docentes.dto.DocenteResponse;
+import ec.edu.ups.tipi.docentes.dto.DocenteVista;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import ec.edu.ups.tipi.usuarios.dto.EstadoRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,7 +36,7 @@ public class DocenteController {
     @Operation(summary = "Lista paginada de docentes dentro del alcance del usuario")
     @GetMapping
     @PreAuthorize(LECTURA)
-    public ResponseEntity<PaginaResponse<DocenteResponse>> listar(
+    public ResponseEntity<PaginaResponse<DocenteVista>> listar(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Long institucionId,
             @RequestParam(required = false) Boolean activo,
@@ -58,8 +59,8 @@ public class DocenteController {
     @Operation(summary = "Detalle de un docente")
     @GetMapping("/{id}")
     @PreAuthorize(LECTURA)
-    public ResponseEntity<DocenteResponse> obtener(@PathVariable Long id,
-                                                   @AuthenticationPrincipal UsuarioPrincipal usuario) {
+    public ResponseEntity<DocenteVista> obtener(@PathVariable Long id,
+                                                @AuthenticationPrincipal UsuarioPrincipal usuario) {
         return ResponseEntity.ok(service.obtener(id, usuario));
     }
 

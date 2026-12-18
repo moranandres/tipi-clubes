@@ -1,3 +1,9 @@
+import {
+  CLAVE_VALIDA,
+  LONGITUD_MAXIMA_DE_CLAVE,
+  MENSAJE_DE_CLAVE_LARGA,
+  cabeEnBytes,
+} from "@/lib/acceso/reglas-clave";
 import { esRolDeUsuario, rolRequiereInstitucion } from "./filtros-usuarios";
 import { enteroDe, errorDeCorreo, errorDeObligatorio } from "./validacion";
 
@@ -41,16 +47,15 @@ export const LIMITES_DE_USUARIO = {
   email: 150,
   nombres: 100,
   apellidos: 100,
-  passwordTemporal: 128,
+  passwordTemporal: LONGITUD_MAXIMA_DE_CLAVE,
 } as const;
 
 const USUARIO_VALIDO = /^[A-Za-z0-9._-]{3,50}$/;
-const CLAVE_VALIDA = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{10,128}$/;
 
 export const MENSAJE_DE_USUARIO =
   "El usuario debe tener entre 3 y 50 caracteres: letras, números, punto, guion o guion bajo";
 export const MENSAJE_DE_CLAVE =
-  "La contraseña debe tener entre 10 y 128 caracteres, con mayúscula, minúscula y número";
+  "La contraseña debe tener entre 10 y 64 caracteres, con mayúscula, minúscula y número";
 
 const MAYUSCULAS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const MINUSCULAS = "abcdefghijkmnopqrstuvwxyz";
@@ -62,7 +67,10 @@ export function errorDeClaveTemporal(valor: string): string | undefined {
   if (!valor) {
     return "La contraseña temporal es obligatoria";
   }
-  return CLAVE_VALIDA.test(valor) ? undefined : MENSAJE_DE_CLAVE;
+  if (!CLAVE_VALIDA.test(valor)) {
+    return MENSAJE_DE_CLAVE;
+  }
+  return cabeEnBytes(valor) ? undefined : MENSAJE_DE_CLAVE_LARGA;
 }
 
 function errorDeUsuario(valor: string): string | undefined {

@@ -202,6 +202,118 @@ class MatrizAccesoInstitucionesTest {
         assertTrue(pasa, respuesta.texto());
     }
 
+    @Test
+    void laConsultaNoRecibeLosDatosPersonalesReservadosDeLaAuditoria() {
+        Modulo b = escenario.b();
+        String reservada = b.marcaReservada().toLowerCase();
+        List<String> fallos = new ArrayList<>();
+        Long loginFallido = jdbc.queryForObject("select id from auditoria where accion = 'LOGIN_FALLIDO' "
+                + "and identificador = ?", Long.class, "doc." + reservada + "@correo.ec");
+        Long docenteActualizado = jdbc.queryForObject("select id from auditoria where accion = 'DOCENTE_ACTUALIZADO' "
+                + "and entidad_id = ?", Long.class, b.docente());
+        revisarReservado("accion=LOGIN_FALLIDO", loginFallido, reservada, fallos);
+        revisarReservado("accion=DOCENTE_ACTUALIZADO&entidad=DOCENTE&entidadId=" + b.docente(), docenteActualizado,
+                reservada, fallos);
+
+        Respuesta consulta = api.get("/api/auditoria?usuario=" + reservada, tokens.get(Columna.CONSULTA));
+        boolean expone = consulta.texto().toLowerCase().contains(reservada);
+        Resultado resultado = consulta.estado() != 200 ? Resultado.DISCREPANCIA
+                : expone ? Resultado.INDEBIDO : Resultado.PASA;
+        anotar("GET /api/auditoria?usuario={identificador escrito}", "LECTURA_RESERVADA", "GLOBAL",
+                Columna.CONSULTA.name(), "institución B", "200 sin filas con identificadores reservados",
+                String.valueOf(consulta.estado()), expone ? "expone datos reservados" : "sin datos reservados", resultado);
+        if (resultado != Resultado.PASA) {
+            fallos.add("usuario: " + resultado);
+        }
+        Respuesta admin = api.get("/api/auditoria?usuario=" + reservada, tokens.get(Columna.ADMIN));
+        boolean completo = admin.estado() == 200 && admin.texto().toLowerCase().contains(reservada);
+        anotar("GET /api/auditoria?usuario={identificador escrito}", "LECTURA_RESERVADA", "GLOBAL",
+                Columna.ADMIN.name(), "institución B", "200 con los datos completos", String.valueOf(admin.estado()),
+                completo ? "muestra los datos completos" : "no muestra los datos",
+                completo ? Resultado.PASA : Resultado.DISCREPANCIA);
+        if (!completo) {
+            fallos.add("control ADMIN usuario");
+        }
+        assertTrue(fallos.isEmpty(), fallos.toString());
+    }
+
+    private void revisarReservado(String filtro, Long id, String reservada, List<String> fallos) {
+        String operacion = "GET /api/auditoria?" + filtro.replaceAll("=[^&]*", "={valor}");
+        JsonNode consulta = filaDeAuditoria(Columna.CONSULTA, filtro, id);
+        boolean expone = consulta == null || consulta.toString().toLowerCase().contains(reservada);
+        boolean reservadoVisible = consulta != null && consulta.toString().contains("(reservado)");
+        Resultado resultado = consulta == null ? Resultado.DISCREPANCIA
+                : expone ? Resultado.INDEBIDO : reservadoVisible ? Resultado.PASA : Resultado.DISCREPANCIA;
+        anotar(operacion, "LECTURA_RESERVADA", "GLOBAL", Columna.CONSULTA.name(), "institución B",
+                "200 con identificador, IP y contacto reservados", consulta == null ? "sin la fila" : "200",
+                expone ? "expone datos reservados" : "sin datos reservados", resultado);
+        if (resultado != Resultado.PASA) {
+            fallos.add("CONSULTA " + filtro + ": " + resultado);
+        }
+        JsonNode admin = filaDeAuditoria(Columna.ADMIN, filtro, id);
+        boolean completo = admin != null && admin.toString().toLowerCase().contains(reservada);
+        anotar(operacion, "LECTURA_RESERVADA", "GLOBAL", Columna.ADMIN.name(), "institución B",
+                "200 con los datos completos", admin == null ? "sin la fila" : "200",
+                completo ? "muestra los datos completos" : "no muestra los datos",
+                completo ? Resultado.PASA : Resultado.DISCREPANCIA);
+        if (!completo) {
+            fallos.add("control ADMIN " + filtro);
+        }
+    }
+
+    private JsonNode filaDeAuditoria(Columna columna, String filtro, Long id) {
+        for (int pagina = 0; pagina < 100; pagina++) {
+            Respuesta respuesta = api.get("/api/auditoria?" + filtro + "&tamano=100&pagina=" + pagina,
+                    tokens.get(columna));
+            if (respuesta.estado() != 200) {
+                return null;
+            }
+            JsonNode contenido = respuesta.json().get("contenido");
+            for (JsonNode fila : contenido) {
+                if (fila.get("id").asLong() == id) {
+                    return fila;
+                }
+            }
+            if (contenido.size() < 100) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    void elDocenteRecibeLaCedulaDelRepresentanteEnmascarada() {
+        Modulo a1 = escenario.a1();
+        String cedula = a1.cedulaRepresentante();
+        String enmascarada = "******" + cedula.substring(cedula.length() - 4);
+        List<String> fallos = new ArrayList<>();
+        for (String ruta : List.of("/api/estudiantes/" + a1.estudiante() + "/autorizaciones",
+                "/api/autorizaciones?estudianteId=" + a1.estudiante())) {
+            Respuesta docente = api.get(ruta, tokens.get(Columna.DOC_A));
+            boolean completa = docente.texto().contains(cedula);
+            Resultado resultado = docente.estado() != 200 || !docente.texto().contains(enmascarada)
+                    ? (completa ? Resultado.INDEBIDO : Resultado.DISCREPANCIA)
+                    : completa ? Resultado.INDEBIDO : Resultado.PASA;
+            anotar("GET " + ruta.replace(String.valueOf(a1.estudiante()), "{id}"), "LECTURA_RESERVADA",
+                    "INSTITUCION", Columna.DOC_A.name(), "institución A", "200 con la cédula ******NNNN",
+                    String.valueOf(docente.estado()), completa ? "expone la cédula completa" : "cédula enmascarada",
+                    resultado);
+            if (resultado != Resultado.PASA) {
+                fallos.add("DOC_A " + ruta + ": " + resultado);
+            }
+            Respuesta responsable = api.get(ruta, tokens.get(Columna.RESP_A));
+            boolean control = responsable.estado() == 200 && responsable.texto().contains(cedula);
+            anotar("GET " + ruta.replace(String.valueOf(a1.estudiante()), "{id}"), "LECTURA_RESERVADA",
+                    "INSTITUCION", Columna.RESP_A.name(), "institución A", "200 con la cédula completa",
+                    String.valueOf(responsable.estado()), control ? "cédula completa" : "sin la cédula completa",
+                    control ? Resultado.PASA : Resultado.DISCREPANCIA);
+            if (!control) {
+                fallos.add("control RESP_A " + ruta);
+            }
+        }
+        assertTrue(fallos.isEmpty(), fallos.toString());
+    }
+
     private Resultado escrituraDeControl(Operacion operacion, Columna columna) {
         EscenarioMatriz copia = escenario.copiaDeB(datos);
         Peticion peticion = operacion.peticion().apply(copia, copia.b());
@@ -241,7 +353,8 @@ class MatrizAccesoInstitucionesTest {
         String texto = texto(respuesta);
         boolean marcaGeneral = texto.contains(objetivo.marca());
         boolean datosPersonales = texto.contains(objetivo.marcaPersonal())
-                || texto.contains(objetivo.cedulaRepresentante());
+                || texto.contains(objetivo.cedulaRepresentante())
+                || (columna == Columna.CONSULTA && texto.contains(objetivo.marcaReservada()));
         int estado = respuesta.estado();
         String obtenido = estado + (peticion.sql() == null ? "" : cambio ? " con cambios" : " sin cambios");
 

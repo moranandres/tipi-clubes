@@ -40,8 +40,9 @@ const SECCIONES: SeccionLegal[] = [
           <li>Tu usuario y tu contraseña son personales; no los compartas.</li>
           <li>La primera contraseña es temporal y el sistema te pedirá cambiarla al entrar.</li>
           <li>
-            Varios intentos fallidos bloquean por unos minutos la cuenta o la conexión desde la que
-            se intenta entrar.
+            Varios intentos fallidos detienen por unos minutos los intentos con esa cuenta desde esa
+            conexión, o todos los intentos de esa conexión. Desde otra conexión puedes entrar con
+            normalidad.
           </li>
           <li>Si crees que alguien usó tu cuenta, cambia tu contraseña y escribe a {correo}.</li>
         </ul>

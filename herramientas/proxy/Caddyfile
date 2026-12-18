@@ -6,6 +6,11 @@
 	auto_https disable_redirects
 	servers {
 		protocols h1 h2
+		timeouts {
+			read_header 15s
+			read_body 5m
+			idle 2m
+		}
 	}
 	log default {
 		output stderr
@@ -20,6 +25,7 @@
 				replace nueva REDACTADO
 				replace confirmacion REDACTADO
 				replace identificador REDACTADO
+				replace codigo REDACTADO
 			}
 			wrap json
 		}
@@ -28,6 +34,7 @@
 
 http:// {
 	header -Server
+	header -Via
 	redir https://{host}:{$TIPI_PUERTO_HTTPS:443}{uri} 308
 }
 
@@ -37,6 +44,7 @@ http:// {
 	}
 
 	header -Server
+	header -Via
 
 	log {
 		output stdout
@@ -55,6 +63,7 @@ http:// {
 				replace nueva REDACTADO
 				replace confirmacion REDACTADO
 				replace identificador REDACTADO
+				replace codigo REDACTADO
 			}
 			wrap json
 		}

@@ -220,6 +220,35 @@ class ValidacionConfiguracionProduccionTest {
     }
 
     @Test
+    void rechazaUnaClaveInicialDelAdministradorQueNoCumpleLaReglaSinMostrarla() {
+        for (String debil : new String[]{"corta1A", "sinmayusculas2027", "Aa1" + "x".repeat(62), "Aa1" + "ñ".repeat(40)}) {
+            assertThat(ValidacionConfiguracionProduccion.problemasDeClavesDelRepositorio(
+                    new ValidacionConfiguracionProduccion.ClavesDelRepositorio(debil, "Base-Propia-9x")))
+                    .singleElement().asString()
+                    .startsWith("ADMIN_INITIAL_PASSWORD no cumple la regla de contraseñas")
+                    .doesNotContain(debil);
+        }
+        assertThat(ValidacionConfiguracionProduccion.problemasDeClavesDelRepositorio(
+                new ValidacionConfiguracionProduccion.ClavesDelRepositorio("Aa1" + "ñ".repeat(40), "Base-Propia-9x")))
+                .singleElement().asString().contains("demasiado larga");
+        assertThat(ValidacionConfiguracionProduccion.problemasDeClavesDelRepositorio(
+                new ValidacionConfiguracionProduccion.ClavesDelRepositorio("Aa1" + "x".repeat(61), "Base-Propia-9x")))
+                .isEmpty();
+    }
+
+    @Test
+    void detieneElArranqueSiLaUrlPublicaNoUsaHttps() {
+        assertThat(ValidacionConfiguracionProduccion.problemas(SECRETO_FUERTE, "http://clubes.tipi.ec", WEB))
+                .containsExactly("FRONTEND_BASE_URL debe usar https:// en producción: arma los enlaces de "
+                        + "recuperación y los códigos QR de los certificados.");
+        ValidacionConfiguracionProduccion validacion = new ValidacionConfiguracionProduccion(SECRETO_FUERTE,
+                "http://clubes.tipi.ec", WEB, true, CLAVE_RESPALDO, RESPALDOS, ARCHIVOS, CORREO);
+        assertThatThrownBy(validacion::afterPropertiesSet)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("FRONTEND_BASE_URL debe usar https://");
+    }
+
+    @Test
     void rechazaLaContrasenaDeDesarrolloDeLaBase() {
         assertThat(ValidacionConfiguracionProduccion.problemasDeClavesDelRepositorio(
                 new ValidacionConfiguracionProduccion.ClavesDelRepositorio("", "Salesiana")))

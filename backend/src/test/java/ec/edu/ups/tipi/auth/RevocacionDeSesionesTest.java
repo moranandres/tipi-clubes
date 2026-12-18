@@ -35,7 +35,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ActiveProfiles("test")
@@ -274,18 +274,31 @@ class RevocacionDeSesionesTest {
     }
 
     @Test
-    void elBloqueoPorIntentosFallidosInvalidaElTokenEmitidoAntes() {
+    void losIntentosFallidosBloqueanLaConexionSinInvalidarElTokenEmitidoAntes() {
         Cuenta cuenta = responsable();
         String anterior = token(cuenta);
-        testigos(9, "Antes del bloqueo", anterior, 200);
-        for (int intento = 1; intento <= maximoIntentos; intento++) {
+        testigos(9, "Antes de los intentos fallidos", anterior, 200);
+        for (int intento = 1; intento < maximoIntentos; intento++) {
             comprobar(9, "Login fallido " + intento + " de " + maximoIntentos, "POST /api/auth/login", 401,
                     api.login(cuenta.usuario(), "ClaveEquivocada1"));
         }
-        assertNotNull(jdbc.queryForObject("select bloqueado_hasta from usuarios where id = ?", Timestamp.class,
+        comprobar(9, "Login fallido " + maximoIntentos + " de " + maximoIntentos + " bloquea la conexión",
+                "POST /api/auth/login", 429, api.login(cuenta.usuario(), "ClaveEquivocada1"));
+        assertNull(jdbc.queryForObject("select bloqueado_hasta from usuarios where id = ?", Timestamp.class,
                 cuenta.id()));
-        testigos(9, "Con la cuenta bloqueada, token emitido antes", anterior, 401);
-        comprobar(9, "Login con la clave correcta durante el bloqueo", "POST /api/auth/login", 401,
+        testigos(9, "Con la conexión bloqueada, token emitido antes", anterior, 200);
+        comprobar(9, "Login con la clave correcta desde la conexión bloqueada", "POST /api/auth/login", 429,
+                api.login(cuenta.usuario(), DatosDePrueba.CLAVE));
+    }
+
+    @Test
+    void unBloqueoRegistradoEnLaCuentaInvalidaElTokenEmitidoAntes() {
+        Cuenta cuenta = responsable();
+        String anterior = token(cuenta);
+        testigos(11, "Antes del bloqueo de la cuenta", anterior, 200);
+        jdbc.update("update usuarios set bloqueado_hasta = now() + interval '15 minutes' where id = ?", cuenta.id());
+        testigos(11, "Con bloqueado_hasta vigente en la cuenta, token emitido antes", anterior, 401);
+        comprobar(11, "Login con la clave correcta con bloqueado_hasta vigente", "POST /api/auth/login", 401,
                 api.login(cuenta.usuario(), DatosDePrueba.CLAVE));
     }
 

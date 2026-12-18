@@ -28,4 +28,15 @@ public class LimitesPorIpConfig {
         return new LimitePorIp("Demasiadas consultas de certificados desde esta conexión", maximo,
                 Duration.ofMinutes(minutos), Clock.systemUTC());
     }
+
+    @Bean
+    public BloqueoPorCuentaEIp bloqueoDeLoginPorCuentaEIp(
+            @Value("${tipi.security.max-failed-attempts}") int maximo,
+            @Value("${tipi.security.lock-minutes}") long minutosDeBloqueo,
+            @Value("${tipi.limites.login.alerta-por-cuenta}") int umbralDeAlerta,
+            @Value("${tipi.limites.login.alerta-ventana-minutos}") long minutosDeAlerta) {
+        return new BloqueoPorCuentaEIp("Demasiados intentos con este usuario desde esta conexión", maximo,
+                Duration.ofMinutes(minutosDeBloqueo), umbralDeAlerta, Duration.ofMinutes(minutosDeAlerta),
+                Clock.systemUTC());
+    }
 }

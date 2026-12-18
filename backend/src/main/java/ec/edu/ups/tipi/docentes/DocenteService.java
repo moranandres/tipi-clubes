@@ -8,7 +8,9 @@ import ec.edu.ups.tipi.common.PaginaResponse;
 import ec.edu.ups.tipi.docentes.dto.CuentaDocenteResponse;
 import ec.edu.ups.tipi.docentes.dto.DocenteActualizarRequest;
 import ec.edu.ups.tipi.docentes.dto.DocenteCrearRequest;
+import ec.edu.ups.tipi.docentes.dto.DocenteMinimaResponse;
 import ec.edu.ups.tipi.docentes.dto.DocenteResponse;
+import ec.edu.ups.tipi.docentes.dto.DocenteVista;
 import ec.edu.ups.tipi.instituciones.InstitucionRepository;
 import ec.edu.ups.tipi.security.AlcanceInstitucional;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
@@ -46,8 +48,8 @@ public class DocenteService {
     private final AuditoriaService auditoria;
 
     @Transactional(readOnly = true)
-    public PaginaResponse<DocenteResponse> listar(String q, Long institucionId, Boolean activo,
-                                                  int pagina, int tamano, UsuarioPrincipal usuario) {
+    public PaginaResponse<DocenteVista> listar(String q, Long institucionId, Boolean activo,
+                                               int pagina, int tamano, UsuarioPrincipal usuario) {
         Specification<Docente> spec = (root, cq, cb) -> cb.conjunction();
 
         if (alcance.esGlobal(usuario)) {
@@ -74,14 +76,14 @@ public class DocenteService {
 
         Pageable pageable = PageRequest.of(Math.max(pagina, 0),
                 Math.min(Math.max(tamano, 1), 100), Sort.by("apellidos", "nombres"));
-        return PaginaResponse.de(docenteRepository.findAll(spec, pageable).map(DocenteResponse::de));
+        return PaginaResponse.de(docenteRepository.findAll(spec, pageable).map(d -> vistaSegunRol(d, usuario)));
     }
 
     @Transactional(readOnly = true)
-    public DocenteResponse obtener(Long id, UsuarioPrincipal usuario) {
+    public DocenteVista obtener(Long id, UsuarioPrincipal usuario) {
         Docente docente = buscar(id);
         verificarLectura(usuario, docente);
-        return DocenteResponse.de(docente);
+        return vistaSegunRol(docente, usuario);
     }
 
     @Transactional(readOnly = true)
@@ -158,6 +160,13 @@ public class DocenteService {
     private Docente buscar(Long id) {
         return docenteRepository.findById(id).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, "Docente no encontrado."));
+    }
+
+    private DocenteVista vistaSegunRol(Docente docente, UsuarioPrincipal usuario) {
+        if ("CONSULTA".equals(usuario.getRolCodigo())) {
+            return DocenteMinimaResponse.de(docente);
+        }
+        return DocenteResponse.de(docente);
     }
 
     private boolean esDocente(UsuarioPrincipal usuario) {

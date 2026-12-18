@@ -1,6 +1,6 @@
 import { PuntoDeEstado } from "@/components/portal/PuntoDeEstado";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
-import type { Docente } from "@/lib/api/clubes";
+import { telefonoDeDocente, type Docente } from "@/lib/api/clubes";
 import {
   NOMBRES_DE_ESTADO_DE_DOCENTE,
   PUNTOS_DE_ESTADO_DE_DOCENTE,
@@ -12,6 +12,7 @@ type Props = {
   docentes: Docente[];
   instituciones: Map<number, string> | null;
   gestionable: boolean;
+  conTelefono: boolean;
 };
 
 const SIN_DATO = "—";
@@ -53,7 +54,7 @@ function EnlaceAbrir({ docente, gestionable }: { docente: Docente; gestionable: 
   );
 }
 
-export function TablaDocentes({ docentes, instituciones, gestionable }: Props) {
+export function TablaDocentes({ docentes, instituciones, gestionable, conTelefono }: Props) {
   return (
     <>
       <div className="hidden overflow-x-auto rounded-pieza bg-superficie md:block">
@@ -69,9 +70,11 @@ export function TablaDocentes({ docentes, instituciones, gestionable }: Props) {
                   Institución
                 </th>
               ) : null}
-              <th scope="col" className={ENCABEZADO}>
-                Teléfono
-              </th>
+              {conTelefono ? (
+                <th scope="col" className={ENCABEZADO}>
+                  Teléfono
+                </th>
+              ) : null}
               <th scope="col" className={ENCABEZADO}>
                 Cuenta
               </th>
@@ -99,9 +102,11 @@ export function TablaDocentes({ docentes, instituciones, gestionable }: Props) {
                     {institucionDe(docente, instituciones)}
                   </td>
                 ) : null}
-                <td className={`${CELDA} cifras whitespace-nowrap`}>
-                  {docente.telefono ?? <span className="text-tenue">{SIN_DATO}</span>}
-                </td>
+                {conTelefono ? (
+                  <td className={`${CELDA} cifras whitespace-nowrap`}>
+                    {telefonoDeDocente(docente) ?? <span className="text-tenue">{SIN_DATO}</span>}
+                  </td>
+                ) : null}
                 <td className={CELDA}>
                   <Cuenta docente={docente} />
                 </td>
@@ -136,8 +141,12 @@ export function TablaDocentes({ docentes, instituciones, gestionable }: Props) {
                   <dd className="min-w-0 break-words">{institucionDe(docente, instituciones)}</dd>
                 </>
               ) : null}
-              <dt className="text-tenue">Teléfono</dt>
-              <dd className="cifras">{docente.telefono ?? SIN_DATO}</dd>
+              {conTelefono ? (
+                <>
+                  <dt className="text-tenue">Teléfono</dt>
+                  <dd className="cifras">{telefonoDeDocente(docente) ?? SIN_DATO}</dd>
+                </>
+              ) : null}
               <dt className="text-tenue">Cuenta</dt>
               <dd>
                 <Cuenta docente={docente} />

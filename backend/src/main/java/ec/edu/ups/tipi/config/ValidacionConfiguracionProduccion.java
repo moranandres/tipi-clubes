@@ -1,5 +1,6 @@
 package ec.edu.ups.tipi.config;
 
+import ec.edu.ups.tipi.common.ReglasValidacion;
 import ec.edu.ups.tipi.correo.ConfiguracionCorreo;
 import ec.edu.ups.tipi.correo.DireccionesCorreo;
 import ec.edu.ups.tipi.respaldos.ClaveRespaldo;
@@ -92,10 +93,6 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
         if (!problemas.isEmpty()) {
             throw new IllegalStateException("Configuración de producción incompleta: " + String.join(" ", problemas));
         }
-        if (!frontendBaseUrl.startsWith("https://")) {
-            log.warn("FRONTEND_BASE_URL no usa HTTPS ({}); los enlaces de certificados y de recuperación no irán cifrados.",
-                    frontendBaseUrl);
-        }
         if (!respaldosHabilitados) {
             log.warn("RESPALDO_HABILITADO=false: el servidor no generará respaldos diarios cifrados.");
         }
@@ -136,6 +133,11 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
         if (CLAVE_INICIAL_DE_DESARROLLO.equals(recortar(claves.inicialAdmin()))) {
             problemas.add("ADMIN_INITIAL_PASSWORD usa la clave inicial de desarrollo publicada en el repositorio; "
                     + "defina una propia o déjela vacía si la base ya tiene usuarios.");
+        } else if (!estaVacio(claves.inicialAdmin())
+                && ReglasValidacion.problemaDeClave(claves.inicialAdmin()) != null) {
+            problemas.add("ADMIN_INITIAL_PASSWORD no cumple la regla de contraseñas: "
+                    + ReglasValidacion.problemaDeClave(claves.inicialAdmin())
+                    + " Corríjala, o déjela vacía si la base ya tiene usuarios.");
         }
         if (CLAVE_DE_BASE_DE_DESARROLLO.equals(recortar(claves.baseDeDatos()))) {
             problemas.add("La contraseña de la base de datos (POSTGRES_PASSWORD o SPRING_DATASOURCE_PASSWORD) es la "
@@ -165,6 +167,9 @@ public class ValidacionConfiguracionProduccion implements InitializingBean {
         }
         if (!esUrlAbsoluta(frontendBaseUrl)) {
             problemas.add("FRONTEND_BASE_URL debe ser la URL pública de web/ (por ejemplo https://clubes.ejemplo.ec).");
+        } else if (!frontendBaseUrl.trim().startsWith("https://")) {
+            problemas.add("FRONTEND_BASE_URL debe usar https:// en producción: arma los enlaces de recuperación y "
+                    + "los códigos QR de los certificados.");
         }
         List<String> origenes = Arrays.stream(origenesCors == null ? new String[0] : origenesCors.split(","))
                 .map(String::trim)

@@ -129,10 +129,3 @@ export function nombreDeUsuario(usuario: { nombres?: string; apellidos?: string;
   );
 }
 
-export function estaBloqueado(bloqueadoHasta?: string, ahora: number = Date.now()): boolean {
-  if (!bloqueadoHasta) {
-    return false;
-  }
-  const hasta = Date.parse(bloqueadoHasta);
-  return !Number.isNaN(hasta) && hasta > ahora;
-}

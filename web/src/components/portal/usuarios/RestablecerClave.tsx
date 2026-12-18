@@ -5,6 +5,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { enfocarPrimerInvalido, useAlOcultar, useEnvio } from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
+import { AYUDA_DE_CLAVE } from "@/lib/acceso/reglas-clave";
 import { MENSAJE_REVISAR_CAMPOS } from "@/lib/acciones/resultado";
 import { restablecerClaveDeUsuario } from "@/lib/acciones/usuarios";
 import { errorDeClaveTemporal } from "@/lib/portal/reglas-usuarios";
@@ -70,15 +71,15 @@ export function RestablecerClave({ usuarioId, esPropio }: Props) {
       ) : (
         <>
           <p className="mt-2 text-[0.9375rem] text-tenue">
-            Reemplaza la contraseña actual, desbloquea la cuenta si estaba bloqueada y cierra sus
-            sesiones abiertas. Comunícasela a la persona por un medio seguro.
+            Reemplaza la contraseña actual y cierra sus sesiones abiertas. Comunícasela a la persona
+            por un medio seguro.
           </p>
           <form method="post" ref={formulario} onSubmit={alEnviar} noValidate className="mt-4">
             <CampoDeClave
               etiqueta="Nueva contraseña temporal"
               valor={clave}
               error={error}
-              ayuda="Mínimo 10 caracteres con mayúscula, minúscula y número."
+              ayuda={AYUDA_DE_CLAVE}
               alCambiar={(valor) => {
                 setClave(valor);
                 setError(undefined);

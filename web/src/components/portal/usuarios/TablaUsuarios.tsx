@@ -4,7 +4,6 @@ import type { Usuario } from "@/lib/api/usuarios";
 import {
   NOMBRE_DE_ESTADO_DE_USUARIO,
   PUNTOS_DE_ESTADO_DE_USUARIO,
-  estaBloqueado,
   estadoDeUsuario,
   nombreDeRolDeUsuario,
   nombreDeUsuario,
@@ -37,7 +36,6 @@ function Estado({ usuario }: { usuario: Usuario }) {
 function Marcas({ usuario, idPropio }: { usuario: Usuario; idPropio?: number }) {
   const marcas = [
     usuario.id === idPropio ? { texto: "Tu cuenta", clase: "text-acento" } : null,
-    estaBloqueado(usuario.bloqueadoHasta) ? { texto: "Bloqueada", clase: "text-error" } : null,
     usuario.debeCambiarPassword ? { texto: "Clave temporal", clase: "text-aviso" } : null,
   ].filter((marca): marca is { texto: string; clase: string } => marca !== null);
 

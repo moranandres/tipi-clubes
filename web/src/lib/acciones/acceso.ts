@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { api } from "@/lib/api/cliente";
 import { intentar, type Resultado } from "@/lib/api/con-sesion";
 import {
-  LONGITUD_MAXIMA_DE_CLAVE,
+  LONGITUD_MAXIMA_DE_CLAVE_GUARDADA,
   MENSAJE_ENLACE_INVALIDO,
   errorDeIdentificador,
   erroresDeClaveNueva,
@@ -83,9 +83,9 @@ function falloGeneral<T>(resultado: Resultado<T>): ResultadoDeAccion {
 
 export async function cambiarClavePropia(entrada: unknown): Promise<ResultadoDeAccion> {
   const datos: DatosDeCambio = {
-    actual: texto(entrada, "actual", LONGITUD_MAXIMA_DE_CLAVE),
-    nueva: texto(entrada, "nueva", LONGITUD_MAXIMA_DE_CLAVE),
-    confirmacion: texto(entrada, "confirmacion", LONGITUD_MAXIMA_DE_CLAVE),
+    actual: texto(entrada, "actual", LONGITUD_MAXIMA_DE_CLAVE_GUARDADA),
+    nueva: texto(entrada, "nueva", LONGITUD_MAXIMA_DE_CLAVE_GUARDADA),
+    confirmacion: texto(entrada, "confirmacion", LONGITUD_MAXIMA_DE_CLAVE_GUARDADA),
   };
   const errores = {
     actual: datos.actual ? undefined : "Escribe tu contraseña actual.",
@@ -176,8 +176,8 @@ export async function validarEnlaceDeRecuperacion(token: string): Promise<Result
 export async function restablecerClave(entrada: unknown): Promise<ResultadoDeAccion> {
   const datos: DatosDeRestablecimiento = {
     token: texto(entrada, "token", 64),
-    nueva: texto(entrada, "nueva", LONGITUD_MAXIMA_DE_CLAVE),
-    confirmacion: texto(entrada, "confirmacion", LONGITUD_MAXIMA_DE_CLAVE),
+    nueva: texto(entrada, "nueva", LONGITUD_MAXIMA_DE_CLAVE_GUARDADA),
+    confirmacion: texto(entrada, "confirmacion", LONGITUD_MAXIMA_DE_CLAVE_GUARDADA),
   };
   if (!esEnlaceValido(datos.token)) {
     return accionFallida(MENSAJE_ENLACE_INVALIDO);
@@ -286,9 +286,9 @@ export async function cambiarClavePropiaSinJavaScript(
   datos: FormData,
 ): Promise<EstadoSinJavaScript> {
   const resultado = await cambiarClavePropia({
-    actual: campoDelFormulario(datos, "actual", LONGITUD_MAXIMA_DE_CLAVE),
-    nueva: campoDelFormulario(datos, "nueva", LONGITUD_MAXIMA_DE_CLAVE),
-    confirmacion: campoDelFormulario(datos, "confirmacion", LONGITUD_MAXIMA_DE_CLAVE),
+    actual: campoDelFormulario(datos, "actual", LONGITUD_MAXIMA_DE_CLAVE_GUARDADA),
+    nueva: campoDelFormulario(datos, "nueva", LONGITUD_MAXIMA_DE_CLAVE_GUARDADA),
+    confirmacion: campoDelFormulario(datos, "confirmacion", LONGITUD_MAXIMA_DE_CLAVE_GUARDADA),
   });
   if (resultado.ok) {
     redirect(resultado.destino ?? RUTA_PORTAL);

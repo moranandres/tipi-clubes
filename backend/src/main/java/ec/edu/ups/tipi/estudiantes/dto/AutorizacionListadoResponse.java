@@ -17,11 +17,12 @@ public record AutorizacionListadoResponse(
         Long institucionId, String institucionNombre,
         RepresentanteResponse representante) {
 
-    public static AutorizacionListadoResponse de(Autorizacion a, Estudiante e, String institucionNombre) {
+    public static AutorizacionListadoResponse de(Autorizacion a, Estudiante e, String institucionNombre,
+                                                 boolean cedulaCompleta) {
         return new AutorizacionListadoResponse(a.getId(), a.getTipo(), a.getEstado(), a.getFechaRegistro(),
                 a.getObservacion(), a.getDocumentoRuta() != null, a.getRevocadoEn(), a.getActualizadoEn(),
                 e.getId(), e.getCodigoInterno(), e.getNombres(), e.getApellidos(),
                 e.getEstado(), e.getCurso() == null ? null : e.getCurso().getEtiqueta(),
-                e.getInstitucionId(), institucionNombre, RepresentanteResponse.de(a));
+                e.getInstitucionId(), institucionNombre, RepresentanteResponse.de(a, cedulaCompleta));
     }
 }

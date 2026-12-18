@@ -23,7 +23,7 @@ import {
 } from "@/lib/portal/filtros-docentes";
 import { tieneAlcanceGlobal } from "@/lib/portal/menu";
 import type { ParametrosDeBusqueda } from "@/lib/portal/parametros";
-import { esDocente, puedeGestionarDocentes } from "@/lib/portal/permisos";
+import { esDocente, puedeGestionarDocentes, veTelefonoDeDocentes } from "@/lib/portal/permisos";
 import { exigirSesion } from "@/lib/sesion/usuario";
 import { Redireccion } from "@/components/portal/Redireccion";
 
@@ -147,7 +147,12 @@ async function Resultados({ parametros }: PropsConParametros) {
         {totalPaginas > 1 ? `, del ${primero} al ${ultimo}` : ""}.
       </p>
       <div className="mt-4">
-        <TablaDocentes docentes={elementos} instituciones={instituciones} gestionable={gestionable} />
+        <TablaDocentes
+          docentes={elementos}
+          instituciones={instituciones}
+          gestionable={gestionable}
+          conTelefono={veTelefonoDeDocentes(usuario?.rol)}
+        />
       </div>
       <Paginacion
         etiqueta="Páginas de la lista de docentes"

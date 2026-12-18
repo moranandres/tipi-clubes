@@ -60,6 +60,8 @@ export const LONGITUD_MAXIMA_DE_OBSERVACION = 255;
 export const LONGITUD_MAXIMA_DE_CORREO = 150;
 export const LONGITUD_DE_CEDULA = 10;
 export const LONGITUD_MAXIMA_DE_TELEFONO = 10;
+export const CAMPO_DE_CEDULA_REGISTRADA = "conservaCedula";
+export const VALOR_DE_CEDULA_REGISTRADA = "si";
 export const TAMANO_MAXIMO_DE_DOCUMENTO = 5 * 1024 * 1024;
 export const ACEPTA_DOCUMENTO = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
 export const TEXTO_DE_FORMATOS = "PDF, JPG o PNG de hasta 5 MB";
@@ -73,6 +75,8 @@ const TIPOS_DE_ARCHIVO = ["application/pdf", "image/jpeg", "image/png"];
 const EXTENSIONES_DE_ARCHIVO = [".pdf", ".jpg", ".jpeg", ".png"];
 
 const CEDULA = /^\d{10}$/;
+const MARCA_DE_ENMASCARADO = "*";
+const DIGITOS_VISIBLES_DE_CEDULA = 4;
 const TELEFONO = /^0[2-9]\d{7,8}$/;
 const CORREO = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const SEPARADORES_DE_NUMERO = /[\s().-]/g;
@@ -125,6 +129,14 @@ export function esCedulaEcuatoriana(cedula: string): boolean {
   return (10 - (suma % 10)) % 10 === digitos[9];
 }
 
+export function esCedulaEnmascarada(cedula?: string | null): boolean {
+  return Boolean(cedula?.includes(MARCA_DE_ENMASCARADO));
+}
+
+export function finalDeCedula(cedula: string): string {
+  return cedula.slice(-DIGITOS_VISIBLES_DE_CEDULA);
+}
+
 export function esParentesco(valor: string): valor is Parentesco {
   return PARENTESCOS.includes(valor as Parentesco);
 }
@@ -146,10 +158,10 @@ export function bloqueoDeTransicion(
   return null;
 }
 
-function errorDeCedula(valor: string): string | undefined {
+function errorDeCedula(valor: string, registrada: boolean): string | undefined {
   const cedula = limpiarNumero(valor);
   if (!cedula) {
-    return "Escribe la cédula del representante.";
+    return registrada ? undefined : "Escribe la cédula del representante.";
   }
   if (!CEDULA.test(cedula)) {
     return "La cédula tiene 10 dígitos, sin letras.";
@@ -218,6 +230,7 @@ function errorDeDocumentoParaOtorgar(contexto: ContextoDeAutorizacion): string |
 export function validarAutorizacion(
   datos: DatosDeAutorizacion,
   contexto: ContextoDeAutorizacion | null,
+  cedulaRegistrada = false,
 ): ErroresDeAutorizacion {
   const errores: ErroresDeAutorizacion = {};
 
@@ -234,7 +247,7 @@ export function validarAutorizacion(
   errores.observacion = errorDeObservacion(datos.observacion, datos.estado);
   errores.nombres = errorDeNombre(datos.nombres, "Escribe los nombres del representante.");
   errores.apellidos = errorDeNombre(datos.apellidos, "Escribe los apellidos del representante.");
-  errores.cedula = errorDeCedula(datos.cedula);
+  errores.cedula = errorDeCedula(datos.cedula, cedulaRegistrada);
   errores.parentesco = esParentesco(datos.parentesco)
     ? undefined
     : "Elige el parentesco del representante con el estudiante.";

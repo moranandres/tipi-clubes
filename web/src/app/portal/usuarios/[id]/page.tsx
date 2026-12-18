@@ -24,7 +24,6 @@ import { rutaDeAuditoria, FILTROS_DE_AUDITORIA_VACIOS } from "@/lib/portal/filtr
 import { RUTA_DOCENTES } from "@/lib/portal/filtros-docentes";
 import {
   RUTA_USUARIOS,
-  estaBloqueado,
   estadoDeUsuario,
   nombreDeRolDeUsuario,
   nombreDeUsuario,
@@ -112,7 +111,6 @@ async function Contenido({ params, searchParams }: Props) {
 
   const usuario = resultado.datos;
   const esPropio = sesion.id === id;
-  const bloqueado = estaBloqueado(usuario.bloqueadoHasta);
   const institucion = instituciones.find((opcion) => opcion.id === usuario.institucionId);
 
   return (
@@ -150,13 +148,6 @@ async function Contenido({ params, searchParams }: Props) {
                       ? "Temporal: debe cambiarla en su próximo ingreso"
                       : "Definida por la persona",
                   },
-                  bloqueado
-                    ? {
-                        termino: "Bloqueo por intentos fallidos",
-                        valor: `Hasta el ${momentoCorto(usuario.bloqueadoHasta)}. Asignar una contraseña temporal la desbloquea.`,
-                        ancho: true,
-                      }
-                    : null,
                 ]}
               />
             </div>

@@ -62,6 +62,8 @@ tipi:
     login:
       fallidos-por-ip: ${LIMITE_LOGIN_FALLIDOS_POR_IP:30}
       ventana-minutos: ${LIMITE_LOGIN_VENTANA_MINUTOS:15}
+      alerta-por-cuenta: ${LIMITE_LOGIN_ALERTA_POR_CUENTA:50}
+      alerta-ventana-minutos: ${LIMITE_LOGIN_ALERTA_VENTANA_MINUTOS:60}
     verificacion:
       consultas-por-ip: ${LIMITE_VERIFICACION_CONSULTAS_POR_IP:30}
       ventana-minutos: ${LIMITE_VERIFICACION_VENTANA_MINUTOS:1}

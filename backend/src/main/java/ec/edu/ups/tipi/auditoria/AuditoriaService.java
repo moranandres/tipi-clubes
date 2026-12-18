@@ -37,6 +37,11 @@ public class AuditoriaService {
     private static final Pattern MOTIVO_DE_ANONIMIZACION =
             Pattern.compile("motivo: '.*'(; autorizaciones depuradas=)", Pattern.DOTALL);
     private static final String MOTIVO_RESERVADO = "(reservado)";
+    private static final Set<String> ACCIONES_DE_ACCESO = Set.of("LOGIN_FALLIDO", "CUENTA_BLOQUEADA",
+            "CUENTA_ATACADA", "CAMBIO_PASSWORD_FALLIDO", "RECUPERACION_SOLICITADA", "PASSWORD_RECUPERADA");
+    private static final Set<String> ACCIONES_DE_DOCENTE = Set.of("DOCENTE_CREADO", "DOCENTE_ACTUALIZADO");
+    private static final List<String> CAMPOS_DE_CONTACTO = List.of("correo", "telefono");
+    private static final Pattern CAMBIO_DE_CUENTA_AL_FINAL = Pattern.compile("; usuarioId: '[0-9]*' -> '[0-9]*'$");
 
     private final AuditoriaRepository repository;
 
@@ -61,10 +66,16 @@ public class AuditoriaService {
                                                     Long entidadId, LocalDate desde, LocalDate hasta,
                                                     int pagina, int tamano, UsuarioPrincipal cuenta) {
         Specification<Auditoria> spec = (root, cq, cb) -> cb.conjunction();
+        boolean detalleCompleto = cuenta != null && ROL_CON_DETALLE_COMPLETO.equals(cuenta.getRolCodigo());
 
         if (StringUtils.hasText(usuario)) {
             String patron = "%" + usuario.trim().toLowerCase() + "%";
             spec = spec.and((root, cq, cb) -> cb.like(cb.lower(root.get("identificador")), patron));
+            if (!detalleCompleto) {
+                spec = spec.and((root, cq, cb) -> cb.or(
+                        cb.isNotNull(root.get("usuarioId")),
+                        cb.not(root.get("accion").in(ACCIONES_DE_ACCESO))));
+            }
         }
         if (StringUtils.hasText(accion)) {
             String valor = accion.trim().toUpperCase();
@@ -88,7 +99,6 @@ public class AuditoriaService {
 
         Pageable pageable = PageRequest.of(Math.max(pagina, 0),
                 Math.min(Math.max(tamano, 1), 100), Sort.by(Sort.Direction.DESC, "fecha"));
-        boolean detalleCompleto = cuenta != null && ROL_CON_DETALLE_COMPLETO.equals(cuenta.getRolCodigo());
         return PaginaResponse.de(repository.findAll(spec, pageable).map(a -> visibleSegunRol(a, detalleCompleto)));
     }
 
@@ -109,12 +119,65 @@ public class AuditoriaService {
 
     private AuditoriaResponse visibleSegunRol(Auditoria registro, boolean detalleCompleto) {
         AuditoriaResponse respuesta = AuditoriaResponse.de(registro);
-        if (detalleCompleto || !ACCIONES_CON_MOTIVO_RESERVADO.contains(registro.getAccion())) {
+        if (detalleCompleto) {
             return respuesta;
         }
-        return new AuditoriaResponse(respuesta.id(), respuesta.fecha(), respuesta.usuarioId(),
-                respuesta.identificador(), respuesta.accion(), respuesta.entidad(), respuesta.entidadId(),
-                conMotivoReservado(respuesta.detalle()), respuesta.ip());
+        String accion = registro.getAccion();
+        String identificador = respuesta.identificador();
+        String detalle = respuesta.detalle();
+        String ip = respuesta.ip();
+        if (ACCIONES_CON_MOTIVO_RESERVADO.contains(accion)) {
+            detalle = conMotivoReservado(detalle);
+        }
+        if (ACCIONES_DE_ACCESO.contains(accion)) {
+            ip = ip == null ? null : MOTIVO_RESERVADO;
+            if (respuesta.usuarioId() == null && identificador != null) {
+                identificador = MOTIVO_RESERVADO;
+            }
+        }
+        if (ACCIONES_DE_DOCENTE.contains(accion)) {
+            detalle = conContactoReservado(detalle);
+        }
+        return new AuditoriaResponse(respuesta.id(), respuesta.fecha(), respuesta.usuarioId(), identificador,
+                accion, respuesta.entidad(), respuesta.entidadId(), detalle, ip);
+    }
+
+    static String conContactoReservado(String detalle) {
+        if (detalle == null) {
+            return null;
+        }
+        int inicio = -1;
+        for (String campo : CAMPOS_DE_CONTACTO) {
+            int posicion = inicioDelCambio(detalle, campo + ": '");
+            if (posicion >= 0 && (inicio < 0 || posicion < inicio)) {
+                inicio = posicion;
+            }
+        }
+        if (inicio < 0) {
+            return detalle;
+        }
+        Matcher cuenta = CAMBIO_DE_CUENTA_AL_FINAL.matcher(detalle);
+        int fin = cuenta.find(inicio) ? cuenta.start() : detalle.length();
+        String tramo = detalle.substring(inicio, fin);
+        List<String> reservados = CAMPOS_DE_CONTACTO.stream()
+                .filter(campo -> tramo.startsWith(campo + ": '") || tramo.contains("; " + campo + ": '"))
+                .map(campo -> campo + ": " + MOTIVO_RESERVADO)
+                .toList();
+        return detalle.substring(0, inicio) + String.join("; ", reservados) + detalle.substring(fin);
+    }
+
+    private static int inicioDelCambio(String detalle, String clave) {
+        int desde = 0;
+        while (true) {
+            int posicion = detalle.indexOf(clave, desde);
+            if (posicion < 0) {
+                return -1;
+            }
+            if (posicion == 0 || detalle.startsWith("; ", posicion - 2)) {
+                return posicion;
+            }
+            desde = posicion + 1;
+        }
     }
 
     private static int inicioDelMotivo(String detalle, String clave) {

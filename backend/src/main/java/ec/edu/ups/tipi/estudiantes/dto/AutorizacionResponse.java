@@ -13,14 +13,14 @@ public record AutorizacionResponse(
         Instant documentoSubidoEn, Instant revocadoEn, Instant actualizadoEn,
         RepresentanteResponse representante, String advertencia) {
 
-    public static AutorizacionResponse de(Autorizacion a, String advertencia) {
+    public static AutorizacionResponse de(Autorizacion a, String advertencia, boolean cedulaCompleta) {
         return new AutorizacionResponse(a.getTipo(), a.getEstado(), a.getFechaRegistro(), a.getObservacion(),
                 a.getDocumentoRuta() != null, a.getDocumentoNombre(), a.getDocumentoTipo(), a.getDocumentoTamano(),
                 a.getDocumentoSubidoEn(), a.getRevocadoEn(), a.getActualizadoEn(),
-                RepresentanteResponse.de(a), advertencia);
+                RepresentanteResponse.de(a, cedulaCompleta), advertencia);
     }
 
-    public static AutorizacionResponse de(Autorizacion a) {
-        return de(a, null);
+    public static AutorizacionResponse de(Autorizacion a, boolean cedulaCompleta) {
+        return de(a, null, cedulaCompleta);
     }
 }

@@ -242,8 +242,8 @@ const SECCIONES: SeccionLegal[] = [
         <li>Conexión cifrada en todo el sitio y sesión que no puede leerse desde el navegador.</li>
         <li>Permisos por rol y por institución comprobados en cada consulta.</li>
         <li>
-          Bloqueo temporal de cuentas y de conexiones tras varios intentos fallidos de inicio de
-          sesión.
+          Pausa temporal de los intentos de inicio de sesión de una cuenta desde una conexión, y
+          de las conexiones, tras varios intentos fallidos.
         </li>
         <li>Auditoría de los cambios y copias de seguridad cifradas con <span className="whitespace-nowrap">AES-256-GCM</span>.</li>
       </ul>

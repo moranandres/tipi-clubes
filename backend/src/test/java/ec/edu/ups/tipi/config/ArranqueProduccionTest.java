@@ -58,7 +58,7 @@ class ArranqueProduccionTest {
         registro.add("tipi.security.jwt-secret", () -> aleatorio(32));
         registro.add("spring.mail.password", () -> aleatorio(16));
         registro.add("spring.datasource.password", () -> aleatorio(16));
-        registro.add("tipi.bootstrap.admin-password", () -> "Arranque#" + aleatorio(8));
+        registro.add("tipi.bootstrap.admin-password", () -> "Arranque#7" + aleatorio(8));
     }
 
     @Test

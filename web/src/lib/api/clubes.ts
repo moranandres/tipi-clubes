@@ -15,7 +15,11 @@ import { comoDetalle, type ResultadoDeDetalle } from "./detalle";
 export type Club = Esquemas["ClubResponse"];
 export type CierreDeClub = Esquemas["CierreClubResponse"];
 export type CambioDeEstadoDeClub = Esquemas["CambioEstadoClubResponse"];
-export type Docente = Esquemas["DocenteResponse"];
+export type Docente = Esquemas["DocenteResponse"] | Esquemas["DocenteMinimaResponse"];
+
+export function telefonoDeDocente(docente: Docente): string | undefined {
+  return "telefono" in docente ? docente.telefono : undefined;
+}
 export type Periodo = Esquemas["PeriodoResponse"];
 export type OpcionDeInstitucion = Esquemas["OpcionResponse"];
 

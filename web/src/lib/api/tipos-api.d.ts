@@ -3377,7 +3377,19 @@ export interface components {
             /** Format: int64 */
             usuarioId?: number;
         };
-        DocenteResponse: {
+        DocenteMinimaResponse: components["schemas"]["DocenteVista"] & {
+            activo?: boolean;
+            apellidos?: string;
+            correo?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            institucionId?: number;
+            nombres?: string;
+            /** Format: int64 */
+            usuarioId?: number;
+        };
+        DocenteResponse: components["schemas"]["DocenteVista"] & {
             activo?: boolean;
             apellidos?: string;
             correo?: string;
@@ -3390,6 +3402,7 @@ export interface components {
             /** Format: int64 */
             usuarioId?: number;
         };
+        DocenteVista: unknown;
         EdicionRequest: {
             /** Format: int32 */
             anio: number;
@@ -4175,8 +4188,8 @@ export interface components {
             /** Format: int32 */
             totalPaginas?: number;
         };
-        PaginaResponseDocenteResponse: {
-            contenido?: components["schemas"]["DocenteResponse"][];
+        PaginaResponseDocenteVista: {
+            contenido?: (components["schemas"]["DocenteMinimaResponse"] | components["schemas"]["DocenteResponse"])[];
             /** Format: int32 */
             pagina?: number;
             /** Format: int32 */
@@ -4711,7 +4724,7 @@ export interface components {
         };
         RepresentanteRequest: {
             apellidos: string;
-            cedula: string;
+            cedula?: string;
             correo?: string;
             nombres: string;
             /** @enum {string} */
@@ -5692,13 +5705,22 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Contraseña cambiada */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Demasiados intentos con la contraseña actual incorrecta desde la misma conexión; la cabecera Retry-After indica los segundos de espera */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaResponse"];
                 };
             };
             default: components["responses"]["Problema"];
@@ -5745,7 +5767,7 @@ export interface operations {
                     "application/json": components["schemas"]["LoginResponse"];
                 };
             };
-            /** @description Demasiados intentos fallidos desde la misma IP; la cabecera Retry-After indica los segundos de espera */
+            /** @description Demasiados intentos fallidos desde la misma IP, o con el mismo usuario desde la misma conexión; la cabecera Retry-After indica los segundos de espera */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -7285,7 +7307,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginaResponseDocenteResponse"];
+                    "application/json": components["schemas"]["PaginaResponseDocenteVista"];
                 };
             };
             default: components["responses"]["Problema"];
@@ -7359,7 +7381,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DocenteResponse"];
+                    "application/json": components["schemas"]["DocenteMinimaResponse"] | components["schemas"]["DocenteResponse"];
                 };
             };
             default: components["responses"]["Problema"];

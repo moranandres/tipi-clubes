@@ -10,7 +10,9 @@ import {
 import type { EstadoAutorizacion } from "@/lib/portal/filtros-estudiantes";
 import {
   CAMPOS_DE_AUTORIZACION,
+  CAMPO_DE_CEDULA_REGISTRADA,
   LONGITUD_DE_FIRMA,
+  VALOR_DE_CEDULA_REGISTRADA,
   errorDeArchivo,
   formatoPorFirma,
   limpiarNumero,
@@ -47,6 +49,7 @@ const PISTAS: readonly PistaDeCampo[] = [
   { patron: /observación/i, campo: "observacion" },
   { patron: /fecha/i, campo: "fechaRegistro" },
   { patron: /otorgada|revocar/i, campo: "estado" },
+  { patron: /cédula/i, campo: "cedula" },
 ];
 
 const MENSAJES_POR_ESTADO: Record<EstadoAutorizacion, string> = {
@@ -137,7 +140,8 @@ export async function guardarAutorizacion(
 
   const datos = leerDatos(formulario);
   const archivo = archivoDe(formulario);
-  const errores: ErroresDeAutorizacion = validarAutorizacion(datos, null);
+  const cedulaRegistrada = formulario.get(CAMPO_DE_CEDULA_REGISTRADA) === VALOR_DE_CEDULA_REGISTRADA;
+  const errores: ErroresDeAutorizacion = validarAutorizacion(datos, null, cedulaRegistrada);
   if (archivo) {
     errores.archivo = await errorDelArchivo(archivo);
   }
@@ -166,7 +170,7 @@ export async function guardarAutorizacion(
         representante: {
           nombres: normalizarNombre(datos.nombres),
           apellidos: normalizarNombre(datos.apellidos),
-          cedula: limpiarNumero(datos.cedula),
+          cedula: limpiarNumero(datos.cedula) || undefined,
           parentesco: datos.parentesco as Parentesco,
           telefono: limpiarNumero(datos.telefono),
           correo: datos.correo.trim() || undefined,

@@ -1,3 +1,24 @@
+\set ON_ERROR_STOP on
+\if :{?base_confirmada}
+\else
+\echo 'Falta la variable base_confirmada. Ejecute: psql -v base_confirmada=<nombre de la base de ensayo> -f <script>'
+\set base_confirmada ''
+\endif
+
+BEGIN;
+
+SELECT set_config('tipi.base_confirmada', :'base_confirmada', true);
+
+DO $$
+BEGIN
+    IF current_setting('tipi.base_confirmada') <> current_database() THEN
+        RAISE EXCEPTION 'La base confirmada «%» no es la base conectada «%»; repita con psql -v base_confirmada=<nombre de la base de ensayo>', current_setting('tipi.base_confirmada'), current_database();
+    END IF;
+    IF current_database() IN ('tipi_clubes', 'tipi_clubes_test') THEN
+        RAISE EXCEPTION 'Este script no se ejecuta sobre la base «%»; cree una base de ensayo aparte', current_database();
+    END IF;
+END $$;
+
 INSERT INTO usuarios (username, email, password_hash, nombres, apellidos, rol_id, institucion_id, debe_cambiar_password)
 SELECT v.u, v.u || '@tipi.local', (SELECT password_hash FROM usuarios WHERE username = 'admin'), v.n, 'Prueba S10',
        (SELECT id FROM roles WHERE codigo = v.r), v.i, false
@@ -148,3 +169,5 @@ SELECT 'club_otra', c.id::text, c.nombre || ' (' || c.estado || ')' FROM clubes 
 UNION ALL
 SELECT 'curso_arduino', cu.id::text, cu.nombre || ' (' || cu.estado || ')' FROM cursos cu WHERE cu.nombre = 'S10 Arduino inicial'
 ORDER BY 1;
+
+COMMIT;

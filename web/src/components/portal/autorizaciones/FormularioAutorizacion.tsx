@@ -31,10 +31,12 @@ import {
 import {
   CAMPOS_CON_ERROR,
   CAMPOS_DE_AUTORIZACION,
+  CAMPO_DE_CEDULA_REGISTRADA,
   LONGITUD_DE_CEDULA,
   LONGITUD_MAXIMA_DE_CORREO,
   LONGITUD_MAXIMA_DE_OBSERVACION,
   LONGITUD_MAXIMA_DE_TELEFONO,
+  VALOR_DE_CEDULA_REGISTRADA,
   bloqueoDeTransicion,
   validarAutorizacion,
   type CampoDeAutorizacion,
@@ -52,6 +54,8 @@ type Props = {
   documentoTrasRevocacion: boolean;
   iniciales: DatosDeAutorizacion;
   copiadoDe: string | null;
+  cedulaRegistrada: string | null;
+  finalDeCedulaCopiada: string | null;
   hoy: string;
   rutaDeVuelta: string;
   textoDeVuelta: string;
@@ -87,6 +91,16 @@ const CONSECUENCIAS: Record<TipoAutorizacion, Partial<Record<EstadoAutorizacion,
   },
 };
 
+function ayudaDeCedula(registrada: string | null, finalCopiado: string | null): string {
+  if (registrada) {
+    return `Cédula registrada: ${registrada}. Escríbela solo si cambias de representante.`;
+  }
+  if (finalCopiado) {
+    return `10 dígitos. La del representante copiado termina en ${finalCopiado}.`;
+  }
+  return "10 dígitos. Se comprueba el dígito verificador.";
+}
+
 function limpiarDigitos(valor: string, longitud: number): string {
   return valor.replace(SOLO_DIGITOS, "").slice(0, longitud);
 }
@@ -99,6 +113,8 @@ export function FormularioAutorizacion({
   documentoTrasRevocacion,
   iniciales,
   copiadoDe,
+  cedulaRegistrada,
+  finalDeCedulaCopiada,
   hoy,
   rutaDeVuelta,
   textoDeVuelta,
@@ -131,7 +147,7 @@ export function FormularioAutorizacion({
     if (!valores[campo]) {
       return;
     }
-    const encontrado = validarAutorizacion(valores, contexto())[campo];
+    const encontrado = validarAutorizacion(valores, contexto(), Boolean(cedulaRegistrada))[campo];
     if (encontrado) {
       setErrores((previos) => ({ ...previos, [campo]: encontrado }));
     }
@@ -168,7 +184,11 @@ export function FormularioAutorizacion({
       return;
     }
 
-    const { archivo: problemaDeArchivo, ...encontrados } = validarAutorizacion(valores, contexto());
+    const { archivo: problemaDeArchivo, ...encontrados } = validarAutorizacion(
+      valores,
+      contexto(),
+      Boolean(cedulaRegistrada),
+    );
     if (hayErrores(encontrados) || problemaDeArchivo || errorDeArchivo) {
       setErrores(encontrados);
       setErrorDeArchivo(problemaDeArchivo ?? errorDeArchivo);
@@ -180,6 +200,9 @@ export function FormularioAutorizacion({
     const datos = new FormData();
     for (const campo of CAMPOS_DE_AUTORIZACION) {
       datos.set(campo, valores[campo]);
+    }
+    if (cedulaRegistrada) {
+      datos.set(CAMPO_DE_CEDULA_REGISTRADA, VALOR_DE_CEDULA_REGISTRADA);
     }
     if (archivo) {
       datos.set("archivo", archivo, archivo.name);
@@ -232,15 +255,16 @@ export function FormularioAutorizacion({
             onChange={(evento) => cambiarTexto("apellidos", evento.target.value)}
           />
           <Campo
-            etiqueta="Cédula"
+            etiqueta={cedulaRegistrada ? "Cédula (opcional)" : "Cédula"}
             name="cedula"
             type="text"
             inputMode="numeric"
             autoComplete="off"
-            required
+            required={!cedulaRegistrada}
+            maxLength={LONGITUD_DE_CEDULA}
             value={valores.cedula}
             error={errores.cedula}
-            ayuda="10 dígitos. Se comprueba el dígito verificador."
+            ayuda={ayudaDeCedula(cedulaRegistrada, finalDeCedulaCopiada)}
             onChange={(evento) =>
               cambiarTexto("cedula", limpiarDigitos(evento.target.value, LONGITUD_DE_CEDULA))
             }
