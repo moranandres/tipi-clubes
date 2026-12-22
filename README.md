@@ -130,7 +130,9 @@ La prueba de carga con JMeter está en `docs/pruebas/carga/tipi-carga.jmx` y los
 - El bucket tiene una regla de retención de 30 días: durante ese plazo nadie puede borrar ni cambiar una copia mientras la regla exista. No está bloqueada, así que un administrador de la cuenta de Oracle sí podría quitar la regla. Un ciclo de vida borra cada copia a los 31 días.
 - El servidor solo tiene una solicitud preautenticada (PAR) de escritura: con ella no se puede listar, leer ni borrar.
 - Todo se mantiene dentro de lo gratuito de Oracle, con dos topes. El script no envía un respaldo si, con él, pasa de `TIPI_COPIA_TOPE_BYTES` (8 000 000 000 bytes) lo enviado en los últimos `TIPI_COPIA_DIAS` (33 días). Aparte, una cuota de la cuenta limita Object Storage a 9 000 000 000 bytes; los gratuitos son 10 GB. Un presupuesto de 1 USD avisa por correo si el gasto deja de ser 0, pero no lo detiene.
-- Una alarma avisa por correo si pasan unas 24 horas sin una copia nueva. A los 3 días sin copias deja de avisar y Oracle envía un mensaje de restablecimiento, aunque el problema siga: ese mensaje no significa que la copia volvió a funcionar.
+- Dos alarmas de Oracle avisan por correo:
+  - «sin copia externa del respaldo»: pasan unas 24 horas sin que el servidor intente enviar nada, por ejemplo si está apagado, sin red o en el tope. A los 3 días deja de avisar y Oracle envía un mensaje de restablecimiento, aunque el problema siga: ese mensaje no significa que la copia volvió a funcionar.
+  - «envíos rechazados»: Oracle rechazó un envío en las últimas 2 horas, por ejemplo porque la PAR venció o se llegó a la cuota. Hace falta porque Oracle cuenta también los envíos rechazados y, mientras el servidor siga intentándolo cada hora, la primera alarma no se activa.
 
 Instalación en el servidor, desde `/opt/tipi`. El servicio usa una copia de root, no el archivo del repositorio; hay que repetir el primer comando y `daemon-reload` cuando cambie alguno de los tres archivos:
 
