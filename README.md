@@ -44,7 +44,7 @@ Requisitos: JDK 17 o superior, Node.js 20.9 o superior y PostgreSQL 15 o superio
 5. Correo en desarrollo (opcional): el perfil `dev` envía a `localhost:1025` sin autenticación ni cifrado. Para ver los correos de recuperación, de prueba y de avisos sin enviarlos a nadie, levante Mailpit con Docker:
 
    ```powershell
-   docker run -d --name tipi-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.34.1
+   docker run -d --name tipi-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
    ```
 
    Los mensajes quedan en el buzón web `http://localhost:8025`. Para detenerlo y borrarlo: `docker rm -f tipi-mailpit`. Mailpit solo sirve en desarrollo: con el perfil `prod` el backend rechaza `MAIL_HOST` igual a `localhost` o `mailpit`.
@@ -82,10 +82,10 @@ El despliegue recomendado usa `docker-compose.prod.yml`, que levanta cuatro serv
 
 | Servicio | Imagen | Detalle |
 | --- | --- | --- |
-| `db` | `postgres:16-alpine` | Datos en el volumen `tipi_db`. No publica puertos. |
+| `db` | `postgres:16.16-alpine3.25` con digest | Datos en el volumen `tipi_db`. No publica puertos. |
 | `backend` | `backend/Dockerfile` | Perfil `prod`, Flyway valida y migra el esquema (`ddl-auto=validate`). Archivos subidos en el volumen `tipi_archivos`. Solo accesible dentro de la red de Docker. |
 | `web` | `web/Dockerfile` | Servidor `standalone` de Next.js en el puerto 3000. Solo accesible dentro de la red de Docker. |
-| `proxy` | `caddy:2.11.9-alpine` | Proxy inverso con HTTPS (`herramientas/proxy/Caddyfile`) hacia `web:3000`. Único servicio publicado: `TIPI_PUERTO_HTTP` (80) redirige a HTTPS y `TIPI_PUERTO_HTTPS` (443) atiende el sitio `TIPI_SITIO`. Certificados en los volúmenes `caddy_datos` y `caddy_config`. |
+| `proxy` | `caddy:2.11.9-alpine` con digest | Proxy inverso con HTTPS (`herramientas/proxy/Caddyfile`) hacia `web:3000`. Único servicio publicado: `TIPI_PUERTO_HTTP` (80) redirige a HTTPS y `TIPI_PUERTO_HTTPS` (443) atiende el sitio `TIPI_SITIO`. Certificados en los volúmenes `caddy_datos` y `caddy_config`. |
 
 Pasos:
 
@@ -105,7 +105,7 @@ Pasos:
 
    Para usar un proxy propio del servidor (por ejemplo Nginx) en lugar de Caddy, publique `web` solo en `127.0.0.1:3000` con un archivo de Compose adicional fuera del repositorio que agregue a `web` la clave `ports` con `"127.0.0.1:3000:3000"`, y levante solo `db`, `backend` y `web` (`docker compose -f docker-compose.prod.yml -f <su-archivo>.yml up -d db backend web`; `TIPI_SITIO` y `TIPI_CORREO_ACME` siguen siendo obligatorias en el `.env`). Ese proxy debe reemplazar `X-Forwarded-For` por la IP de la conexión, nunca agregarla a la que trae el cliente: en Nginx, `proxy_set_header X-Forwarded-For $remote_addr;` y no `$proxy_add_x_forwarded_for`, además de `proxy_set_header Host $host;` y `proxy_set_header X-Forwarded-Proto $scheme;`.
 4. En el primer arranque, si la base está vacía, se crea el usuario `admin` con `ADMIN_INITIAL_PASSWORD`; el sistema obliga a cambiarla en el primer acceso. Si la base está vacía y `ADMIN_INITIAL_PASSWORD` no tiene valor, el backend no arranca. Una vez creado el `admin`, conviene dejar la variable vacía en el `.env`.
-5. Respaldos: el backend genera cada día, a las 02:30 de Guayaquil (`RESPALDO_CRON`), un único archivo cifrado `tipi-respaldo-AAAAMMDD-HHmmss.tipibak` con el `pg_dump` de la base y todo el contenido de `tipi_archivos` (los PDF e imágenes de autorizaciones, evidencias y certificados; en PostgreSQL solo quedan sus metadatos y rutas). Los guarda en el volumen `tipi_respaldos`, conserva `RESPALDO_RETENCION_DIAS` días y nunca borra los 3 más recientes. Un administrador puede lanzar uno manual y ver su estado en `/api/respaldos`; ningún endpoint descarga un respaldo. Genere `RESPALDO_CLAVE` una sola vez y guárdela **fuera del servidor** (gestor de contraseñas o sobre sellado): sin esa clave ningún respaldo se puede descifrar, y quien la tenga junto con el volumen puede leer datos personales de menores de edad. Para guardar copias en otro equipo, copie los `.tipibak` del volumen `tipi_respaldos`; viajan cifrados. Para verificar o restaurar un respaldo use `herramientas/respaldos/restaurar.sh verificar|restaurar` o, en Windows con Docker Desktop, `herramientas\respaldos\restaurar.ps1 verificar|restaurar -Compose`, con los mismos requisitos: lee el `.tipibak` del volumen `tipi_respaldos` en solo lectura, toma la clave y la contraseña del `.env` y solo restaura sobre una base y un volumen de archivos vacíos, con el `backend` detenido y `db` en ejecución. Sin `-Compose`, `restaurar.ps1` restaura contra un PostgreSQL y una carpeta del propio equipo.
+5. Respaldos: el backend genera cada día, a las 02:30 de Guayaquil (`RESPALDO_CRON`), un único archivo cifrado `tipi-respaldo-AAAAMMDD-HHmmss.tipibak` con el `pg_dump` de la base y todo el contenido de `tipi_archivos` (los PDF e imágenes de autorizaciones, evidencias y certificados; en PostgreSQL solo quedan sus metadatos y rutas). Los guarda en el volumen `tipi_respaldos`, conserva `RESPALDO_RETENCION_DIAS` días y nunca borra los 3 más recientes. Un administrador puede lanzar uno manual y ver su estado en `/api/respaldos`; ningún endpoint descarga un respaldo. Genere `RESPALDO_CLAVE` una sola vez y guárdela **fuera del servidor** (gestor de contraseñas o sobre sellado): sin esa clave ningún respaldo se puede descifrar, y quien la tenga junto con el volumen puede leer datos personales de menores de edad. El volumen `tipi_respaldos` está en el mismo servidor que la base: la copia fuera de él se explica en «Copia externa de los respaldos». Para verificar o restaurar un respaldo use `herramientas/respaldos/restaurar.sh verificar|restaurar` o, en Windows con Docker Desktop, `herramientas\respaldos\restaurar.ps1 verificar|restaurar -Compose`, con los mismos requisitos: lee el `.tipibak` del volumen `tipi_respaldos` en solo lectura, toma la clave y la contraseña del `.env` y solo restaura sobre una base y un volumen de archivos vacíos, con el `backend` detenido y `db` en ejecución. Sin `-Compose`, `restaurar.ps1` restaura contra un PostgreSQL y una carpeta del propio equipo. Restaurar deshace las anonimizaciones posteriores al respaldo: antes de hacerlo siga «Anonimizaciones y restauración».
 
    ```powershell
    $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
@@ -120,6 +120,119 @@ El backend se niega a arrancar con el perfil `prod` si `JWT_SECRET` tiene menos 
 Requisitos mínimos del servidor, medidos en un ensayo completo con `docker-compose.prod.yml` (sin carga sintética): en reposo el backend usa entre 0,6 y 0,9 GB de memoria, PostgreSQL unos 70 MB, `web` entre 60 y 150 MB y Caddy unos 20 MB; el backend arranca en unos 8 a 10 s y la CPU solo sube durante la navegación, el respaldo y el arranque. Para las siete instituciones se recomiendan 2 vCPU, 4 GB de RAM y un disco SSD de 120 GB: las imágenes ocupan unos 1,5 GB y cada respaldo diario copia todos los archivos subidos, así que con la retención de 14 días el volumen `tipi_respaldos` llega a unas 17 veces el tamaño de `tipi_archivos`. `docker-compose.prod.yml` limita la memoria de cada servicio con `mem_limit`: backend 1536m (con `-XX:MaxRAMPercentage=75` queda un heap máximo de 1,1 GB), db 512m, web 768m y proxy 128m, 2,9 GB en total. Con 50 usuarios concurrentes los picos medidos fueron unos 610 MB del backend, 190 MB de PostgreSQL, 200 MB de `web` y 30 MB de Caddy; con 100 usuarios `web` llegó a unos 225 MB, así que 768m le deja margen. Los límites de CPU dependen del servidor y no van en el archivo.
 
 La prueba de carga con JMeter está en `docs/pruebas/carga/tipi-carga.jmx` y los datos sintéticos en `docs/pruebas/datos_prueba_carga.sql`, que como todos los `docs/pruebas/datos_prueba_*.sql` solo se carga con `psql -v base_confirmada=<nombre de la base de ensayo>` y se niega a ejecutarse sobre `tipi_clubes` y `tipi_clubes_test` (la única excepción son los datos ficticios de demostración de la sección siguiente, que aceptan `tipi_clubes` solo con una confirmación explícita); el CSV de credenciales se genera con `docs/pruebas/carga/generar_credenciales.sql` y el plan se ejecuta en modo CLI (`jmeter -n -t tipi-carga.jmx -Jescenario=portal|api -Jcsv.dir=<carpeta del CSV> -l resultados.jtl -e -o informe`), siempre contra un proyecto de Compose de ensayo y nunca contra la base de producción.
+
+### Copia externa de los respaldos
+
+`herramientas/respaldos/copia-externa.sh` sube cada `.tipibak` a un bucket privado de Oracle Object Storage, fuera del servidor. El archivo ya sale cifrado y `RESPALDO_CLAVE` nunca viaja con él.
+
+- El temporizador `tipi-copia-externa.timer` lo ejecuta cada hora, en el minuto 10. Así también se copian los respaldos manuales y un envío fallido se reintenta solo.
+- Cada envío lleva MD5 y SHA-256, que Object Storage comprueba al recibirlo, e `If-None-Match: *`, que impide reemplazar un archivo existente. El script nunca modifica ni borra respaldos.
+- El bucket tiene una regla de retención de 30 días: durante ese plazo nadie puede borrar ni cambiar una copia mientras la regla exista. No está bloqueada, así que un administrador de la cuenta de Oracle sí podría quitar la regla. Un ciclo de vida borra cada copia a los 31 días.
+- El servidor solo tiene una solicitud preautenticada (PAR) de escritura: con ella no se puede listar, leer ni borrar.
+- Todo se mantiene dentro de lo gratuito de Oracle, con dos topes. El script no envía un respaldo si, con él, pasa de `TIPI_COPIA_TOPE_BYTES` (8 000 000 000 bytes) lo enviado en los últimos `TIPI_COPIA_DIAS` (33 días). Aparte, una cuota de la cuenta limita Object Storage a 9 000 000 000 bytes; los gratuitos son 10 GB. Un presupuesto de 1 USD avisa por correo si el gasto deja de ser 0, pero no lo detiene.
+- Una alarma avisa por correo si pasan unas 24 horas sin una copia nueva. A los 3 días sin copias deja de avisar y Oracle envía un mensaje de restablecimiento, aunque el problema siga: ese mensaje no significa que la copia volvió a funcionar.
+
+Instalación en el servidor, desde `/opt/tipi`. El servicio usa una copia de root, no el archivo del repositorio; hay que repetir el primer comando y `daemon-reload` cuando cambie alguno de los tres archivos:
+
+```bash
+sudo install -o root -g root -m 755 herramientas/respaldos/copia-externa.sh /usr/local/sbin/tipi-copia-externa
+sudo install -o root -g root -m 644 herramientas/respaldos/tipi-copia-externa.service herramientas/respaldos/tipi-copia-externa.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+```
+
+La configuración es `/etc/tipi/copia-externa.env`, de root y con permisos 600. La URL de la PAR es un secreto; este comando la pide sin mostrarla y no la deja en el historial:
+
+```bash
+sudo bash -c 'umask 077; mkdir -p /etc/tipi; origen="$(docker volume inspect tipi-clubes_tipi_respaldos --format "{{.Mountpoint}}")"; read -rs -p "URL de la PAR: " url; echo; printf "TIPI_COPIA_ORIGEN=%s\nTIPI_COPIA_URL=%s\n" "$origen" "$url" > /etc/tipi/copia-externa.env; chmod 600 /etc/tipi/copia-externa.env'
+sudo systemctl start tipi-copia-externa.service
+sudo tipi-copia-externa estado
+sudo systemctl enable --now tipi-copia-externa.timer
+```
+
+`estado` no usa la red: dice cuántos respaldos hay, cuántos se enviaron, cuáles faltan, cuándo fue el último envío y qué porcentaje del tope se usó. El detalle queda en `/var/lib/tipi-copia-externa/enviados.tsv` y en `journalctl -u tipi-copia-externa`. «ya estaba» indica que el bucket ya tenía un archivo con ese nombre y que su contenido no se comprobó.
+
+Si se llega al tope, `enviar` termina con el código 6 y los respaldos nuevos quedan sin copia externa. Se acorta la retención; **nunca se sube el tope**, y el script rechaza un valor mayor que 8 000 000 000. Por ejemplo, para pasar a 14 días:
+
+1. En la consola de Oracle, cambiar la regla de retención del bucket a 14 días y después el ciclo de vida a 15 días. Oracle borra las copias más viejas en uno o dos días.
+2. Cuando ya no estén, agregar `TIPI_COPIA_DIAS=17` a `/etc/tipi/copia-externa.env`: los 15 días que dura cada copia y 2 de margen. Sin este cambio el script seguiría contando copias que ya no existen.
+3. Ejecutar `sudo systemctl start tipi-copia-externa.service` y comprobar con `estado`.
+
+Conviene hacerlo cuando `estado` pase del 80 %. Mientras tanto, el respaldo diario sigue guardándose en el servidor.
+
+Renovación de la PAR: vence a los 12 meses y no se puede prorrogar. Un mes antes, cree otra de tipo «permitir escrituras de objetos» sobre el bucket, sin listado, repita el comando de la configuración (y `TIPI_COPIA_DIAS`, si lo había cambiado), ejecute el servicio, compruebe `estado` después del siguiente respaldo y borre la PAR anterior. La PAR también deja de servir si el usuario que la creó pierde sus permisos.
+
+Recuperación desde cero, con solo la copia y la clave:
+
+1. Descargar el `.tipibak` más reciente del bucket desde la consola de Oracle y tener a mano `RESPALDO_CLAVE`.
+2. En el servidor nuevo, clonar el repositorio en `/opt/tipi`, crear el `.env` con la misma `RESPALDO_CLAVE` y construir con `docker compose -f docker-compose.prod.yml --env-file .env build --pull`.
+3. Levantar solo la base con `docker compose -f docker-compose.prod.yml --env-file .env up -d db`. No arrancar `backend` todavía: Flyway crearía el esquema.
+4. Copiar el archivo al volumen de respaldos:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env run --rm --no-deps -T --entrypoint sh backend -c 'cat > /var/lib/tipi/respaldos/<archivo>.tipibak' < <archivo>.tipibak
+   ```
+
+5. Verificar y restaurar con `herramientas/respaldos/restaurar.sh verificar --archivo <archivo>.tipibak` y `herramientas/respaldos/restaurar.sh restaurar --archivo <archivo>.tipibak --base tipi_clubes --confirmar tipi_clubes`.
+6. Revisar las anonimizaciones (sección siguiente), levantar todo con `up -d`, apuntar el dominio al servidor nuevo y volver a instalar la copia externa.
+
+En Windows, sin servidor, el mismo archivo se verifica y restaura con `restaurar.ps1` sin `-Compose`.
+
+### Anonimizaciones y restauración
+
+Restaurar un respaldo devuelve los datos de los estudiantes anonimizados después de esa copia. Antes de restaurar, si la base actual todavía se puede leer, guarde la lista de códigos ya anonimizados con su fecha. No lleva nombres:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env exec -T db sh -c 'psql -X -A -t -F, -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > anonimizados-antes.csv <<'SQL'
+SELECT codigo_interno, to_char(fecha_anonimizacion AT TIME ZONE 'America/Guayaquil', 'YYYY-MM-DD HH24:MI:SS')
+FROM estudiantes
+WHERE anonimizado
+ORDER BY codigo_interno;
+SQL
+```
+
+Después de restaurar, repita la consulta hacia `anonimizados-despues.csv` y obtenga los códigos que faltan:
+
+```bash
+comm -23 <(cut -d, -f1 anonimizados-antes.csv | sort) <(cut -d, -f1 anonimizados-despues.csv | sort)
+```
+
+Anonimice otra vez esos estudiantes antes de abrir el sitio. Levante `db`, `backend` y `web` con el `proxy` detenido (`docker compose -f docker-compose.prod.yml --env-file .env up -d db backend web`) y entre al portal como administrador por un túnel SSH a la IP interna del contenedor `web`, que se obtiene con `docker compose -f docker-compose.prod.yml --env-file .env exec web hostname -i` (`ssh -L 3300:<ip de web>:3000 <servidor>` y `http://localhost:3300`). Un código que no existe en la base restaurada no necesita nada: ese estudiante se registró después del respaldo. Al terminar, levante el `proxy` y lance un respaldo manual.
+
+Si la base actual ya no se puede leer, no hay de dónde sacar esa lista. Por eso conviene lanzar un respaldo manual después de cada anonimización: queda copiado fuera del servidor en menos de una hora. Las copias anteriores a una anonimización conservan los datos hasta que se borran, a los 31 días o al plazo que esté configurado.
+
+### Revisión mensual de versiones
+
+Todas las imágenes tienen versión y digest fijos: no cambian hasta que alguien edita el archivo. La primera semana de cada mes, y cuando se anuncie un fallo grave, revise:
+
+| Componente | Dónde está fijado | Dónde mirar |
+| --- | --- | --- |
+| PostgreSQL 16 y Caddy 2 | `image` en `docker-compose.prod.yml` | Docker Hub y las notas de cada versión |
+| Node.js 24 | `IMAGEN_NODE` en `web/Dockerfile` | Docker Hub y el blog de Node.js |
+| Java 17 | `IMAGEN_JDK` e `IMAGEN_JRE` en `backend/Dockerfile` | Docker Hub (`eclipse-temurin`) |
+| `pg_dump` 16 | `PG_DUMP_MINIMO` en `backend/Dockerfile` | La misma versión que `db` |
+| Next.js y React | `web/package.json` | `npm audit` y `npm outdated` en `web/` y `herramientas/tipos-api/` |
+| Spring Boot y librerías de Java | `backend/pom.xml` | Notas de Spring Boot y [osv.dev](https://osv.dev) |
+| Gasto de Oracle | Presupuesto y cuotas `tipi-costo-cero` | Cost Analysis (debe ser 0) y `sudo tipi-copia-externa estado` |
+| Ubuntu del servidor | `unattended-upgrades` | `systemctl is-active unattended-upgrades` y `ls /var/run/reboot-required` |
+
+`postgresql-client-16` no tiene versión menor fija porque el repositorio de PostgreSQL retira las anteriores y la construcción se rompería. En su lugar, la construcción falla si `pg_dump` es menor que `PG_DUMP_MINIMO`; súbalo junto con la imagen de `db`.
+
+1. Ver el digest actual de una etiqueta. Debe incluir `linux/arm64` y `linux/amd64`:
+
+   ```bash
+   docker buildx imagetools inspect postgres:16.16-alpine3.25
+   ```
+
+2. Cambiar la etiqueta y el digest en su archivo, siempre dentro de la misma versión mayor, y probar en local.
+3. En el servidor, anotar el commit en uso (`git rev-parse --short HEAD`) y el valor de `TIPI_VERSION`, tener un respaldo manual COMPLETADO, actualizar el código, poner en `TIPI_VERSION` el commit nuevo y construir antes de detener nada:
+
+   ```bash
+   git pull --ff-only
+   docker compose -f docker-compose.prod.yml --env-file .env build --pull --no-cache
+   docker compose -f docker-compose.prod.yml --env-file .env up -d
+   ```
+
+4. Para volver atrás, si no hubo una migración nueva: `git switch --detach <commit anterior>`, poner en `TIPI_VERSION` el valor anterior y ejecutar `docker compose -f docker-compose.prod.yml --env-file .env up -d --no-build`. Las imágenes anteriores siguen en el servidor mientras no se borren. Al resolver el problema, `git switch main`. PostgreSQL puede volver a una versión menor anterior de la 16, salvo que sus notas digan lo contrario.
 
 ### Datos ficticios de demostración
 
