@@ -205,20 +205,20 @@ enviar_respaldo() {
         return 1
     fi
     codigo="${respuesta##*$'\n'}"
-    case "$codigo" in
-        200)
+    detalle=""
+    if [[ "$respuesta" =~ \"code\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9]{1,60})\" ]]; then
+        detalle=" ${BASH_REMATCH[1]}"
+    fi
+    case "$codigo$detalle" in
+        200*)
             registrar "$nombre" "$tamano" "$sha_hex" "enviado" || return 1
             echo "$nombre: enviado, $tamano bytes, SHA-256 $sha_hex."
             ;;
-        412)
+        412* | '403 RetentionRuleViolation')
             registrar "$nombre" "$tamano" "$sha_hex" "ya estaba" || return 1
             echo "$nombre: ya estaba en el bucket; su contenido no se verificó."
             ;;
         *)
-            detalle=""
-            if [[ "$respuesta" =~ \"code\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9]{1,60})\" ]]; then
-                detalle=" ${BASH_REMATCH[1]}"
-            fi
             echo "$nombre: no se envió, $(motivo_http "$codigo") (HTTP $codigo$detalle)." >&2
             return 1
             ;;
