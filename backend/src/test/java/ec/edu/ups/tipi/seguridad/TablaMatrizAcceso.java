@@ -524,11 +524,11 @@ public final class TablaMatrizAcceso {
         lista.add(op("GET", "/api/respaldos", Tipo.ADMINISTRATIVO, SOLO_ADMIN, Alcance.GLOBAL,
                 (e, m) -> leer("/api/respaldos")));
         lista.add(op("GET", "/api/respaldos/{id}", Tipo.ADMINISTRATIVO, SOLO_ADMIN, Alcance.GLOBAL,
-                (e, m) -> leer("/api/respaldos/" + (e.respaldo() == null ? 0 : e.respaldo()))));
+                (e, m) -> leer("/api/respaldos/" + e.respaldo())));
         lista.add(op("POST", "/api/respaldos", Tipo.ESCRITURA, SOLO_ADMIN, Alcance.GLOBAL,
                 (e, m) -> escribir("/api/respaldos", null, "select count(*) from respaldos")));
         lista.add(op("POST", "/api/respaldos/{id}/verificacion", Tipo.ESCRITURA, SOLO_ADMIN, Alcance.GLOBAL,
-                (e, m) -> escribir("/api/respaldos/" + (e.respaldo() == null ? 0 : e.respaldo()) + "/verificacion", null,
+                (e, m) -> escribir("/api/respaldos/" + e.respaldo() + "/verificacion", null,
                         "select * from respaldos order by id")));
 
         lista.add(op("GET", "/api/solicitudes-retiro", Tipo.LISTADO, LECTURA, Alcance.CLUB,
