@@ -59,11 +59,37 @@ Las pruebas automatizadas corren aisladas sobre la base `tipi_clubes_test` con e
 
 ```powershell
 cd backend
+./mvnw verify
+```
+
+`./mvnw verify` ejecuta las pruebas, genera el reporte de cobertura y detiene la construcción si algo de esto no se cumple:
+
+| Control | Qué exige | Dónde queda el reporte |
+| --- | --- | --- |
+| Pruebas (JUnit) | Ninguna prueba fallida. | `backend/target/surefire-reports/` |
+| Cobertura (JaCoCo) | En todo el backend, sin clases excluidas: 80 % de instrucciones y 60 % de ramas. | `backend/target/site/jacoco/index.html` |
+| Análisis estático (SpotBugs) | Ningún aviso de prioridad media o alta fuera de `backend/spotbugs-exclusiones.xml`. | `backend/target/spotbugsXml.xml` |
+| Capas (ArchUnit) | Las reglas de `ArquitecturaTest`, que corren con las demás pruebas. | Mensaje de la prueba en la consola |
+
+Reglas de capas:
+
+- Un repositorio no depende de servicios ni de controladores, y nadie depende de un controlador.
+- Un controlador no usa repositorios: pasa por un servicio.
+- Un servicio no depende de `jakarta.servlet` ni de `org.springframework.web.bind`.
+- Un DTO no depende de repositorios ni de servicios.
+- Un controlador no devuelve entidades, tampoco dentro de listas o páginas, y su nombre termina en `Controller`.
+
+Los umbrales se comprueban solo en `verify`. Para el trabajo diario siguen disponibles:
+
+```powershell
 ./mvnw test
 ./mvnw -DskipTests package
 ```
 
-- Las clases que levantan el contexto de Spring Boot (`TipiBackendApplicationTests` y `OpenApiDocumentoTest`) usan `@ActiveProfiles("test")`.
+`./mvnw test` corre las pruebas (incluidas las reglas de capas) y genera el reporte de cobertura sin exigir el umbral. `./mvnw -DskipTests package` produce el `.jar` sin ejecutar ningún control; es lo que usa `backend/Dockerfile`.
+
+- 33 archivos de prueba levantan el contexto de Spring Boot con `@SpringBootTest`. Todos usan `@ActiveProfiles("test")`, salvo `ArranqueProduccionTest`, que comprueba el arranque con el perfil `prod` sobre la misma base `tipi_clubes_test`. Las demás pruebas no necesitan la base de datos.
+- Si SpotBugs no consigue analizar una clase, la construcción no falla: queda anotado en la línea `<Errors ... errors='0'>` de `spotbugsXml.xml`, que debe seguir en 0.
 - El perfil `test` fija la URL `jdbc:postgresql://localhost:5432/tipi_clubes_test`. El usuario y la clave toman `postgres` y la clave local por defecto, ajustables con `TIPI_TEST_DB_USERNAME` y `TIPI_TEST_DB_PASSWORD`.
 - `ProteccionBaseDePruebas` detiene cualquier contexto de prueba cuya base no termine en `_test`, incluso si alguien define `SPRING_DATASOURCE_URL` en la consola, antes de abrir la conexión.
 - Los archivos subidos durante las pruebas se guardan en `backend/target/uploads-test`.
@@ -75,6 +101,36 @@ npm run lint
 npm run tipos
 npm run build
 ```
+
+### Deuda técnica conocida
+
+Medido el 23 de diciembre de 2026 con `./mvnw verify` (Java 17, PostgreSQL 16.16 y una base de pruebas recién creada): 725 pruebas, 84,6 % de instrucciones, 84,6 % de líneas y 67,0 % de ramas.
+
+**Ciclos entre módulos.** ArchUnit encuentra 68 ciclos entre los 30 módulos de `ec.edu.ups.tipi`. Los que participan en más ciclos son `clubes` (59), `proyectos` (54), `estudiantes` (51), `certificados` (44) y `evidencias` (33). Solo están medidos: ninguna regla los prohíbe todavía.
+
+**Avisos de SpotBugs excluidos.** Son 156. Salvo el primero, cada exclusión nombra la clase y el patrón exactos, de modo que un caso nuevo en otra clase sí detiene la construcción.
+
+| Patrón | Clases | Motivo |
+| --- | --- | --- |
+| `EI_EXPOSE_REP` y `EI_EXPOSE_REP2` (140) | Todo el backend | Entidades JPA, DTO y servicios que comparten referencias por diseño de Spring e Hibernate. Copiar cada una no aporta seguridad. |
+| `CT_CONSTRUCTOR_THROW` (7) | `AlmacenamientoArchivos`, `ConfiguracionCorreo`, `CifradoRespaldo`, `DirectorioRespaldos`, `BaseDestinoJdbc`, `JwtService` | El constructor rechaza una configuración inválida para que el programa no arranque con ella. |
+| `UWF_UNWRITTEN_FIELD` (5) | `CatalogoInstitucion`, `EventoHistorial` | Entidades de solo lectura: Hibernate asigna los campos por reflexión. |
+| `VA_FORMAT_STRING_USES_NEWLINE` (3) | `PlantillaAviso`, `BaseDestinoJdbc` | El texto (HTML del correo y SQL) debe llevar siempre `\n`, sin depender del sistema operativo. |
+| `SE_BAD_FIELD` (1) | `UsuarioPrincipal` | La sesión es sin estado (JWT) y el objeto nunca se serializa. |
+
+**Clases con menos cobertura.** Porcentaje de líneas:
+
+| Clase | Líneas | Qué falta |
+| --- | --- | --- |
+| `EjecutorPgRestoreLocal` | 0 % | Ejecuta `pg_restore` de verdad. Se verifica en los ensayos de restauración, no en la suite. |
+| `RedaccionCertificado` | 40,0 % | Los textos del certificado de competencia. |
+| `CatalogoService` | 53,2 % | Los filtros del catálogo público de clubes e instituciones. |
+| `ResultadoCursoService` | 58,1 % | El registro del resultado de un curso y sus rechazos. |
+| `VerificacionSolicitudService` | 60,0 % | Parte de las comprobaciones de `verificar`. |
+| `SaneamientoArchivos` | 64,0 % | La orientación EXIF, la reducción de imágenes y algunos rechazos de PDF. |
+| `EjecutorPgDump` | 66,7 % | La ejecución real de `pg_dump` y el resumen de sus errores. |
+| `AvanceService` | 71,3 % | Los filtros del listado y las validaciones de fecha y de sujeto. |
+| `RespaldoService` | 71,3 % | La limpieza al arrancar, la retención y los fallos al verificar. |
 
 ## Despliegue en producción
 

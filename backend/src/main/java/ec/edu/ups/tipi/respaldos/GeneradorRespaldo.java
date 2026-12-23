@@ -132,7 +132,7 @@ public class GeneradorRespaldo {
         int borrados = 0;
         try (Stream<Path> contenido = Files.list(directorioRespaldos)) {
             for (Path ruta : contenido.toList()) {
-                String nombre = ruta.getFileName().toString();
+                String nombre = directorioRespaldos.relativize(ruta).toString();
                 if (nombre.endsWith(EXTENSION_PARCIAL)
                         && PATRON_NOMBRE.matcher(nombre.substring(0, nombre.length() - EXTENSION_PARCIAL.length())).matches()
                         && Files.isRegularFile(ruta, LinkOption.NOFOLLOW_LINKS)) {

@@ -43,6 +43,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static ec.edu.ups.tipi.common.CambiosAuditoria.diferencias;
 import static ec.edu.ups.tipi.common.CambiosAuditoria.texto;
@@ -309,13 +310,12 @@ public class ClubService {
     }
 
     private void validarHorario(Short dia, LocalTime inicio, LocalTime fin) {
-        boolean algunoPresente = dia != null || inicio != null || fin != null;
-        boolean algunoFaltante = dia == null || inicio == null || fin == null;
-        if (algunoPresente && algunoFaltante) {
+        long presentes = Stream.of(dia, inicio, fin).filter(Objects::nonNull).count();
+        if (presentes != 0 && presentes != 3) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "El horario requiere día de la semana, hora de inicio y hora de fin.");
         }
-        if (inicio != null && fin != null && !fin.isAfter(inicio)) {
+        if (presentes == 3 && !fin.isAfter(inicio)) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "La hora de fin debe ser posterior a la hora de inicio.");
         }

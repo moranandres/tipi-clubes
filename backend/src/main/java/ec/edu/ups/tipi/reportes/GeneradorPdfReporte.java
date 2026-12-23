@@ -165,7 +165,7 @@ public class GeneradorPdfReporte {
                     nuevaPagina();
                     cabecera(tabla, anchos, cabecera, altoCabecera);
                 }
-                fila(tabla, anchos, renglones, altoFila, normal, NEGRO, indice % 2 == 1 ? FONDO_ALTERNO : null);
+                fila(tabla, anchos, renglones, altoFila, normal, NEGRO, indice % 2 != 0 ? FONDO_ALTERNO : null);
                 indice++;
             }
             y -= 14f;

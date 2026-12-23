@@ -13,8 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,6 +42,7 @@ public class AuditoriaService {
     private static final Pattern CAMBIO_DE_CUENTA_AL_FINAL = Pattern.compile("; usuarioId: '[0-9]*' -> '[0-9]*'$");
 
     private final AuditoriaRepository repository;
+    private final IpDeLaPeticion ipDeLaPeticion;
 
     @Transactional
     public void registrar(String accion, String entidad, Long entidadId, String detalle) {
@@ -222,15 +221,8 @@ public class AuditoriaService {
         a.setEntidad(entidad);
         a.setEntidadId(entidadId);
         a.setDetalle(recortar(detalle, 4000));
-        a.setIp(ipActual());
+        a.setIp(ipDeLaPeticion.actual());
         repository.save(a);
-    }
-
-    private String ipActual() {
-        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
-            return attrs.getRequest().getRemoteAddr();
-        }
-        return null;
     }
 
     private String recortar(String valor, int max) {

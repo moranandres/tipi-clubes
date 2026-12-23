@@ -73,11 +73,17 @@ public class GlobalExceptionHandler {
                 "El archivo supera el tamaño máximo permitido de 5 MB.");
     }
 
-    @ExceptionHandler({MissingServletRequestPartException.class, MissingServletRequestParameterException.class})
-    public ProblemDetail datoFaltante(Exception ex) {
-        String nombre = ex instanceof MissingServletRequestPartException parte
-                ? parte.getRequestPartName()
-                : ((MissingServletRequestParameterException) ex).getParameterName();
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ProblemDetail parteFaltante(MissingServletRequestPartException ex) {
+        return datoFaltante(ex.getRequestPartName());
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ProblemDetail parametroFaltante(MissingServletRequestParameterException ex) {
+        return datoFaltante(ex.getParameterName());
+    }
+
+    private static ProblemDetail datoFaltante(String nombre) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                 "Falta un dato obligatorio en la solicitud: «" + nombre + "».");
     }

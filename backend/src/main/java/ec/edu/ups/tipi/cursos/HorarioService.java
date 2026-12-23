@@ -108,12 +108,12 @@ public class HorarioService {
                 CursoService.ESTADOS_EDITABLES, horario.getDiaSemana(), horario.getHoraInicio(), horario.getHoraFin());
         return cruces.stream()
                 .map(c -> "Se cruza con el curso «" + c.cursoNombre() + "» del mismo club ("
-                        + HorarioResponse.DIAS[c.diaSemana()] + " " + hhmm(c.horaInicio()) + "–" + hhmm(c.horaFin()) + ").")
+                        + HorarioResponse.nombreDia(c.diaSemana()) + " " + hhmm(c.horaInicio()) + "–" + hhmm(c.horaFin()) + ").")
                 .toList();
     }
 
     private String describir(Horario h) {
-        return HorarioResponse.DIAS[h.getDiaSemana()] + " " + hhmm(h.getHoraInicio()) + "-" + hhmm(h.getHoraFin())
+        return HorarioResponse.nombreDia(h.getDiaSemana()) + " " + hhmm(h.getHoraInicio()) + "-" + hhmm(h.getHoraFin())
                 + " " + h.getTipoSesion();
     }
 

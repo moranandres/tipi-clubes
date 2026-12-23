@@ -25,6 +25,8 @@ public record CierreRespaldoRestaurado(String nombreArchivo,
     public static final String IDENTIFICADOR = "restauracion";
     public static final String ESTADO_EN_CURSO = "EN_CURSO";
 
+    private static final String MENSAJE_FIN_INVALIDO = "El manifiesto no tiene una fecha de fin válida.";
+
     static final String SQL_FILA = "select id, estado from respaldos where nombre_archivo = ? for update";
 
     static final String SQL_CIERRE = """
@@ -49,11 +51,14 @@ public record CierreRespaldoRestaurado(String nombreArchivo,
     public static CierreRespaldoRestaurado preparar(String nombreArchivo, ManifiestoRespaldo manifiesto,
                                                     long tamanoBytes, String sha256)
             throws RespaldoInvalidoException {
+        if (manifiesto.fin() == null) {
+            throw new RespaldoInvalidoException(MENSAJE_FIN_INVALIDO);
+        }
         OffsetDateTime fin;
         try {
             fin = OffsetDateTime.parse(manifiesto.fin());
-        } catch (DateTimeParseException | NullPointerException e) {
-            throw new RespaldoInvalidoException("El manifiesto no tiene una fecha de fin válida.", e);
+        } catch (DateTimeParseException e) {
+            throw new RespaldoInvalidoException(MENSAJE_FIN_INVALIDO, e);
         }
         return new CierreRespaldoRestaurado(nombreArchivo, fin, tamanoBytes, sha256, manifiesto.versionEsquema(),
                 manifiesto.cantidadArchivos());

@@ -4,6 +4,9 @@ import ec.edu.ups.tipi.respaldos.EntradaManifiesto;
 import ec.edu.ups.tipi.respaldos.ManifiestoRespaldo;
 import ec.edu.ups.tipi.respaldos.RespaldoInvalidoException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -41,13 +44,16 @@ class CierreRespaldoRestauradoTest {
         assertThat(CierreRespaldoRestaurado.SQL_AUDITORIA).contains("values (null, ?, ?, ?, ?, ?)");
     }
 
-    @Test
-    void unManifiestoSinFechaDeFinValidaSeRechaza() {
-        ManifiestoRespaldo sinFin = new ManifiestoRespaldo(1, "2026-12-03T09:52:14-05:00", "ayer",
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "ayer")
+    void unManifiestoSinFechaDeFinValidaSeRechaza(String fin) {
+        ManifiestoRespaldo sinFin = new ManifiestoRespaldo(1, "2026-12-03T09:52:14-05:00", fin,
                 "America/Guayaquil", "x", "22", "pg_dump (PostgreSQL) 15.19", "15.19", 0,
                 new EntradaManifiesto("base.dump", 10, SHA), List.of());
 
         assertThatThrownBy(() -> CierreRespaldoRestaurado.preparar(NOMBRE, sinFin, 1L, SHA))
-                .isInstanceOf(RespaldoInvalidoException.class);
+                .isInstanceOf(RespaldoInvalidoException.class)
+                .hasMessage("El manifiesto no tiene una fecha de fin válida.");
     }
 }

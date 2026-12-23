@@ -164,7 +164,7 @@ public final class RestauradorRespaldo {
         long inicio = System.nanoTime();
         Path archivo = exigirArchivo(argumentos.archivo());
         Path destino = DestinoRestauracion.normalizar(argumentos.archivosDestino());
-        String nombre = archivo.getFileName().toString();
+        String nombre = archivo.toFile().getName();
         byte[] clave = leerClave();
         String contrasena = leerContrasena(argumentos.usuario());
         try {
@@ -342,10 +342,11 @@ public final class RestauradorRespaldo {
             throw new RespaldoInvalidoException("El respaldo contiene una ruta de archivo no permitida.");
         }
         Path archivo = raiz.resolve(ruta).normalize();
-        if (!archivo.startsWith(raiz) || archivo.equals(raiz)) {
+        Path carpeta = archivo.getParent();
+        if (!archivo.startsWith(raiz) || archivo.equals(raiz) || carpeta == null) {
             throw new RespaldoInvalidoException("El respaldo contiene una ruta de archivo fuera de la carpeta destino.");
         }
-        Files.createDirectories(archivo.getParent());
+        Files.createDirectories(carpeta);
         try (OutputStream salidaArchivo = Files.newOutputStream(archivo, StandardOpenOption.CREATE_NEW,
                 StandardOpenOption.WRITE)) {
             contenido.transferTo(salidaArchivo);
@@ -360,7 +361,7 @@ public final class RestauradorRespaldo {
         List<Path> movidos = new ArrayList<>();
         try (Stream<Path> hijos = Files.list(temporal)) {
             for (Path hijo : hijos.toList()) {
-                Path ubicado = destino.resolve(hijo.getFileName().toString());
+                Path ubicado = destino.resolve(temporal.relativize(hijo));
                 Files.move(hijo, ubicado, StandardCopyOption.ATOMIC_MOVE);
                 movidos.add(ubicado);
             }

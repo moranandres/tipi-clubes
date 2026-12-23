@@ -9,6 +9,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,6 +53,9 @@ class InscripcionesSimultaneasTest {
     private static final int RONDAS_RESOLUTORES = 10;
     private static final int RONDAS_DUPLICADAS = 10;
     private static final int HILOS_DUPLICADAS = 10;
+    private static final int RONDAS_ULTIMO_CUPO_CLUB = 30;
+    private static final int RONDAS_ULTIMO_CUPO_CURSO = 10;
+    private static final int HILOS_ULTIMO_CUPO_CURSO = 20;
     private static final Map<String, Object> APROBAR = Map.of("nivelAsignado", "PRINCIPIANTE");
     private static final List<String> ENCABEZADO = List.of("escenario", "ronda", "descripcion", "hilos", "cupo",
             "intentos", "aprobadas", "rechazadas_409", "rechazos_por_regla_bd", "rechazos_por_servicio",
@@ -185,6 +190,65 @@ class InscripcionesSimultaneasTest {
         }
     }
 
+    @ParameterizedTest(name = "{0} aprobaciones simultáneas")
+    @ValueSource(ints = {20, 50})
+    void elUltimoCupoDelClubSeAsignaUnaSolaVez(int hilos, CapturedOutput salida) throws Exception {
+        Institucion institucion = institucion();
+        for (int ronda = 1; ronda <= RONDAS_ULTIMO_CUPO_CLUB; ronda++) {
+            Long club = datos.club(institucion.id(), institucion.periodo(), institucion.docenteId(), CUPO_CLUB);
+            integrantes(institucion, club, CUPO_CLUB - 1);
+            List<Long> estudiantes = new ArrayList<>();
+            List<Long> solicitudes = new ArrayList<>();
+            solicitudesEnRevision(institucion, club, null, hilos, estudiantes, solicitudes);
+
+            int marca = salida.getAll().length();
+            List<Respuesta> respuestas = simultaneas(hilos,
+                    i -> aprobar(solicitudes.get(i), institucion.tokenResponsable(), APROBAR));
+            long activas = contar("select count(*) from inscripciones where club_id = ? and estado = 'ACTIVA'", club);
+            registrar(hilos == 20 ? "F" : "G", ronda, "Último cupo de un club de " + CUPO_CLUB + " con " + hilos
+                            + " aprobaciones simultáneas", hilos, CUPO_CLUB, respuestas, activas,
+                    Math.max(0, activas - CUPO_CLUB), salida.getAll().substring(marca));
+
+            comprobarUnaSolaAprobada(respuestas, "El club alcanzó su cupo máximo de " + CUPO_CLUB + " integrantes",
+                    club, estudiantes, solicitudes);
+            assertEquals(CUPO_CLUB, activas);
+            assertEquals(CUPO_CLUB, contar("select count(*) from inscripciones where club_id = ?", club));
+        }
+    }
+
+    @Test
+    void elUltimoCupoDelCursoSeAsignaUnaSolaVezSinDejarInscripcionEnElClub(CapturedOutput salida) throws Exception {
+        Institucion institucion = institucion();
+        for (int ronda = 1; ronda <= RONDAS_ULTIMO_CUPO_CURSO; ronda++) {
+            Long club = datos.club(institucion.id(), institucion.periodo(), institucion.docenteId(), 40);
+            Long curso = datos.curso(club, institucion.id(), CUPO_CURSO);
+            for (Long participante : integrantes(institucion, club, CUPO_CURSO - 1)) {
+                jdbc.update("""
+                        insert into inscripciones_curso (estudiante_id, curso_id, club_id, fecha_ingreso)
+                        values (?, ?, ?, current_date - 5)
+                        """, participante, curso, club);
+            }
+            List<Long> estudiantes = new ArrayList<>();
+            List<Long> solicitudes = new ArrayList<>();
+            solicitudesEnRevision(institucion, club, curso, HILOS_ULTIMO_CUPO_CURSO, estudiantes, solicitudes);
+
+            int marca = salida.getAll().length();
+            List<Respuesta> respuestas = simultaneas(HILOS_ULTIMO_CUPO_CURSO,
+                    i -> aprobar(solicitudes.get(i), institucion.tokenResponsable(), APROBAR));
+            long activasCurso = contar(
+                    "select count(*) from inscripciones_curso where curso_id = ? and estado = 'ACTIVA'", curso);
+            registrar("H", ronda, "Último cupo de un curso de " + CUPO_CURSO + " con " + HILOS_ULTIMO_CUPO_CURSO
+                            + " aprobaciones simultáneas", HILOS_ULTIMO_CUPO_CURSO, CUPO_CURSO, respuestas, activasCurso,
+                    Math.max(0, activasCurso - CUPO_CURSO), salida.getAll().substring(marca));
+
+            comprobarUnaSolaAprobada(respuestas, "El curso alcanzó su cupo máximo de " + CUPO_CURSO + " participantes",
+                    club, estudiantes, solicitudes);
+            assertEquals(CUPO_CURSO, activasCurso);
+            assertEquals(CUPO_CURSO, contar("select count(*) from inscripciones where club_id = ?", club),
+                    "Las aprobaciones rechazadas no deben dejar inscripción en el club");
+        }
+    }
+
     @Test
     void dosResolutoresAprobandoLaMismaSolicitudGeneranUnaSolaInscripcion(CapturedOutput salida) throws Exception {
         Institucion institucion = institucion();
@@ -307,6 +371,46 @@ class InscripcionesSimultaneasTest {
 
     private Respuesta aprobar(Long solicitud, String token, Map<String, Object> cuerpo) {
         return api.patch("/api/solicitudes-inscripcion/" + solicitud + "/aprobacion", token, cuerpo);
+    }
+
+    private List<Long> integrantes(Institucion institucion, Long club, int cantidad) {
+        List<Long> estudiantes = new ArrayList<>();
+        for (int i = 0; i < cantidad; i++) {
+            Long estudiante = datos.estudianteAutorizado(institucion.id());
+            datos.inscripcion(estudiante, club, institucion.id(), institucion.periodo());
+            estudiantes.add(estudiante);
+        }
+        return estudiantes;
+    }
+
+    private void solicitudesEnRevision(Institucion institucion, Long club, Long curso, int cantidad,
+                                       List<Long> estudiantes, List<Long> solicitudes) {
+        for (int i = 0; i < cantidad; i++) {
+            Long estudiante = datos.estudianteAutorizado(institucion.id());
+            estudiantes.add(estudiante);
+            solicitudes.add(datos.solicitudEnRevision(estudiante, institucion.id(), club, curso,
+                    institucion.docente().id(), institucion.responsable().id()));
+        }
+    }
+
+    private void comprobarUnaSolaAprobada(List<Respuesta> respuestas, String mensaje, Long club,
+                                          List<Long> estudiantes, List<Long> solicitudes) {
+        assertEquals(1, cuantas(respuestas, 200), () -> resumen(respuestas));
+        assertEquals(respuestas.size() - 1, cuantasConMensaje(respuestas, 409, mensaje), () -> resumen(respuestas));
+        for (int i = 0; i < respuestas.size(); i++) {
+            boolean aprobada = respuestas.get(i).estado() == 200;
+            Map<String, Object> solicitud = jdbc.queryForMap(
+                    "select estado, inscripcion_id from solicitudes_inscripcion where id = ?", solicitudes.get(i));
+            assertEquals(aprobada ? "APROBADA" : "EN_REVISION", solicitud.get("estado"));
+            assertEquals(aprobada, solicitud.get("inscripcion_id") != null);
+            assertEquals(aprobada ? 1 : 0, contar(
+                    "select count(*) from inscripciones where estudiante_id = ? and club_id = ?",
+                    estudiantes.get(i), club));
+            assertEquals(aprobada ? 1 : 0, contar("""
+                    select count(*) from auditoria
+                    where entidad = 'SOLICITUD_INSCRIPCION' and entidad_id = ? and accion = 'SOLICITUD_INSCRIPCION_APROBADA'
+                    """, solicitudes.get(i)));
+        }
     }
 
     private void paso(CapturedOutput salida, int numero, String descripcion, int esperado, Respuesta respuesta,

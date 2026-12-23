@@ -22,7 +22,7 @@ public record CatalogoClubResponse(
                 c.getInstitucionId(), c.getInstitucionNombre(), c.getCodigoAmie(), c.getCanton(),
                 c.getPeriodoId(), c.getPeriodoNombre(), c.isPeriodoActivo(),
                 c.getDocenteNombre(), c.getFechaCreacion(),
-                c.getDiaSemana(), c.getDiaSemana() == null ? null : HorarioResponse.DIAS[c.getDiaSemana()],
+                c.getDiaSemana(), c.getDiaSemana() == null ? null : HorarioResponse.nombreDia(c.getDiaSemana()),
                 c.getHoraInicio(), c.getHoraFin(), c.getLugar(),
                 c.getCupoMaximo(), c.getIntegrantesActivos(), c.getCuposDisponibles(),
                 c.getIntegrantesNuevos(), c.getIntegrantesAntiguos(), c.getCursosAbiertos(),

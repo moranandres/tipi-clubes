@@ -10,10 +10,15 @@ import java.util.List;
 public record HorarioResponse(Long id, Short diaSemana, String dia, LocalTime horaInicio, LocalTime horaFin,
                               long duracionMinutos, TipoSesion tipoSesion, List<String> advertencias) {
 
-    public static final String[] DIAS = {"", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"};
+    private static final List<String> DIAS =
+            List.of("", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo");
+
+    public static String nombreDia(int diaSemana) {
+        return DIAS.get(diaSemana);
+    }
 
     public static HorarioResponse de(Horario h, List<String> advertencias) {
-        return new HorarioResponse(h.getId(), h.getDiaSemana(), DIAS[h.getDiaSemana()],
+        return new HorarioResponse(h.getId(), h.getDiaSemana(), nombreDia(h.getDiaSemana()),
                 h.getHoraInicio(), h.getHoraFin(),
                 Duration.between(h.getHoraInicio(), h.getHoraFin()).toMinutes(),
                 h.getTipoSesion(), advertencias);

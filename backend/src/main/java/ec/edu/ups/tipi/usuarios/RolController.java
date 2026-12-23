@@ -4,7 +4,6 @@ import ec.edu.ups.tipi.usuarios.dto.RolResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,14 +18,12 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RolController {
 
-    private final RolRepository rolRepository;
+    private final RolService service;
 
     @Operation(summary = "Lista de roles del sistema")
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<RolResponse>> listar() {
-        return ResponseEntity.ok(rolRepository.findAll(Sort.by("id")).stream()
-                .map(r -> new RolResponse(r.getCodigo(), r.getNombre(), r.getDescripcion()))
-                .toList());
+        return ResponseEntity.ok(service.listar());
     }
 }

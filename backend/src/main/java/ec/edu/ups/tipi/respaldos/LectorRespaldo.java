@@ -5,6 +5,7 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -161,7 +162,8 @@ public final class LectorRespaldo {
     private static void coincide(EntradaManifiesto declarado, EntradaManifiesto leido, String nombre)
             throws RespaldoInvalidoException {
         if (declarado.tamanoBytes() != leido.tamanoBytes() || declarado.sha256() == null
-                || !MessageDigest.isEqual(declarado.sha256().getBytes(), leido.sha256().getBytes())) {
+                || !MessageDigest.isEqual(declarado.sha256().getBytes(StandardCharsets.UTF_8),
+                        leido.sha256().getBytes(StandardCharsets.UTF_8))) {
             throw new RespaldoInvalidoException("«" + nombre + "» no coincide con el manifiesto (tamaño o SHA-256).");
         }
     }
