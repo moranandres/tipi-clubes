@@ -1,0 +1,218 @@
+name: Integración continua
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integracion-continua-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      TZ: America/Guayaquil
+      TIPI_TEST_DB_PASSWORD: desechable-${{ github.run_id }}-${{ github.run_attempt }}
+    services:
+      postgres:
+        image: postgres:16.16-alpine3.25@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+        env:
+          POSTGRES_DB: tipi_clubes_test
+          POSTGRES_PASSWORD: desechable-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d tipi_clubes_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Descargar el repositorio (actions/checkout v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Instalar Java 17 (actions/setup-java v6.3.0)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Pruebas, cobertura, SpotBugs y reglas de capas
+        working-directory: backend
+        run: ./mvnw -B -ntp verify
+
+      - name: Comprobar pruebas omitidas y errores de SpotBugs
+        if: ${{ !cancelled() }}
+        working-directory: backend/target
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob
+          import sys
+          import xml.etree.ElementTree as ET
+
+          problemas = []
+          total = 0
+          for archivo in sorted(glob.glob("surefire-reports/TEST-*.xml")):
+              suite = ET.parse(archivo).getroot()
+              pruebas = int(suite.get("tests"))
+              omitidas = int(suite.get("skipped"))
+              total += pruebas
+              if omitidas:
+                  problemas.append(f"{suite.get('name')}: {omitidas} pruebas omitidas")
+              if pruebas == 0:
+                  problemas.append(f"{suite.get('name')}: se omitió la clase completa")
+          if total == 0:
+              problemas.append("No hay reportes de pruebas")
+          try:
+              errores = ET.parse("spotbugsXml.xml").getroot().find("Errors").get("errors")
+              if errores != "0":
+                  problemas.append(f"SpotBugs no pudo analizar todo el código: errors='{errores}'")
+          except FileNotFoundError:
+              problemas.append("No existe spotbugsXml.xml: el análisis no llegó a ejecutarse")
+          for problema in problemas:
+              print(f"::error::{problema}")
+          if problemas:
+              sys.exit(1)
+          print(f"{total} pruebas, ninguna omitida, y SpotBugs sin errores de análisis")
+          PY
+
+      - name: Escribir el resumen
+        if: ${{ !cancelled() }}
+        working-directory: backend/target
+        run: |
+          set -euo pipefail
+          python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import csv
+          import glob
+          import os
+          import xml.etree.ElementTree as ET
+
+          suma = dict.fromkeys(("tests", "failures", "errors", "skipped"), 0)
+          for archivo in glob.glob("surefire-reports/TEST-*.xml"):
+              suite = ET.parse(archivo).getroot()
+              for clave in suma:
+                  suma[clave] += int(suite.get(clave))
+
+          def cobertura(filas, contador):
+              cubiertas = sum(int(fila[f"{contador}_COVERED"]) for fila in filas)
+              total = cubiertas + sum(int(fila[f"{contador}_MISSED"]) for fila in filas)
+              return f"{100 * cubiertas / total:.1f} %".replace(".", ",") if total else "sin datos"
+
+          filas = []
+          if os.path.exists("site/jacoco/jacoco.csv"):
+              with open("site/jacoco/jacoco.csv", encoding="utf-8") as archivo:
+                  filas = list(csv.DictReader(archivo))
+
+          print("### Backend\n")
+          print("| Medida | Resultado |")
+          print("| --- | --- |")
+          print(f"| Pruebas | {suma['tests']} |")
+          print(f"| Fallidas o con error | {suma['failures'] + suma['errors']} |")
+          print(f"| Omitidas | {suma['skipped']} |")
+          print(f"| Cobertura de instrucciones | {cobertura(filas, 'INSTRUCTION')} |")
+          print(f"| Cobertura de ramas | {cobertura(filas, 'BRANCH')} |")
+          PY
+
+      - name: Guardar los reportes 14 días (actions/upload-artifact v7.0.2)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: reportes-backend-${{ github.run_attempt }}
+          retention-days: 14
+          path: |
+            backend/target/site/jacoco/
+            backend/target/spotbugsXml.xml
+            backend/target/surefire-reports/
+            backend/target/resultados-b7/concurrencia.csv
+
+  web:
+    name: Web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Descargar el repositorio (actions/checkout v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Leer la versión de Node de web/Dockerfile
+        id: node
+        run: |
+          set -euo pipefail
+          version="$(sed -nE 's/^ARG IMAGEN_NODE=node:([0-9]+\.[0-9]+\.[0-9]+)-.*$/\1/p' web/Dockerfile)"
+          test -n "$version"
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Instalar Node (actions/setup-node v7.2.0)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            herramientas/tipos-api/package-lock.json
+
+      - name: Comprobar los tipos generados de la API
+        working-directory: herramientas/tipos-api
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run generar
+          git diff --exit-code -- ../../web/src/lib/api/tipos-api.d.ts
+
+      - name: Instalar las dependencias
+        working-directory: web
+        run: npm ci --no-audit --no-fund
+
+      - name: Generar los tipos de las rutas
+        working-directory: web
+        run: npx next typegen
+
+      - name: Lint
+        working-directory: web
+        run: npm run lint
+
+      - name: Tipos
+        working-directory: web
+        run: npm run tipos
+
+      - name: Build
+        working-directory: web
+        run: npm run build
+
+  imagenes:
+    name: Imágenes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Descargar el repositorio (actions/checkout v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Construir la imagen del backend
+        run: docker build --no-cache --progress plain -t tipi-backend:comprobacion backend
+
+      - name: Construir la imagen de la web
+        run: docker build --no-cache --progress plain --build-arg FRONTEND_BASE_URL=https://tipi.example.com -t tipi-web:comprobacion web

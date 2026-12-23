@@ -1,0 +1,66 @@
+name: Defecto
+description: Registrar un error del sistema con los datos del Registro de Errores Corregidos
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este repositorio es público.** No escribas claves, datos de estudiantes ni detalles de una vulnerabilidad abierta. Si el defecto es de seguridad y todavía no está corregido, no lo publiques aquí: avisa directamente al responsable del proyecto.
+  - type: textarea
+    id: sintoma
+    attributes:
+      label: Síntoma
+      description: Qué ocurre y qué debería ocurrir.
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: deteccion
+    attributes:
+      label: Cómo se detectó
+      description: Prueba automatizada, revisión de código, uso del sistema u otro medio.
+    validations:
+      required: true
+  - type: dropdown
+    id: severidad
+    attributes:
+      label: Severidad
+      options:
+        - Crítica
+        - Alta
+        - Media
+        - Baja
+    validations:
+      required: true
+  - type: dropdown
+    id: fase
+    attributes:
+      label: Fase de origen
+      description: Fase en la que se introdujo el defecto.
+      options:
+        - Requerimientos
+        - Arquitectura
+        - Diseño detallado
+        - Implementación
+    validations:
+      required: true
+  - type: textarea
+    id: causa
+    attributes:
+      label: Causa raíz
+      description: Si todavía no se conoce, se completa al corregirlo.
+  - type: textarea
+    id: prueba
+    attributes:
+      label: Prueba que lo confirma
+      description: Clase y método de la prueba que falla con el defecto y pasa con la corrección.
