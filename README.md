@@ -1,5 +1,7 @@
 # TIPI 3.0 · Sistema de gestión de clubes de robótica y programación
 
+[![Integración continua](https://github.com/moranandres/tipi-clubes/actions/workflows/integracion-continua.yml/badge.svg?branch=main)](https://github.com/moranandres/tipi-clubes/actions/workflows/integracion-continua.yml?query=branch%3Amain)
+
 **Título oficial del proyecto:** Diseño e implementación de un sistema web multiinstitucional para la gestión administrativa de clubes de robótica y programación del proyecto TIPI 3.0
 
 Sistema web multiinstitucional para administrar, monitorear y evaluar los clubes de robótica y programación de las instituciones educativas fiscales de la Zona 8 adheridas al proyecto de vinculación TIPI 3.0.
@@ -102,9 +104,42 @@ npm run tipos
 npm run build
 ```
 
+### Flujo de trabajo e integración continua
+
+Nadie sube cambios directamente a `main`: cada cambio sale de una rama corta y vuelve por pull request.
+
+1. Actualizar `main` y crear la rama. Un bloque de trabajo usa `paso6/bNN-descripcion`; la corrección de un defecto, `defecto/N-descripcion`, donde `N` es el número del issue:
+
+   ```powershell
+   git switch main
+   git pull --ff-only
+   git switch -c paso6/bNN-descripcion
+   ```
+
+2. Hacer commits con el formato «Paso 6 (Bnn): descripción» y una línea `Refs #N` con el issue que los origina:
+
+   ```powershell
+   git commit -m "Paso 6 (Bnn): descripción" -m "Refs #N"
+   ```
+
+3. Subir la rama y abrir el pull request con la plantilla. Cada issue que resuelve va en su propia línea `Closes #N`: GitHub solo reconoce la palabra en inglés y lo cierra al unir.
+4. Unir con merge commit cuando los tres controles estén en verde y la rama esté al día con `main`.
+
+Los defectos se registran con el formulario «Defecto» de GitHub. El repositorio es público: ni el issue ni el pull request llevan claves, datos de estudiantes o detalles de una vulnerabilidad sin corregir.
+
+`.github/workflows/integracion-continua.yml` ejecuta los controles en cada pull request hacia `main`, en cada cambio de `main` y a mano desde la pestaña Actions. No usa secretos, no publica imágenes y no despliega.
+
+| Control | Qué comprueba | Equivalente en el equipo local |
+| --- | --- | --- |
+| Backend | `./mvnw verify` con Java 17 y una base PostgreSQL 16.16 nueva, sin pruebas omitidas y con `errors='0'` en `spotbugsXml.xml`. | `./mvnw verify` en `backend/` |
+| Web | Que `tipos-api.d.ts` corresponda a `openapi.json`, lint, tipos y build, con la versión de Node de `web/Dockerfile`. | `npm run generar` en `herramientas/tipos-api/` y los cuatro comandos de `web/` de la sección anterior |
+| Imágenes | Que `backend/Dockerfile` y `web/Dockerfile` se construyan desde cero. | `docker build backend` y `docker build web` |
+
+La regla de `main` depende de los nombres Backend, Web e Imágenes: si uno cambia en el flujo, hay que cambiarlo también en la regla. El resumen de cada ejecución muestra el número de pruebas y la cobertura, y los reportes del backend se pueden descargar durante 14 días.
+
 ### Deuda técnica conocida
 
-Medido el 23 de diciembre de 2026 con `./mvnw verify` (Java 17, PostgreSQL 16.16 y una base de pruebas recién creada): 725 pruebas, 84,6 % de instrucciones, 84,6 % de líneas y 67,0 % de ramas.
+Medido el 23 de diciembre de 2026 con `./mvnw verify` (Java 17, PostgreSQL 16.16 y una base de pruebas recién creada): 726 pruebas, 84,6 % de instrucciones, 84,6 % de líneas y 67,0 % de ramas.
 
 **Ciclos entre módulos.** ArchUnit encuentra 68 ciclos entre los 30 módulos de `ec.edu.ups.tipi`. Los que participan en más ciclos son `clubes` (59), `proyectos` (54), `estudiantes` (51), `certificados` (44) y `evidencias` (33). Solo están medidos: ninguna regla los prohíbe todavía.
 
@@ -264,8 +299,9 @@ Todas las imágenes tienen versión y digest fijos: no cambian hasta que alguien
 
 | Componente | Dónde está fijado | Dónde mirar |
 | --- | --- | --- |
-| PostgreSQL 16 y Caddy 2 | `image` en `docker-compose.prod.yml` | Docker Hub y las notas de cada versión |
+| PostgreSQL 16 y Caddy 2 | `image` en `docker-compose.prod.yml`; la de PostgreSQL, también en `.github/workflows/integracion-continua.yml` | Docker Hub y las notas de cada versión |
 | Node.js 24 | `IMAGEN_NODE` en `web/Dockerfile` | Docker Hub y el blog de Node.js |
+| Acciones de GitHub | SHA de cada `uses` en `.github/workflows/integracion-continua.yml`, con la versión en el nombre del paso | Las versiones publicadas de cada acción y `git ls-remote --tags` |
 | Java 17 | `IMAGEN_JDK` e `IMAGEN_JRE` en `backend/Dockerfile` | Docker Hub (`eclipse-temurin`) |
 | `pg_dump` 16 | `PG_DUMP_MINIMO` en `backend/Dockerfile` | La misma versión que `db` |
 | Next.js y React | `web/package.json` | `npm audit` y `npm outdated` en `web/` y `herramientas/tipos-api/` |

@@ -27,7 +27,7 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
         Integer competencia = fijos[1];
         Integer edicion = fijos[2];
         Integer categoria = fijos[3];
-        Long respaldo = jdbc.queryForObject("select max(id) from respaldos", Long.class);
+        Long respaldo = respaldo(jdbc);
 
         Cuenta docenteA1 = datos.usuario("DOCENTE", institucionA);
         Cuenta docenteA2 = datos.usuario("DOCENTE", institucionA);
@@ -83,6 +83,20 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                 insert into categorias_competencia (competencia_id, nivel, nombre) values (?, 'BASICA', ?) returning id
                 """, Integer.class, competencia, "Categoria B7 " + sufijo);
         return new Integer[] {contenido, competencia, edicion, categoria};
+    }
+
+    private static Long respaldo(JdbcTemplate jdbc) {
+        return jdbc.queryForObject("""
+                insert into respaldos (nombre_archivo, origen, estado, inicio, fin, tamano_bytes, sha256,
+                    version_esquema, cantidad_archivos, huella_clave)
+                select 'tipi-respaldo-' || to_char(inicio at time zone 'America/Guayaquil', 'YYYYMMDD-HH24MISS')
+                        || '.tipibak',
+                    'PROGRAMADO', 'COMPLETADO', inicio, inicio + interval '1 minute', 1, repeat('0', 64),
+                    '28', 0, '0123456789abcdef'
+                from (select timestamptz '1998-01-01 00:00:00-05' + (coalesce(max(id), 0) + 1) * interval '1 second'
+                    as inicio from respaldos) siguiente
+                returning id
+                """, Long.class);
     }
 
     public static String marca() {

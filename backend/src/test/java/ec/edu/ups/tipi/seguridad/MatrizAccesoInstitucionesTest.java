@@ -339,12 +339,6 @@ class MatrizAccesoInstitucionesTest {
         if (operacion.tipo() == Tipo.ESCRITURA && permitido && columna.controlPositivo) {
             return escrituraDeControl(operacion, columna);
         }
-        if (operacion.tipo() == Tipo.ADMINISTRATIVO && operacion.plantilla().contains("/respaldos/{id}")
-                && escenario.respaldo() == null && permitido) {
-            anotar(operacion, columna, "200", "", "no hay respaldos registrados en la base de pruebas",
-                    Resultado.NO_EJECUTADO);
-            return Resultado.NO_EJECUTADO;
-        }
         Modulo objetivo = columna == Columna.DOC_A_CLUB_A2 ? escenario.a2() : escenario.b();
         Peticion peticion = operacion.peticion().apply(escenario, objetivo);
         List<Map<String, Object>> antes = instantanea(peticion);

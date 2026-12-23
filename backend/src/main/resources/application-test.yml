@@ -5,6 +5,7 @@ spring:
     password: ${TIPI_TEST_DB_PASSWORD:Salesiana}
     hikari:
       maximum-pool-size: 5
+      minimum-idle: 1
       data-source-properties:
         ApplicationName: tipi-pruebas
   flyway:

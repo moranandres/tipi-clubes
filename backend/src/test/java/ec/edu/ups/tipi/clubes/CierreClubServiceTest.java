@@ -217,6 +217,14 @@ class CierreClubServiceTest {
         assertEquals(0, auditorias("CLUB_ESTADO_CAMBIADO", club));
     }
 
+    @Test
+    void laVistaPreviaDelCierreDeUnClubInexistenteResponde404() {
+        Respuesta respuesta = api.get("/api/clubes/" + Long.MAX_VALUE + "/cierre", token);
+
+        assertEquals(404, respuesta.estado(), respuesta.texto());
+        assertEquals("Club no encontrado.", respuesta.detalle());
+    }
+
     private JsonNode comprobarBloqueo(String mensaje) {
         Long inscripcion = inscribir();
         Long solicitud = solicitud("PENDIENTE");
