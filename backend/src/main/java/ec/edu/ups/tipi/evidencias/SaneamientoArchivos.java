@@ -3,8 +3,12 @@ package ec.edu.ups.tipi.evidencias;
 import ec.edu.ups.tipi.almacenamiento.TipoArchivo;
 import ec.edu.ups.tipi.common.ApiException;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSDocument;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObjectKey;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDDocumentNameDictionary;
@@ -16,10 +20,7 @@ import org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionLaunch;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationFileAttachment;
-import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
-import org.apache.pdfbox.pdmodel.interactive.form.PDField;
-import org.apache.pdfbox.pdmodel.interactive.form.PDTerminalField;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -39,6 +40,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
@@ -54,6 +56,7 @@ public class SaneamientoArchivos {
     private static final float CALIDAD_JPEG = 0.9f;
     private static final int ORIENTACION_NORMAL = 1;
     private static final int MAXIMO_DE_ACCIONES_ENCADENADAS = 100;
+    private static final int MAXIMO_DE_NIVELES = 500;
 
     public ArchivoPreparado preparar(MultipartFile archivo, Set<TipoArchivo> permitidos, long maxBytes) {
         if (archivo == null || archivo.isEmpty()) {
@@ -89,7 +92,10 @@ public class SaneamientoArchivos {
                         "El PDF está protegido con contraseña o cifrado. Súbalo sin protección.");
             }
             if (documento.getNumberOfPages() == 0) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "El PDF no tiene páginas.");
+                throw sinPaginas();
+            }
+            if (tieneObjetosIlegibles(documento.getDocument())) {
+                throw ilegible();
             }
             PDDocumentCatalog catalogo = documento.getDocumentCatalog();
             PDDocumentNameDictionary nombres = catalogo.getNames();
@@ -99,29 +105,82 @@ public class SaneamientoArchivos {
             if ((nombres != null && nombres.getJavaScript() != null)
                     || catalogo.getOpenAction() instanceof PDAction accion && esPeligrosa(accion)
                     || tieneAccionesAdicionales(catalogo.getCOSObject())
-                    || tieneFormularioActivo(catalogo.getAcroForm())) {
+                    || tieneFormularioActivo(catalogo.getAcroForm(null))) {
                 throw conCodigoActivo();
             }
-            for (PDPage pagina : documento.getPages()) {
-                if (tieneAccionesAdicionales(pagina.getCOSObject())) {
+            COSDictionary raiz = catalogo.getCOSObject().getCOSDictionary(COSName.PAGES);
+            List<COSDictionary> raices = raiz == null ? List.of() : List.of(raiz);
+            boolean algunaPaginaRevisada = false;
+            for (COSDictionary nodo : nodosDelArbol(raices)) {
+                algunaPaginaRevisada |= esPagina(nodo);
+                if (tieneAccionesAdicionales(nodo)) {
                     throw conCodigoActivo();
                 }
-                for (PDAnnotation anotacion : pagina.getAnnotations()) {
+                for (PDAnnotation anotacion : new PDPage(nodo).getAnnotations()) {
                     if (anotacion instanceof PDAnnotationFileAttachment) {
                         throw conArchivosIncrustados();
                     }
-                    if (anotacionPeligrosa(anotacion)) {
+                    if (tieneAccionesPeligrosas(anotacion.getCOSObject())) {
                         throw conCodigoActivo();
                     }
                 }
+            }
+            if (!algunaPaginaRevisada) {
+                throw sinPaginas();
             }
             return contenido;
         } catch (InvalidPasswordException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "El PDF está protegido con contraseña o cifrado. Súbalo sin protección.");
         } catch (IOException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "El PDF está dañado o no se puede leer.");
+            throw ilegible();
         }
+    }
+
+    private boolean tieneObjetosIlegibles(COSDocument documento) {
+        for (COSObjectKey clave : List.copyOf(documento.getXrefTable().keySet())) {
+            if (documento.getObjectFromPool(clave).getObject() == null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean esPagina(COSDictionary nodo) {
+        return !nodo.containsKey(COSName.KIDS) && !COSName.PAGES.equals(nodo.getCOSName(COSName.TYPE));
+    }
+
+    private List<COSDictionary> nodosDelArbol(List<COSDictionary> raices) {
+        Set<COSBase> revisados = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<COSDictionary> nodos = new ArrayList<>();
+        List<COSDictionary> nivel = raices;
+        for (int profundidad = 1; !nivel.isEmpty(); profundidad++) {
+            if (profundidad > MAXIMO_DE_NIVELES) {
+                throw ilegible();
+            }
+            List<COSDictionary> siguiente = new ArrayList<>();
+            for (COSDictionary nodo : nivel) {
+                if (revisados.add(nodo)) {
+                    nodos.add(nodo);
+                    COSArray hijos = nodo.getCOSArray(COSName.KIDS);
+                    if (hijos != null && revisados.add(hijos)) {
+                        siguiente.addAll(diccionariosDe(hijos));
+                    }
+                }
+            }
+            nivel = siguiente;
+        }
+        return nodos;
+    }
+
+    private List<COSDictionary> diccionariosDe(COSArray arreglo) {
+        List<COSDictionary> diccionarios = new ArrayList<>();
+        for (int i = 0; i < arreglo.size(); i++) {
+            if (arreglo.getObject(i) instanceof COSDictionary diccionario) {
+                diccionarios.add(diccionario);
+            }
+        }
+        return diccionarios;
     }
 
     private boolean tieneAccionesAdicionales(COSDictionary diccionario) {
@@ -136,23 +195,19 @@ public class SaneamientoArchivos {
         if (formulario.hasXFA() || formulario.getCOSObject().containsKey(COSName.XFA)) {
             return true;
         }
-        for (PDField campo : formulario.getFieldTree()) {
-            if (accionesPeligrosas(campo.getCOSObject().getCOSDictionary(COSName.AA))) {
+        COSArray campos = formulario.getCOSObject().getCOSArray(COSName.FIELDS);
+        if (campos == null) {
+            return false;
+        }
+        for (COSDictionary campo : nodosDelArbol(diccionariosDe(campos))) {
+            if (tieneAccionesPeligrosas(campo)) {
                 return true;
-            }
-            if (campo instanceof PDTerminalField terminal) {
-                for (PDAnnotationWidget widget : terminal.getWidgets()) {
-                    if (anotacionPeligrosa(widget)) {
-                        return true;
-                    }
-                }
             }
         }
         return false;
     }
 
-    private boolean anotacionPeligrosa(PDAnnotation anotacion) throws IOException {
-        COSDictionary datos = anotacion.getCOSObject();
+    private boolean tieneAccionesPeligrosas(COSDictionary datos) throws IOException {
         if (esPeligrosa(accionDe(datos.getCOSDictionary(COSName.A)))) {
             return true;
         }
@@ -197,6 +252,14 @@ public class SaneamientoArchivos {
             }
         }
         return false;
+    }
+
+    private ApiException ilegible() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "El PDF está dañado o no se puede leer.");
+    }
+
+    private ApiException sinPaginas() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "El PDF no tiene páginas.");
     }
 
     private ApiException conCodigoActivo() {

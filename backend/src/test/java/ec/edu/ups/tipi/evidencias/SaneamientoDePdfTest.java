@@ -31,6 +31,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,6 +39,7 @@ import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class SaneamientoDePdfTest {
 
@@ -47,6 +49,12 @@ class SaneamientoDePdfTest {
             "El PDF contiene código JavaScript. Expórtelo de nuevo como PDF simple e intente otra vez.";
     private static final String CON_ADJUNTOS =
             "El PDF contiene archivos incrustados. Expórtelo de nuevo como PDF simple, sin adjuntos, e intente otra vez.";
+    private static final String ILEGIBLE = "El PDF está dañado o no se puede leer.";
+    private static final String SIN_PAGINAS = "El PDF no tiene páginas.";
+    private static final String CATALOGO = "<< /Type /Catalog /Pages 2 0 R >>";
+    private static final String PAGINAS = "<< /Type /Pages /Kids [3 0 R] /Count 1 >>";
+    private static final String JAVASCRIPT = "<< /S /JavaScript /JS (app.alert\\('TIPI'\\);) >>";
+    private static final String ENLACE_WEB = "<< /S /URI /URI (https://tipi.ups.edu.ec) >>";
 
     private final SaneamientoArchivos saneamiento = new SaneamientoArchivos();
 
@@ -209,6 +217,121 @@ class SaneamientoDePdfTest {
         assertThat(saneamiento.preparar(archivo(circular), PDF, LIMITE).contenido()).isEqualTo(circular);
     }
 
+    @Test
+    void rechazaElJavascriptDeUnaPaginaDentroDeUnObjetoDemasiadoAnidado() {
+        rechaza(pdfCrudo(CATALOGO, PAGINAS, pagina("/AA 4 0 R"),
+                "<< /O " + JAVASCRIPT + " /Relleno " + arreglos(300) + " >>"));
+    }
+
+    @Test
+    void rechazaElJavascriptDeUnaAnotacionDentroDeUnObjetoDemasiadoAnidado() {
+        rechaza(pdfCrudo(CATALOGO, PAGINAS, pagina("/Annots [4 0 R]"),
+                enlace(JAVASCRIPT, arreglos(300))));
+    }
+
+    @Test
+    void rechazaElJavascriptAlAbrirDentroDeUnObjetoDemasiadoAnidado() {
+        rechaza(pdfCrudo("<< /Type /Catalog /Pages 2 0 R /OpenAction 4 0 R >>", PAGINAS, pagina(""),
+                "<< /S /JavaScript /JS (app.alert\\('TIPI'\\);) /Relleno " + arreglos(300) + " >>"));
+    }
+
+    @Test
+    void rechazaUnObjetoDemasiadoAnidadoAunqueNoTengaJavascript() {
+        rechaza(ILEGIBLE, pdfCrudo(CATALOGO, PAGINAS, pagina("/Annots [4 0 R]"), enlace(ENLACE_WEB, arreglos(300))));
+        rechaza(ILEGIBLE, pdfCrudo(CATALOGO, PAGINAS, pagina("/PieceInfo 4 0 R"), arreglos(300)));
+    }
+
+    @Test
+    void rechazaVeinteMilArreglosAnidadosSinDesbordarLaPila() {
+        rechaza(ILEGIBLE, pdfCrudo(CATALOGO, PAGINAS, pagina("/Annots [4 0 R]"), enlace(ENLACE_WEB, arreglos(20_000))));
+    }
+
+    @Test
+    void rechazaVeinteMilDiccionariosAnidadosSinDesbordarLaPila() {
+        rechaza(ILEGIBLE, pdfCrudo(CATALOGO, PAGINAS, pagina("/Annots [4 0 R]"), enlace(ENLACE_WEB, diccionarios(20_000))));
+    }
+
+    @Test
+    void rechazaUnArbolDePaginasCircular() {
+        rechaza(SIN_PAGINAS, pdfCrudo(CATALOGO, "<< /Type /Pages /Kids [2 0 R] /Count 1 >>"));
+    }
+
+    @Test
+    void rechazaUnArbolDePaginasSinKids() {
+        rechaza(SIN_PAGINAS, pdfCrudo(CATALOGO, "<< /Type /Pages /Count 1 >>"));
+    }
+
+    @Test
+    void aceptaCienArreglosAnidadosSinNadaPeligroso() {
+        byte[] anidado = pdfCrudo(CATALOGO, PAGINAS, pagina("/Annots [4 0 R]"), enlace(ENLACE_WEB, arreglos(100)));
+        assertThat(saneamiento.preparar(archivo(anidado), PDF, LIMITE).contenido()).isEqualTo(anidado);
+    }
+
+    @Test
+    void rechazaVeinteMilNivelesDePaginasSinDesbordarLaPila() {
+        rechaza(ILEGIBLE, paginasEnNiveles(20_000));
+    }
+
+    @Test
+    void rechazaVeinteMilNivelesDeCamposSinDesbordarLaPila() {
+        rechaza(ILEGIBLE, camposEnNiveles(20_000, ""));
+    }
+
+    @Test
+    void revisaCompletosLosArbolesDeTrescientosNiveles() {
+        byte[] paginas = paginasEnNiveles(300);
+        assertThat(saneamiento.preparar(archivo(paginas), PDF, LIMITE).contenido()).isEqualTo(paginas);
+
+        byte[] campos = camposEnNiveles(300, "");
+        assertThat(saneamiento.preparar(archivo(campos), PDF, LIMITE).contenido()).isEqualTo(campos);
+
+        rechaza(CON_CODIGO, camposEnNiveles(300, "/AA << /K " + JAVASCRIPT + " >>"));
+    }
+
+    @Test
+    void unCampoConVeinteMilAntecesoresNoDesbordaLaPila() {
+        String[] objetos = new String[20_004];
+        objetos[0] = "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] >> >>";
+        objetos[1] = PAGINAS;
+        objetos[2] = pagina("");
+        for (int i = 3; i < objetos.length - 1; i++) {
+            objetos[i] = "<< /T (c) /Parent " + (i + 2) + " 0 R >>";
+        }
+        objetos[objetos.length - 1] = "<< /T (c) /FT /Tx >>";
+        byte[] contenido = pdfCrudo(objetos);
+        assertThat(saneamiento.preparar(archivo(contenido), PDF, LIMITE).contenido()).isEqualTo(contenido);
+    }
+
+    @Test
+    void rechazaElJavascriptDeUnaPaginaSinTipoDeclarado() {
+        String paginas = "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>";
+        rechaza(CON_CODIGO, pdfCrudo(CATALOGO, paginas, pagina(""),
+                "<< /Parent 2 0 R /MediaBox [0 0 595 842] /AA << /O " + JAVASCRIPT + " >> >>"));
+    }
+
+    @Test
+    void unaListaDePaginasCompartidaNoAlargaLaRevision() {
+        String[] objetos = new String[20_004];
+        StringBuilder compartida = new StringBuilder("[");
+        for (int i = 4; i < objetos.length; i++) {
+            compartida.append(i + 1).append(" 0 R ");
+            objetos[i] = "<< /Type /Pages /Kids 3 0 R /Count 1 >>";
+        }
+        objetos[0] = CATALOGO;
+        objetos[1] = "<< /Type /Pages /Kids 3 0 R /Count 1 >>";
+        objetos[2] = compartida.append("4 0 R]").toString();
+        objetos[3] = pagina("");
+        byte[] contenido = pdfCrudo(objetos);
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () ->
+                assertThat(saneamiento.preparar(archivo(contenido), PDF, LIMITE).contenido()).isEqualTo(contenido));
+    }
+
+    private void rechaza(byte[] contenido) {
+        assertThatThrownBy(() -> saneamiento.preparar(archivo(contenido), PDF, LIMITE))
+                .isInstanceOf(ApiException.class)
+                .satisfies(error -> assertThat(((ApiException) error).getStatus().value()).isEqualTo(400));
+    }
+
     private void rechaza(String mensaje, byte[] contenido) {
         assertThatThrownBy(() -> saneamiento.preparar(archivo(contenido), PDF, LIMITE))
                 .isInstanceOf(ApiException.class)
@@ -243,6 +366,58 @@ class SaneamientoDePdfTest {
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static String pagina(String extra) {
+        return "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] " + extra + " >>";
+    }
+
+    private static String enlace(String accion, String relleno) {
+        return "<< /Type /Annot /Subtype /Link /Rect [10 10 100 20] /A " + accion + " /Relleno " + relleno + " >>";
+    }
+
+    private static String arreglos(int niveles) {
+        return "[".repeat(niveles) + "]".repeat(niveles);
+    }
+
+    private static String diccionarios(int niveles) {
+        return "<< /N ".repeat(niveles) + "0" + " >>".repeat(niveles);
+    }
+
+    private static byte[] paginasEnNiveles(int niveles) {
+        String[] objetos = new String[niveles + 1];
+        objetos[0] = CATALOGO;
+        for (int i = 1; i < niveles; i++) {
+            objetos[i] = "<< /Type /Pages /Count 1 /Kids [" + (i + 2) + " 0 R] >>";
+        }
+        objetos[niveles] = "<< /Type /Page /Parent " + niveles + " 0 R /MediaBox [0 0 595 842] >>";
+        return pdfCrudo(objetos);
+    }
+
+    private static byte[] camposEnNiveles(int niveles, String acciones) {
+        String[] objetos = new String[niveles + 3];
+        objetos[0] = "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] >> >>";
+        objetos[1] = PAGINAS;
+        objetos[2] = pagina("");
+        for (int i = 3; i < niveles + 2; i++) {
+            objetos[i] = "<< /T (c) /Kids [" + (i + 2) + " 0 R] >>";
+        }
+        objetos[niveles + 2] = "<< /T (c) /FT /Tx " + acciones + " >>";
+        return pdfCrudo(objetos);
+    }
+
+    private static byte[] pdfCrudo(String... objetos) {
+        StringBuilder salida = new StringBuilder("%PDF-1.4\n");
+        StringBuilder tabla = new StringBuilder("0000000000 65535 f \n");
+        for (int i = 0; i < objetos.length; i++) {
+            tabla.append("%010d 00000 n \n".formatted(salida.length()));
+            salida.append(i + 1).append(" 0 obj\n").append(objetos[i]).append("\nendobj\n");
+        }
+        int inicioDeTabla = salida.length();
+        salida.append("xref\n0 ").append(objetos.length + 1).append("\n").append(tabla)
+                .append("trailer\n<< /Size ").append(objetos.length + 1).append(" /Root 1 0 R >>\nstartxref\n")
+                .append(inicioDeTabla).append("\n%%EOF\n");
+        return salida.toString().getBytes(StandardCharsets.ISO_8859_1);
     }
 
     static byte[] pdf(Consumer<PDDocument> ajuste) throws IOException {
