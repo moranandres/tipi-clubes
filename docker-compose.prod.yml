@@ -59,6 +59,7 @@ services:
       TIPI_CORREO_AVISOS: ${TIPI_CORREO_AVISOS:-}
       AVISO_RESPALDOS_CRON: "${AVISO_RESPALDOS_CRON:-0 0 8 * * *}"
       OPENAPI_ENABLED: "false"
+      LOGGING_LEVEL_ORG_APACHE_PDFBOX_COS: "OFF"
       RESPALDO_HABILITADO: "true"
       RESPALDO_CLAVE: ${RESPALDO_CLAVE:?Defina RESPALDO_CLAVE en .env}
       RESPALDO_CRON: "${RESPALDO_CRON:-0 30 2 * * *}"
@@ -84,6 +85,7 @@ services:
       - backend
     environment:
       API_URL: http://backend:8080
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:?Defina FRONTEND_BASE_URL en .env}
       SESION_COOKIE_SEGURA: ${SESION_COOKIE_SEGURA:-true}
     expose:
       - "3000"
