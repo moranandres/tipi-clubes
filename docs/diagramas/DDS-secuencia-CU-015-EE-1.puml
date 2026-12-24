@@ -1,0 +1,41 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-015-EE-1 Resolver una solicitud de inscripción: solicitud aprobada
+
+actor "Responsable\nInstitucional" as A
+participant "Portal web (ARQ-01)\n/portal/solicitudes/{id}" as P
+participant "Solicitud\nInscripcion\nController" as SolicitudInscripcionController
+participant "Solicitud\nInscripcionService" as SolicitudInscripcionService
+participant "Solicitud\nInscripcion\nRepository" as SolicitudInscripcionRepository
+participant "Inscripcion\nRepository" as InscripcionRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : toma la solicitud en revisión
+P -> SolicitudInscripcionController : PATCH /api/solicitudes-inscripcion\n/{id}/revision
+SolicitudInscripcionController -> SolicitudInscripcionService : tomarEnRevision(id, usuario)
+SolicitudInscripcionController --> P : 200 OK, estado EN_REVISION
+A -> P : aprueba y asigna el curso y el nivel
+P -> SolicitudInscripcionController : PATCH /api/solicitudes-inscripcion\n/{id}/aprobacion
+SolicitudInscripcionController -> SolicitudInscripcionService : aprobar(id, request, usuario)
+group Transacción de SolicitudInscripcionService.aprobar
+SolicitudInscripcionService -> SolicitudInscripcionRepository : bloquear(id)
+note over SolicitudInscripcionService : AlcanceInstitucional.verificar confirma la institución.\nEstá en revisión y la registró otra persona.
+SolicitudInscripcionService -> InscripcionRepository : findByEstudianteIdAndClubId(\nestudianteId, clubId)
+SolicitudInscripcionService -> InscripcionRepository : saveAndFlush(inscripcion)
+InscripcionRepository -> BD : INSERT en inscripciones, estado ACTIVA
+note over BD : trg_inscripciones_cupo\ntrg_inscripciones_autorizacion
+SolicitudInscripcionService -> SolicitudInscripcionRepository : saveAndFlush(solicitud)
+SolicitudInscripcionRepository -> BD : UPDATE en solicitudes_inscripcion,\nestado APROBADA
+SolicitudInscripcionService -> AuditoriaService : registrar(\n"SOLICITUD_INSCRIPCION_APROBADA", ...)
+end
+SolicitudInscripcionService --> SolicitudInscripcionController : SolicitudResponse
+SolicitudInscripcionController --> P : 200 OK
+P --> A : muestra al estudiante como integrante
+
+legend
+Si se asigna un curso, InscripcionCursoRepository.saveAndFlush lo inscribe y trg_inscripciones_curso_validar revisa cupo y horario.
+tomarEnRevision abre su propia transacción y registra SOLICITUD_INSCRIPCION_EN_REVISION.
+end legend
+@enduml

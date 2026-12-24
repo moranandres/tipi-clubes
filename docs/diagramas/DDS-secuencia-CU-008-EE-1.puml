@@ -1,0 +1,31 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-008-EE-1 Gestionar docentes y períodos: docente registrado
+
+actor "Responsable\nInstitucional" as A
+participant "Portal web (ARQ-01)\n/portal/docentes/nuevo" as P
+participant DocenteController
+participant DocenteService
+participant AlcanceInstitucional
+participant DocenteRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : llena los datos del\ndocente y elige su cuenta
+P -> DocenteController : POST /api/docentes
+DocenteController -> DocenteService : crear(request, usuario)
+group Transacción de DocenteService.crear
+DocenteService -> AlcanceInstitucional : verificar(usuario,\ninstitucionId)
+note over DocenteService : La cuenta existe, tiene el rol Docente\ny es de la misma institución.
+DocenteService -> DocenteRepository : existsByUsuarioId(usuarioId)
+DocenteRepository --> DocenteService : cuenta sin vincular
+DocenteService -> DocenteRepository : saveAndFlush(docente)
+DocenteRepository -> BD : INSERT en docentes
+note over BD : uq_docentes_usuario\ntrg_docentes_usuario_valido
+DocenteService -> AuditoriaService : registrar(\n"DOCENTE_CREADO", ...)
+end
+DocenteService --> DocenteController : DocenteResponse
+DocenteController --> P : 201 Created con Location
+P --> A : muestra el docente registrado
+@enduml

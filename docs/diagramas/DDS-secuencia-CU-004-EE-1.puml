@@ -1,0 +1,31 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-004-EE-1 Gestionar cuentas y roles: cuenta creada
+
+actor "Administrador" as A
+participant "Portal web (ARQ-01)\n/portal/usuarios/nuevo" as P
+participant UsuarioController
+participant UsuarioService
+participant RolRepository
+participant UsuarioRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : llena los datos, el\nrol y la institución
+P -> UsuarioController : POST /api/usuarios
+UsuarioController -> UsuarioService : crear(request)
+group Transacción de UsuarioService.crear
+UsuarioService -> UsuarioRepository : existsByUsernameIgnoreCase(username)
+UsuarioService -> UsuarioRepository : existsByEmailIgnoreCase(email)
+UsuarioService -> RolRepository : findByCodigo(rol)
+note over UsuarioService : InstitucionRepository.existsById comprueba la institución.\nGuarda el hash de la contraseña temporal\ncon debeCambiarPassword en verdadero.
+UsuarioService -> UsuarioRepository : saveAndFlush(usuario)
+UsuarioRepository -> BD : INSERT en usuarios
+note over BD : ux_usuarios_username\nux_usuarios_email\ntrg_usuarios_rol_institucion
+UsuarioService -> AuditoriaService : registrar("USUARIO_CREADO", ...)
+end
+UsuarioService --> UsuarioController : UsuarioDetalleResponse
+UsuarioController --> P : 201 Created con Location
+P --> A : muestra la cuenta creada
+@enduml

@@ -1,0 +1,31 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-024-EE-1 Gestionar competencias y participaciones: participación registrada
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/competencias/nueva" as P
+participant "Participacion\nCompetencia\nController" as ParticipacionCompetenciaController
+participant "Participacion\nCompetenciaService" as ParticipacionCompetenciaService
+participant "Autorizacion\nRepository" as AutorizacionRepository
+participant "Participacion\nCompetencia\nRepository" as ParticipacionCompetenciaRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige al integrante, la\nedición, la categoría y el equipo
+P -> ParticipacionCompetenciaController : POST /api\n/participaciones-competencia
+ParticipacionCompetenciaController -> ParticipacionCompetenciaService : crear(request, usuario)
+group Transacción de ParticipacionCompetenciaService.crear
+note over ParticipacionCompetenciaService : El docente coordina el club, y la edición\ny la categoría son de la misma competencia.
+ParticipacionCompetenciaService -> AutorizacionRepository : findByEstudianteIdAndTipo(\nestudianteId, PARTICIPACION)
+AutorizacionRepository --> ParticipacionCompetenciaService : autorización otorgada
+ParticipacionCompetenciaService -> ParticipacionCompetenciaRepository : existsByEstudianteIdAndEdicionIdAndCategoriaId(...)
+ParticipacionCompetenciaService -> ParticipacionCompetenciaRepository : saveAndFlush(participacion)
+ParticipacionCompetenciaRepository -> BD : INSERT en\nparticipaciones_competencia
+note over BD : uq_part_estudiante_edicion_categoria\ntrg_participaciones_competencia_validar
+ParticipacionCompetenciaService -> AuditoriaService : registrar(\n"PARTICIPACION_COMPETENCIA_REGISTRADA", ...)
+end
+ParticipacionCompetenciaService --> ParticipacionCompetenciaController : ParticipacionResponse
+ParticipacionCompetenciaController --> P : 201 Created con Location
+P --> A : muestra la\nparticipación registrada
+@enduml

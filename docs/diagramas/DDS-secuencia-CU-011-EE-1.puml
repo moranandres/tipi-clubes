@@ -1,0 +1,31 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-011-EE-1 Gestionar cursos y horarios: curso creado
+
+actor "Responsable\nInstitucional" as A
+participant "Portal web (ARQ-01)\n/portal/cursos/nuevo" as P
+participant CursoController
+participant CursoService
+participant AlcanceInstitucional
+participant CursoRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige el club, el nivel,\nla modalidad y las fechas
+P -> CursoController : POST /api/cursos
+CursoController -> CursoService : crear(request, usuario)
+group Transacción de CursoService.crear
+note over CursoService : ClubRepository.findById\nlee el club del curso.
+CursoService -> AlcanceInstitucional : verificar(usuario,\ninstitucionId)
+CursoService -> CursoRepository : existsByClubIdAndNombreIgnoreCase(\nclubId, nombre)
+CursoRepository --> CursoService : nombre libre
+CursoService -> CursoRepository : saveAndFlush(curso)
+CursoRepository -> BD : INSERT en cursos,\nestado PLANIFICADO
+note over BD : uq_cursos_club_nombre\ntrg_cursos_validar
+CursoService -> AuditoriaService : registrar("CURSO_CREADO", ...)
+end
+CursoService --> CursoController : CursoResponse
+CursoController --> P : 201 Created con Location
+P --> A : muestra el curso para\nagregar sus horarios
+@enduml

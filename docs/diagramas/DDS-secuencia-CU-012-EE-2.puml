@@ -1,0 +1,29 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-012-EE-2 Registrar un estudiante: registro en otra institución
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/estudiantes/nuevo" as P
+participant EstudianteController
+participant EstudianteService
+participant AlcanceInstitucional
+participant EstudianteRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : envía una institución\nque no es la suya
+P -> EstudianteController : POST /api/estudiantes
+EstudianteController -> EstudianteService : crear(request, usuario)
+group Transacción de EstudianteService.crear
+EstudianteService -> AlcanceInstitucional : verificar(usuario, institucionId)
+note over AlcanceInstitucional : La institución sale de la cuenta,\nno del token ni del formulario.
+AlcanceInstitucional --> EstudianteService : ApiException FORBIDDEN
+end
+EstudianteService --> EstudianteController : ApiException FORBIDDEN
+EstudianteController --> P : 403 Forbidden
+P --> A : muestra que no tiene\npermisos sobre esa institución
+
+legend
+El rechazo ocurre antes de EstudianteRepository: no se consulta ni se guarda ningún estudiante.
+end legend
+@enduml

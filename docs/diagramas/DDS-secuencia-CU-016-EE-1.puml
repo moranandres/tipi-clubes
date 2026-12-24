@@ -1,0 +1,39 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-016-EE-1 Tramitar un retiro: retiro aprobado
+
+actor "Responsable\nInstitucional" as A
+participant "Portal web (ARQ-01)\n/portal/retiros/{id}" as P
+participant "SolicitudRetiro\nController" as SolicitudRetiroController
+participant "SolicitudRetiro\nService" as SolicitudRetiroService
+participant "SolicitudRetiro\nRepository" as SolicitudRetiroRepository
+participant "Inscripcion\nRepository" as InscripcionRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : revisa los efectos y aprueba el retiro
+P -> SolicitudRetiroController : PATCH /api/solicitudes-retiro\n/{id}/aprobacion
+SolicitudRetiroController -> SolicitudRetiroService : aprobar(id, request, usuario)
+group Transacción de SolicitudRetiroService.aprobar
+SolicitudRetiroService -> SolicitudRetiroRepository : bloquear(id)
+note over SolicitudRetiroService : AlcanceInstitucional.verificar confirma la institución.\nEstá pendiente y la registró otra persona.
+SolicitudRetiroService -> SolicitudRetiroRepository : bloquearInscripcion(inscripcionId)
+SolicitudRetiroRepository -> BD : SELECT FOR UPDATE en inscripciones
+note over SolicitudRetiroService : Retira los cursos activos con InscripcionCursoRepository\ny guarda el detalle con RetiroCursoRepository.
+SolicitudRetiroService -> InscripcionRepository : saveAndFlush(inscripcion)
+InscripcionRepository -> BD : UPDATE en inscripciones,\nestado RETIRADA
+note over BD : trg_inscripciones_salida
+SolicitudRetiroService -> SolicitudRetiroRepository : saveAndFlush(solicitud)
+SolicitudRetiroRepository -> BD : UPDATE en solicitudes_retiro,\nestado APROBADA
+SolicitudRetiroService -> AuditoriaService : registrar(\n"SOLICITUD_RETIRO_APROBADA", ...)
+end
+SolicitudRetiroService --> SolicitudRetiroController : RetiroResponse
+SolicitudRetiroController --> P : 200 OK
+P --> A : muestra el cupo liberado
+
+legend
+Otra persona registró antes la solicitud con POST /api/solicitudes-retiro, que responde 201.
+Las solicitudes de inscripción abiertas del estudiante en el club se cancelan en la misma transacción.
+end legend
+@enduml

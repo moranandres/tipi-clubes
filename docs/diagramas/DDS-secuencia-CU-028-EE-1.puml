@@ -1,0 +1,39 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-028-EE-1 Gestionar respaldos: respaldo manual completado
+
+actor "Administrador" as A
+participant "Portal web (ARQ-01)\n/portal/respaldos" as P
+participant RespaldoController
+participant RespaldoService
+participant GeneradorRespaldo
+participant RespaldoRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : pide un respaldo
+P -> RespaldoController : POST /api/respaldos
+RespaldoController -> RespaldoService : solicitar(usuario)
+note over RespaldoService : CerrojoRespaldos.adquirir impide\ndos respaldos a la vez.
+RespaldoService -> RespaldoRepository : saveAndFlush(respaldo)
+RespaldoRepository -> BD : INSERT en respaldos, estado EN_CURSO
+note over BD : ux_respaldos_un_solo_en_curso
+RespaldoService -> AuditoriaService : registrar("RESPALDO_SOLICITADO", ...)
+RespaldoService --> RespaldoController : RespaldoResponse
+RespaldoController --> P : 202 Accepted
+P --> A : muestra el respaldo en curso
+group En segundo plano
+RespaldoService -> GeneradorRespaldo : generar(...)
+GeneradorRespaldo -> BD : pg_dump con EjecutorPgDump
+GeneradorRespaldo --> RespaldoService : archivo cifrado, tamaño y huella
+RespaldoService -> RespaldoRepository : saveAndFlush(respaldo)
+RespaldoRepository -> BD : UPDATE en respaldos, estado COMPLETADO
+RespaldoService -> AuditoriaService : registrarComo("RESPALDO_COMPLETADO", ...)
+note over RespaldoService : Verifica el archivo y aplica la retención.
+end
+
+legend
+RespaldoService no abre una transacción larga: cada escritura usa la suya.
+end legend
+@enduml

@@ -1,0 +1,31 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-025-EE-1 Emitir y anular un certificado: certificado de curso emitido
+
+actor "Responsable\nInstitucional" as A
+participant "Portal web (ARQ-01)\n/portal/certificados/nuevo" as P
+participant "Certificado\nController" as CertificadoController
+participant CertificadoService
+participant AlcanceInstitucional
+participant "Certificado\nRepository" as CertificadoRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige el curso finalizado\ny el tipo de certificado
+P -> CertificadoController : POST /api/certificados
+CertificadoController -> CertificadoService : emitir(request, usuario)
+group Transacción de CertificadoService.emitir
+CertificadoService -> AlcanceInstitucional : verificar(usuario,\ninstitucionId)
+CertificadoService -> CertificadoRepository : findFirstByTipoAndInscripcionCursoIdAndEstado(...)
+CertificadoRepository --> CertificadoService : sin certificado vigente
+note over CertificadoService : Crea el código TIPI y arma el PDF con\nGeneradorPdfCertificado.generar.\nAlmacenamientoArchivos.guardarGenerado\nlo guarda y devuelve su huella SHA-256.
+CertificadoService -> CertificadoRepository : saveAndFlush(certificado)
+CertificadoRepository -> BD : INSERT en certificados,\nestado EMITIDO
+note over BD : ux_cert_curso_vigente\ntrg_certificados_validar
+CertificadoService -> AuditoriaService : registrar(\n"CERTIFICADO_EMITIDO", ...)
+end
+CertificadoService --> CertificadoController : CertificadoResponse
+CertificadoController --> P : 201 Created con Location
+P --> A : muestra el certificado\ncon su código y su descarga
+@enduml

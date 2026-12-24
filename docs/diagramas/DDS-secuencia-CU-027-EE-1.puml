@@ -1,0 +1,32 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-027-EE-1 Generar y exportar un reporte: reporte de matrícula exportado
+
+actor "Coordinador\nTIPI 3.0" as A
+participant "Portal web (ARQ-01)\n/portal/reportes" as P
+participant ReporteController
+participant "ReporteMatricula\nService" as ReporteMatriculaService
+participant ClubService
+participant ApoyoReportes
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige el reporte, el\nperíodo y el formato
+P -> ReporteController : GET /api/reportes\n/matricula
+ReporteController -> ReporteMatriculaService : resumen(formato, periodoId,\ninstitucionId, usuario)
+ReporteMatriculaService -> ClubService : listar(filtros,\npagina, tamano, usuario)
+ClubService -> BD : SELECT en clubes, según\nel alcance del usuario
+note over ReporteMatriculaService : Suma los integrantes con InscripcionService\ny los cursos con CursoService.
+ReporteMatriculaService -> ApoyoReportes : institucion(...)
+ReporteMatriculaService -> ApoyoReportes : generar(\ndocumento, formato)
+ApoyoReportes --> ReporteMatriculaService : archivo PDF o XLSX
+ReporteMatriculaService -> AuditoriaService : registrar(\n"REPORTE_EXPORTADO", ...)
+ReporteMatriculaService --> ReporteController : ArchivoReporte
+ReporteController --> P : 200 OK con el\narchivo adjunto
+P --> A : descarga el reporte
+
+legend
+ReporteMatriculaService no abre una transacción: cada consulta y la auditoría usan la suya.
+end legend
+@enduml

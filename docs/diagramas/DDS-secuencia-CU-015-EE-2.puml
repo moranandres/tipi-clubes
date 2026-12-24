@@ -1,0 +1,36 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-015-EE-2 Resolver una solicitud de inscripción: último cupo ya ocupado
+
+actor "Responsable\nInstitucional" as A
+participant "Portal web (ARQ-01)\n/portal/solicitudes/{id}" as P
+participant "Solicitud\nInscripcion\nController" as SolicitudInscripcionController
+participant "Solicitud\nInscripcionService" as SolicitudInscripcionService
+participant AlcanceInstitucional
+participant "Solicitud\nInscripcion\nRepository" as SolicitudInscripcionRepository
+participant "Inscripcion\nRepository" as InscripcionRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : aprueba cuando otra\npersona ocupó el último cupo
+P -> SolicitudInscripcionController : PATCH /api/solicitudes-inscripcion\n/{id}/aprobacion
+SolicitudInscripcionController -> SolicitudInscripcionService : aprobar(id, request, usuario)
+group Transacción de SolicitudInscripcionService.aprobar
+SolicitudInscripcionService -> SolicitudInscripcionRepository : bloquear(id)
+SolicitudInscripcionService -> AlcanceInstitucional : verificar(usuario,\ninstitucionId)
+SolicitudInscripcionService -> InscripcionRepository : findByEstudianteIdAndClubId(\nestudianteId, clubId)
+SolicitudInscripcionService -> InscripcionRepository : saveAndFlush(inscripcion)
+InscripcionRepository -> BD : INSERT en inscripciones
+note over BD : trg_inscripciones_cupo bloquea\nel club y cuenta a sus integrantes:\nel cupo está lleno
+BD --> InscripcionRepository : error 23TP1
+InscripcionRepository --> SolicitudInscripcionService : DataIntegrityViolationException
+note over SolicitudInscripcionService : La transacción se revierte completa.
+end
+SolicitudInscripcionService --> SolicitudInscripcionController : DataIntegrityViolationException
+SolicitudInscripcionController --> P : 409 Conflict
+P --> A : muestra que el club\nalcanzó su cupo máximo
+
+legend
+GlobalExceptionHandler devuelve el mensaje del disparador. La solicitud sigue EN_REVISION y no queda registro de aprobación.
+end legend
+@enduml

@@ -1,0 +1,39 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-001-EE-3 Iniciar sesión: bloqueo temporal
+
+actor "Usuario\ncon cuenta" as A
+participant "Portal web (ARQ-01)\n/login" as P
+participant AuthController
+participant AuthService
+participant BloqueoPorCuentaEIp
+participant UsuarioRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : falla el último\nintento permitido
+P -> AuthController : POST /api/auth/login
+AuthController -> AuthService : login(request, ip)
+group Transacción de AuthService.login
+AuthService -> UsuarioRepository : buscarPorIdentificador(\nusername)
+UsuarioRepository -> BD : SELECT en usuarios
+AuthService -> BloqueoPorCuentaEIp : comprobar(cuenta, ip)
+note over AuthService : La contraseña no coincide.
+AuthService -> AuditoriaService : registrarComo(\n"LOGIN_FALLIDO", ...)
+AuthService -> BloqueoPorCuentaEIp : registrarFallo(cuenta,\nip, cuentaExistente)
+BloqueoPorCuentaEIp --> AuthService : bloqueo nuevo
+AuthService -> AuditoriaService : registrarComo(\n"CUENTA_BLOQUEADA", ...)
+AuthService -> BloqueoPorCuentaEIp : bloqueoRecienAplicado()
+BloqueoPorCuentaEIp --> AuthService : DemasiadasSolicitudesException
+end
+AuthService --> AuthController : DemasiadasSolicitudesException
+AuthController --> P : 429 Too Many Requests\ncon Retry-After
+P --> A : indica cuánto debe esperar
+
+legend
+LimitePorIp comprueba y cuenta los fallos de toda la conexión.
+El bloqueo es por cuenta y conexión: el dueño de la cuenta puede entrar desde otra.
+Mientras dura, comprobar(cuenta, ip) responde 429 sin revisar la contraseña.
+end legend
+@enduml

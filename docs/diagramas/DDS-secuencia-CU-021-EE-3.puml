@@ -1,0 +1,32 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-021-EE-3 Adjuntar evidencias: fotografía sin autorización de uso de imagen
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/evidencias/nueva" as P
+participant EvidenciaController
+participant EvidenciaService
+participant EvidenciaRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : etiqueta en la fotografía a\nun estudiante sin autorización
+P -> EvidenciaController : POST /api/actividades\n/{id}/evidencias
+EvidenciaController -> EvidenciaService : registrar(id, request,\narchivo, usuario)
+group Transacción de EvidenciaService.registrar
+EvidenciaService -> EvidenciaRepository : bloquearActividad(actividadId)
+EvidenciaRepository -> BD : SELECT FOR NO KEY\nUPDATE en actividades
+EvidenciaService -> EvidenciaRepository : integrantesEnFecha(clubId,\nestudianteIds, fecha)
+EvidenciaService -> EvidenciaRepository : conAutorizacionDeImagen(\nestudianteIds)
+EvidenciaRepository -> BD : SELECT en autorizaciones_estudiante,\nUSO_IMAGEN otorgada
+BD --> EvidenciaRepository : falta un estudiante
+EvidenciaRepository --> EvidenciaService : solo los autorizados
+end
+EvidenciaService --> EvidenciaController : ApiException BAD_REQUEST
+EvidenciaController --> P : 400 Bad Request
+P --> A : indica qué estudiante\nno tiene la autorización
+
+legend
+El archivo no llega a guardarse. La base repite la regla con trg_evidencia_estudiantes_validar.
+end legend
+@enduml

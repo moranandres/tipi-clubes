@@ -1,0 +1,36 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-006-EE-2 Registrar y actualizar una institución: código AMIE duplicado
+
+actor "Administrador" as A
+participant "Portal web (ARQ-01)\n/portal/instituciones/nueva" as P
+participant "Institucion\nController" as InstitucionController
+participant InstitucionService
+participant "Institucion\nRepository" as InstitucionRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : registra un código\nAMIE que ya existe
+P -> InstitucionController : POST /api/instituciones
+InstitucionController -> InstitucionService : crear(request)
+group Transacción de InstitucionService.crear
+InstitucionService -> InstitucionRepository : existsByCodigoAmie(codigoAmie)
+InstitucionRepository -> BD : SELECT en instituciones
+alt el código ya está registrado
+InstitucionRepository --> InstitucionService : existe
+InstitucionService --> InstitucionController : ApiException CONFLICT
+else otra persona lo registra al mismo tiempo
+InstitucionRepository --> InstitucionService : no existe
+InstitucionService -> InstitucionRepository : saveAndFlush(institucion)
+InstitucionRepository -> BD : INSERT en instituciones
+BD --> InstitucionRepository : rechaza uq_instituciones_amie
+InstitucionService --> InstitucionController : DataIntegrityViolationException
+end
+end
+InstitucionController --> P : 409 Conflict
+P --> A : muestra que el código ya existe
+
+legend
+GlobalExceptionHandler convierte las dos excepciones en 409. No se guarda la institución.
+end legend
+@enduml

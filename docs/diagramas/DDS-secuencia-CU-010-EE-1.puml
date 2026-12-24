@@ -1,0 +1,35 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-010-EE-1 Cambiar el estado de un club: club activado
+
+actor "Responsable\nInstitucional" as A
+participant "Portal web (ARQ-01)\n/portal/clubes/{id}" as P
+participant ClubController
+participant ClubService
+participant AlcanceInstitucional
+participant ClubRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige el estado ACTIVO
+P -> ClubController : PATCH /api/clubes/{id}/estado
+ClubController -> ClubService : cambiarEstado(id,\nrequest, usuario)
+group Transacción de ClubService.cambiarEstado
+ClubService -> ClubRepository : bloquear(id)
+ClubRepository -> BD : SELECT FOR UPDATE en clubes
+ClubService -> AlcanceInstitucional : verificar(usuario,\ninstitucionId)
+note over ClubService : La transición es válida\ny el docente está activo.\nClubCambioEstadoRepository.prepararContexto\nentrega a la base el motivo y el usuario.
+ClubService -> ClubRepository : saveAndFlush(club)
+ClubRepository -> BD : UPDATE en clubes
+note over BD : trg_clubes_cambio_estado\nguarda el cambio en\nclub_cambios_estado
+ClubService -> AuditoriaService : registrar(\n"CLUB_ESTADO_CAMBIADO", ...)
+end
+ClubService --> ClubController : ClubResponse
+ClubController --> P : 200 OK
+P --> A : muestra el estado\nnuevo y su historial
+
+legend
+Para cerrar un club, ClubService llama antes a CierreClubService.preparar, que responde 409 si quedan pendientes.
+end legend
+@enduml

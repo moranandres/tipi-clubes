@@ -1,0 +1,36 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-023-EE-1 Consultar el seguimiento: resumen del período
+
+actor "Coordinador\nTIPI 3.0" as A
+participant "Portal web (ARQ-01)\n/portal/seguimiento" as P
+participant "Seguimiento\nController" as SeguimientoController
+participant SeguimientoService
+participant AlcanceInstitucional
+participant "Parametros\nSeguimientoService" as ParametrosSeguimientoService
+participant "Seguimiento\nRepository" as SeguimientoRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : abre el seguimiento\ndel período
+P -> SeguimientoController : GET /api/seguimiento\n/resumen
+SeguimientoController -> SeguimientoService : resumen(periodoId, institucionId,\ndesde, hasta, usuario)
+group Transacción de SeguimientoService.resumen
+SeguimientoService -> AlcanceInstitucional : esGlobal(usuario)
+AlcanceInstitucional --> SeguimientoService : ve todas las\ninstituciones
+SeguimientoService -> ParametrosSeguimientoService : vigentes()
+ParametrosSeguimientoService --> SeguimientoService : umbrales y\ndías de gracia
+SeguimientoService -> SeguimientoRepository : actividadesDelAlcance(...)
+SeguimientoRepository -> BD : SELECT en actividades\ny asistencias
+SeguimientoService -> SeguimientoRepository : clubesDelAlcance(...)
+SeguimientoRepository -> BD : SELECT en clubes
+note over SeguimientoService : Calcula el cumplimiento y la asistencia,\ny asigna el estado de cada club.
+end
+SeguimientoService --> SeguimientoController : ResumenSeguimientoResponse
+SeguimientoController --> P : 200 OK
+P --> A : muestra los indicadores\ny los clubes en riesgo
+
+legend
+El Responsable solo ve su institución y el Docente, los clubes que coordina.
+end legend
+@enduml

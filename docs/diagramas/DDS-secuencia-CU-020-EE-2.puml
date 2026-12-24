@@ -1,0 +1,44 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-020-EE-2 Registrar la asistencia: asistencia repetida de la misma sesión
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/asistencia/{actividadId}" as P
+participant AsistenciaController
+participant AsistenciaService
+participant AsistenciaRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : guarda de nuevo la planilla de la sesión
+P -> AsistenciaController : PUT /api/actividades/{id}/asistencia
+AsistenciaController -> AsistenciaService : registrar(id, request, usuario)
+group Transacción de AsistenciaService.registrar
+AsistenciaService -> AsistenciaRepository : bloquearActividad(actividadId)
+AsistenciaRepository -> BD : SELECT FOR NO KEY UPDATE en actividades
+AsistenciaService -> AsistenciaRepository : findByActividadId(actividadId)
+AsistenciaRepository --> AsistenciaService : registros que ya existen
+alt los estados y las observaciones son iguales
+AsistenciaService --> AsistenciaController : la misma planilla, sin guardar nada
+AsistenciaController --> P : 200 OK
+else algo cambia y no se indica el motivo
+AsistenciaService --> AsistenciaController : ApiException BAD_REQUEST
+AsistenciaController --> P : 400 Bad Request
+else algo cambia y se indica el motivo
+AsistenciaService -> AsistenciaRepository : saveAll(corregidas)
+AsistenciaService -> AsistenciaRepository : flush()
+AsistenciaRepository -> BD : UPDATE en asistencias
+note over BD : trg_asistencias_correccion guarda\nel cambio en asistencia_correcciones
+AsistenciaService -> AuditoriaService : registrar("ASISTENCIA_CORREGIDA", ...)
+AsistenciaService --> AsistenciaController : PlanillaAsistenciaResponse
+AsistenciaController --> P : 200 OK
+end
+end
+P --> A : muestra la planilla o el mensaje de error
+
+legend
+Nunca se crea un segundo registro: si dos peticiones insertaran al mismo estudiante,
+uq_asistencias_actividad_estudiante lo impide y el servicio responde 409.
+end legend
+@enduml

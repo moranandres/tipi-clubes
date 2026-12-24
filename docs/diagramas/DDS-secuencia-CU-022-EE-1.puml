@@ -1,0 +1,36 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-022-EE-1 Gestionar proyectos y avances: avance de un proyecto registrado
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/avances/nuevo" as P
+participant AvanceController
+participant AvanceService
+participant ProyectoRepository
+participant AvanceRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige el proyecto y describe\nlogros y dificultades
+P -> AvanceController : POST /api/avances
+AvanceController -> AvanceService : registrar(\nrequest, usuario)
+group Transacción de AvanceService.registrar
+AvanceService -> ProyectoRepository : findById(proyectoId)
+ProyectoRepository --> AvanceService : proyecto en\ndesarrollo del club
+note over AvanceService : El docente coordina el club y la fecha\nestá dentro del proyecto y del período.
+AvanceService -> AvanceRepository : duplicados(alcance,\nclubId, fecha, ...)
+AvanceRepository --> AvanceService : ninguno en esa fecha
+AvanceService -> AvanceRepository : saveAndFlush(avance)
+AvanceRepository -> BD : INSERT en avances
+note over BD : ux_avances_proyecto_fecha\ntrg_avances_validar
+AvanceService -> AuditoriaService : registrar(\n"AVANCE_REGISTRADO", ...)
+end
+AvanceService --> AvanceController : AvanceResponse
+AvanceController --> P : 201 Created con Location
+P --> A : muestra el avance\ndel proyecto
+
+legend
+El proyecto se crea antes con POST /api/proyectos, que atiende ProyectoService.crear.
+end legend
+@enduml

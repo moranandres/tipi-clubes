@@ -1,0 +1,33 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-013-EE-2 Registrar la autorización del representante: documento anterior a la revocación
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/autorizaciones/{estudianteId}/{tipo}" as P
+participant "Autorizacion\nController" as AutorizacionController
+participant AutorizacionService
+participant AlcanceInstitucional
+participant EstudianteRepository
+participant "Autorizacion\nRepository" as AutorizacionRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige OTORGADA sin\ncargar un documento nuevo
+P -> AutorizacionController : PUT /api/estudiantes/{estudianteId}\n/autorizaciones/{tipo}
+AutorizacionController -> AutorizacionService : actualizar(estudianteId,\ntipo, request, usuario)
+group Transacción de AutorizacionService.actualizar
+AutorizacionService -> EstudianteRepository : findById(estudianteId)
+AutorizacionService -> AlcanceInstitucional : verificar(usuario,\ninstitucionId)
+AutorizacionService -> AutorizacionRepository : findByEstudianteIdAndTipo(\nestudianteId, tipo)
+AutorizacionRepository -> BD : SELECT en\nautorizaciones_estudiante
+BD --> AutorizacionRepository : documento cargado\nantes de revocadoEn
+note over AutorizacionService : El documento es el de la autorización revocada:\nno sirve para otorgarla de nuevo.
+end
+AutorizacionService --> AutorizacionController : ApiException CONFLICT
+AutorizacionController --> P : 409 Conflict
+P --> A : pide cargar un\ndocumento firmado nuevo
+
+legend
+Si carga el mismo archivo otra vez, cargarDocumento compara la huella y también responde 409.
+end legend
+@enduml
