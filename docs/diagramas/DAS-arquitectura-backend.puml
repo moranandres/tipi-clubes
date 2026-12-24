@@ -1,0 +1,54 @@
+@startuml
+!include estilo.puml
+title DAS - Arquitectura del backend: componentes ARQ-02 a ARQ-10 y sus dependencias
+hide stereotype
+
+[ARQ-08 Reportes y consultas\nreportes, panel, opciones, publico] <<..tipi.reportes..>> <<..tipi.panel..>> <<..tipi.opciones..>> <<..tipi.publico..>> as ARQ08
+[ARQ-07 Competencias y certificados\ncompetencias, certificados] <<..tipi.competencias..>> <<..tipi.certificados..>> as ARQ07
+[ARQ-06 Actividades y seguimiento\nactividades, asistencias, evidencias,\nproyectos, avances, seguimiento] <<..tipi.actividades..>> <<..tipi.asistencias..>> <<..tipi.evidencias..>> <<..tipi.proyectos..>> <<..tipi.avances..>> <<..tipi.seguimiento..>> as ARQ06
+[ARQ-05 Estudiantes y matrícula\nestudiantes, inscripciones,\nretiros, historial] <<..tipi.estudiantes..>> <<..tipi.inscripciones..>> <<..tipi.retiros..>> <<..tipi.historial..>> as ARQ05
+[ARQ-04 Clubes y cursos\nclubes, cursos, catalogo] <<..tipi.clubes..>> <<..tipi.cursos..>> <<..tipi.catalogo..>> as ARQ04
+[ARQ-03 Administración institucional\ninstituciones, periodos, docentes] <<..tipi.instituciones..>> <<..tipi.periodos..>> <<..tipi.docentes..>> as ARQ03
+[ARQ-02 Seguridad y cuentas\nauth, security, usuarios, recuperacion] <<..tipi.auth..>> <<..tipi.security..>> <<..tipi.usuarios..>> <<..tipi.recuperacion..>> as ARQ02
+[ARQ-09 Respaldos y avisos\nrespaldos, correo] <<..tipi.respaldos..>> <<..tipi.correo..>> as ARQ09
+[ARQ-10 Servicios transversales\nauditoria, almacenamiento,\ncommon, config] <<..tipi.auditoria..>> <<..tipi.almacenamiento..>> <<..tipi.common..>> <<..tipi.config..>> as ARQ10
+
+ARQ08 --> ARQ02
+ARQ08 --> ARQ03
+ARQ08 --> ARQ04
+ARQ08 --> ARQ05
+ARQ08 --> ARQ06
+ARQ08 --> ARQ07
+ARQ08 --> ARQ10
+ARQ07 --> ARQ02
+ARQ07 --> ARQ03
+ARQ07 --> ARQ04
+ARQ07 --> ARQ05
+ARQ07 --> ARQ09
+ARQ07 --> ARQ10
+ARQ06 --> ARQ02
+ARQ06 --> ARQ03
+ARQ06 --> ARQ04
+ARQ06 --> ARQ05
+ARQ06 --> ARQ10
+ARQ05 --> ARQ02
+ARQ05 --> ARQ03
+ARQ05 --> ARQ04
+ARQ05 --> ARQ06
+ARQ05 --> ARQ07
+ARQ05 --> ARQ10
+ARQ04 --> ARQ02
+ARQ04 --> ARQ03
+ARQ04 --> ARQ06
+ARQ04 --> ARQ10
+ARQ03 --> ARQ02
+ARQ03 --> ARQ04
+ARQ03 --> ARQ10
+ARQ02 --> ARQ03
+ARQ02 --> ARQ09
+ARQ02 --> ARQ10
+ARQ09 --> ARQ02
+ARQ09 --> ARQ10
+ARQ10 --> ARQ02
+ARQ10 --> ARQ09
+@enduml

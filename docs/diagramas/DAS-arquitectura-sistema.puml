@@ -1,0 +1,37 @@
+@startuml
+!include estilo.puml
+title DAS - Arquitectura del sistema
+skinparam ranksep 50
+skinparam nodesep 45
+
+actor "Usuario con navegador" as navegador
+component "ARQ-12 Proxy inverso\nCaddy: HTTPS, límites y cabeceras" as ARQ12
+component "ARQ-01 Portal web\nNext.js: páginas, acciones del servidor\ny rutas intermedias" as ARQ01
+component "ARQ-02 a ARQ-10 Backend\nSpring Boot: API REST, seguridad,\nreglas de negocio y tareas programadas" as BACKEND
+database "ARQ-11 Base de datos\nPostgreSQL: tablas, restricciones,\ndisparadores y vistas" as ARQ11
+folder "Archivos\nevidencias, autorizaciones\ny certificados" as archivos
+folder "Respaldos cifrados" as respaldos
+cloud "Emisor de certificados\nHTTPS" as acme
+cloud "Servidor SMTP" as smtp
+cloud "Almacenamiento externo\nde respaldos" as externo
+
+navegador --> ARQ12 : HTTPS\npáginas y formularios
+ARQ12 -right-> acme : ACME
+ARQ12 --> ARQ01 : HTTP 3000\nreverse_proxy
+ARQ01 --> BACKEND : HTTP 8080, JSON en /api\nAuthorization: Bearer
+BACKEND --> ARQ11 : JDBC 5432\nJPA y Flyway
+BACKEND --> archivos : sistema de archivos\nAPP_STORAGE_DIR
+BACKEND --> respaldos : sistema de archivos\npg_dump cifrado
+BACKEND -right-> smtp : SMTP con STARTTLS\navisos y recuperación
+respaldos --> externo : HTTPS, cada hora\ncopia desde el servidor
+
+note left of ARQ01
+  El navegador nunca llama a la API:
+  el portal guarda el JWT en una
+  cookie httpOnly y hace la llamada.
+end note
+note left of archivos
+  PostgreSQL guarda solo
+  metadatos y rutas.
+end note
+@enduml

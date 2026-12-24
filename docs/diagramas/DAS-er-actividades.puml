@@ -1,0 +1,132 @@
+@startuml
+!include estilo.puml
+title DAS - Entidad-relación: Actividades y asistencia
+skinparam ranksep 40
+skinparam nodesep 25
+hide circle
+hide empty members
+
+entity "actividades" as actividades {
+  * id : bigint <<PK>>
+  --
+  * club_id : bigint <<FK>>
+  * institucion_id : bigint <<FK>>
+  curso_id : bigint <<FK>>
+  * responsable_id : bigint <<FK>>
+  * fecha : date
+  * hora_inicio : time
+  * hora_fin : time
+  * tema : varchar(200)
+  * objetivo : text
+  descripcion : text
+  lugar : varchar(150)
+  * estado : varchar(15)
+  resumen_ejecucion : text
+  observaciones : text
+  ejecutada_por : bigint <<FK usuarios>>
+  fecha_registro_ejecucion : timestamptz
+  motivo_cancelacion : varchar(500)
+  cancelada_por : bigint <<FK usuarios>>
+  fecha_cancelacion : timestamptz
+  * creado_por : bigint <<FK usuarios>>
+  * created_at : timestamptz
+  * actualizado_en : timestamptz
+}
+
+entity "actividad_contenidos" as actividad_contenidos {
+  * actividad_id : bigint <<PK>> <<FK>>
+  * contenido_id : integer <<PK>> <<FK>>
+}
+
+entity "actividad_reprogramaciones" as actividad_reprogramaciones {
+  * id : bigint <<PK>>
+  --
+  * actividad_id : bigint <<FK>>
+  * fecha_anterior : date
+  * hora_inicio_anterior : time
+  * hora_fin_anterior : time
+  * fecha_nueva : date
+  * hora_inicio_nueva : time
+  * hora_fin_nueva : time
+  * motivo : varchar(500)
+  * registrado_por : bigint <<FK usuarios>>
+  * fecha_registro : timestamptz
+}
+
+entity "catalogo_contenidos" as catalogo_contenidos {
+  * id : integer <<PK>>
+  --
+  * tipo : varchar(15)
+  * nombre : varchar(100)
+  descripcion : varchar(255)
+  * activo : boolean
+  * created_at : timestamptz
+  --
+  {field} UK (tipo, nombre)
+}
+
+entity "asistencias" as asistencias {
+  * id : bigint <<PK>>
+  --
+  * actividad_id : bigint <<FK>>
+  * club_id : bigint <<FK>>
+  * estudiante_id : bigint <<FK>>
+  * inscripcion_id : bigint <<FK>>
+  * estado : varchar(12)
+  observacion : varchar(500)
+  * registrado_por : bigint <<FK usuarios>>
+  * fecha_registro : timestamptz
+  corregido_por : bigint <<FK usuarios>>
+  fecha_correccion : timestamptz
+  motivo_correccion : varchar(500)
+  --
+  {field} UK (actividad_id, estudiante_id)
+}
+
+entity "asistencia_correcciones" as asistencia_correcciones {
+  * id : bigint <<PK>>
+  --
+  * asistencia_id : bigint <<FK>>
+  * estado_anterior : varchar(12)
+  * estado_nuevo : varchar(12)
+  observacion_anterior : varchar(500)
+  observacion_nueva : varchar(500)
+  * motivo : varchar(500)
+  * corregido_por : bigint <<FK usuarios>>
+  * fecha : timestamptz
+}
+
+entity "parametros_seguimiento" as parametros_seguimiento {
+  * id : smallint <<PK>>
+  --
+  * dias_gracia_registro : smallint
+  * umbral_adecuado : numeric(4,1)
+  * umbral_minimo : numeric(4,1)
+  actualizado_por : bigint <<FK usuarios>>
+  * actualizado_en : timestamptz
+}
+
+entity "clubes" as clubes #line.dashed
+entity "cursos" as cursos #line.dashed
+entity "docentes" as docentes #line.dashed
+entity "inscripciones" as inscripciones #line.dashed
+
+clubes ||--o{ actividades : club_id,\ninstitucion_id
+cursos |o--o{ actividades : curso_id,\nclub_id
+docentes ||--o{ actividades : responsable_id,\ninstitucion_id
+actividades ||--o{ actividad_contenidos : actividad_id
+catalogo_contenidos ||--o{ actividad_contenidos : contenido_id
+actividades ||--o{ actividad_reprogramaciones : actividad_id
+actividades ||--o{ asistencias : actividad_id,\nclub_id
+inscripciones ||--o{ asistencias : inscripcion_id,\nestudiante_id,\nclub_id
+asistencias ||--o{ asistencia_correcciones : asistencia_id
+
+note as aclaraciones
+  El punto negro marca las columnas obligatorias.
+  Borde punteado: tabla de otra área.
+  FK usuarios: quién hizo la acción. Apunta a
+  usuarios y se omite su línea.
+end note
+actividad_contenidos -[hidden]- aclaraciones
+catalogo_contenidos -[hidden]- aclaraciones
+@enduml

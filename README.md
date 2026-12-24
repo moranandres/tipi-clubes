@@ -13,7 +13,8 @@ Sistema web multiinstitucional para administrar, monitorear y evaluar los clubes
 | `backend/` | API REST con Java 17, Spring Boot 4, Spring Security (JWT), Flyway y PostgreSQL. |
 | `web/` | Frontend oficial con Next.js 16 (App Router, Cache Components) y Tailwind CSS 4. Es el único frontend del sistema. |
 | `herramientas/tipos-api/` | Descarga el documento OpenAPI del backend y genera `web/src/lib/api/tipos-api.d.ts`. |
-| `docs/` | Diagnóstico inicial, modelo entidad-relación, scripts SQL de pruebas y los datos ficticios de demostración. |
+| `herramientas/diagramas/` | Valida los diagramas de `docs/diagramas/` y los exporta a SVG y PNG con PlantUML. |
+| `docs/` | Diagnóstico inicial, diagramas de arquitectura en PlantUML (`docs/diagramas/`), scripts SQL de pruebas y los datos ficticios de demostración. |
 
 El antiguo frontend estático (`frontend/`, HTML + Bootstrap servido en el puerto 5500) se retiró en el Paso 4. Sus flujos de contraseña (cambio obligatorio de la clave temporal, recuperación y restablecimiento) viven ahora en `web/` en `/cambiar-clave`, `/recuperar` y `/restablecer`. Los enlaces antiguos `verificar-certificado.html` y `restablecer.html` redirigen a `/verificar` y `/restablecer`.
 
@@ -72,6 +73,7 @@ cd backend
 | Cobertura (JaCoCo) | En todo el backend, sin clases excluidas: 80 % de instrucciones y 60 % de ramas. | `backend/target/site/jacoco/index.html` |
 | Análisis estático (SpotBugs) | Ningún aviso de prioridad media o alta fuera de `backend/spotbugs-exclusiones.xml`. | `backend/target/spotbugsXml.xml` |
 | Capas (ArchUnit) | Las reglas de `ArquitecturaTest`, que corren con las demás pruebas. | Mensaje de la prueba en la consola |
+| Diagramas | Que `docs/diagramas/` coincida con el código y con la base (ver «Diagramas»). | Mensaje de la prueba en la consola |
 
 Reglas de capas:
 
@@ -90,7 +92,7 @@ Los umbrales se comprueban solo en `verify`. Para el trabajo diario siguen dispo
 
 `./mvnw test` corre las pruebas (incluidas las reglas de capas) y genera el reporte de cobertura sin exigir el umbral. `./mvnw -DskipTests package` produce el `.jar` sin ejecutar ningún control; es lo que usa `backend/Dockerfile`.
 
-- 33 archivos de prueba levantan el contexto de Spring Boot con `@SpringBootTest`. Todos usan `@ActiveProfiles("test")`, salvo `ArranqueProduccionTest`, que comprueba el arranque con el perfil `prod` sobre la misma base `tipi_clubes_test`. Las demás pruebas no necesitan la base de datos.
+- 34 archivos de prueba levantan el contexto de Spring Boot con `@SpringBootTest`. Todos usan `@ActiveProfiles("test")`, salvo `ArranqueProduccionTest`, que comprueba el arranque con el perfil `prod` sobre la misma base `tipi_clubes_test`. Las demás pruebas no necesitan la base de datos.
 - Si SpotBugs no consigue analizar una clase, la construcción no falla: queda anotado en la línea `<Errors ... errors='0'>` de `spotbugsXml.xml`, que debe seguir en 0.
 - El perfil `test` fija la URL `jdbc:postgresql://localhost:5432/tipi_clubes_test`. El usuario y la clave toman `postgres` y la clave local por defecto, ajustables con `TIPI_TEST_DB_USERNAME` y `TIPI_TEST_DB_PASSWORD`.
 - `ProteccionBaseDePruebas` detiene cualquier contexto de prueba cuya base no termine en `_test`, incluso si alguien define `SPRING_DATASOURCE_URL` en la consola, antes de abrir la conexión.
@@ -123,7 +125,7 @@ Nadie sube cambios directamente a `main`: cada cambio sale de una rama corta y v
    ```
 
 3. Subir la rama y abrir el pull request con la plantilla. Cada issue que resuelve va en su propia línea `Closes #N`: GitHub solo reconoce la palabra en inglés y lo cierra al unir.
-4. Unir con merge commit cuando los tres controles estén en verde y la rama esté al día con `main`.
+4. Unir con merge commit cuando los cuatro controles estén en verde y la rama esté al día con `main`.
 
 Los defectos se registran con el formulario «Defecto» de GitHub. El repositorio es público: ni el issue ni el pull request llevan claves, datos de estudiantes o detalles de una vulnerabilidad sin corregir.
 
@@ -134,8 +136,41 @@ Los defectos se registran con el formulario «Defecto» de GitHub. El repositori
 | Backend | `./mvnw verify` con Java 17 y una base PostgreSQL 16.16 nueva, sin pruebas omitidas y con `errors='0'` en `spotbugsXml.xml`. | `./mvnw verify` en `backend/` |
 | Web | Que `tipos-api.d.ts` corresponda a `openapi.json`, lint, tipos y build, con la versión de Node de `web/Dockerfile`. | `npm run generar` en `herramientas/tipos-api/` y los cuatro comandos de `web/` de la sección anterior |
 | Imágenes | Que `backend/Dockerfile` y `web/Dockerfile` se construyan desde cero. | `docker build backend` y `docker build web` |
+| Diagramas | Que los `.puml` no tengan errores de sintaxis y se puedan exportar a SVG y PNG. | `node herramientas/diagramas/generar.mjs --comprobar` |
 
-La regla de `main` depende de los nombres Backend, Web e Imágenes: si uno cambia en el flujo, hay que cambiarlo también en la regla. El resumen de cada ejecución muestra el número de pruebas y la cobertura, y los reportes del backend se pueden descargar durante 14 días.
+La regla de `main` depende de los nombres Backend, Web, Imágenes y Diagramas: si uno cambia en el flujo, hay que cambiarlo también en la regla. El resumen de cada ejecución muestra el número de pruebas y la cobertura, y los reportes del backend y las imágenes de los diagramas se pueden descargar durante 14 días.
+
+### Diagramas
+
+`docs/diagramas/` contiene los diagramas del Documento de Arquitectura del Software en PlantUML. Las imágenes no se guardan en Git: se generan.
+
+| Archivos | Qué muestran |
+| --- | --- |
+| `DAS-infraestructura.puml` | Servidor, contenedores, puertos, volúmenes y servicios externos. |
+| `DAS-arquitectura-sistema.puml` | Portal, backend, base de datos, proxy y sus conexiones. |
+| `DAS-arquitectura-backend.puml` | Componentes ARQ-02 a ARQ-10 y sus dependencias reales. |
+| `DAS-arquitectura-ARQ-*.puml` | Interior de los seis componentes principales. |
+| `DAS-er-general.puml` y `DAS-er-*.puml` | Las 41 tablas en una vista general y con sus columnas en seis áreas. |
+| `DAS-estados-*.puml` | Estados y transiciones de diez entidades. |
+| `DAS-control-de-acceso.puml` | Recorrido de una petición y código HTTP de cada rechazo. |
+| `DAS-condiciones-frontera*.puml` | Arranque y apagado, sesión y manejo de errores. |
+
+El generador necesita Node.js y Java 17 o superior. La primera vez descarga PlantUML y comprueba su SHA-256; los diagramas no salen del equipo:
+
+```powershell
+node herramientas/diagramas/generar.mjs --comprobar
+node herramientas/diagramas/generar.mjs --salida herramientas/diagramas/salida
+```
+
+`./mvnw verify` falla si un diagrama deja de coincidir con el sistema, y el mensaje dice qué archivo cambiar:
+
+| Cambio | Diagrama que se actualiza | Prueba que avisa |
+| --- | --- | --- |
+| Migración con tablas, columnas o claves | `DAS-er-*.puml` del área y, si cambia una tabla o una relación, `DAS-er-general.puml` | `DiagramaEntidadRelacionTest` |
+| Módulo nuevo o dependencia nueva entre componentes | `DAS-arquitectura-backend.puml` | `DiagramaDeArquitecturaTest` |
+| Estado nuevo, o transición nueva de un club o un curso | `DAS-estados-*.puml` | `DiagramasDeEstadosTest` |
+
+Los demás diagramas no tienen prueba: revíselos al cambiar el despliegue, la seguridad, el manejo de errores, las transiciones de las otras entidades o las clases de un componente.
 
 ### Deuda técnica conocida
 
@@ -303,6 +338,7 @@ Todas las imágenes tienen versión y digest fijos: no cambian hasta que alguien
 | Node.js 24 | `IMAGEN_NODE` en `web/Dockerfile` | Docker Hub y el blog de Node.js |
 | Acciones de GitHub | SHA de cada `uses` en `.github/workflows/integracion-continua.yml`, con la versión en el nombre del paso | Las versiones publicadas de cada acción y `git ls-remote --tags` |
 | Java 17 | `IMAGEN_JDK` e `IMAGEN_JRE` en `backend/Dockerfile` | Docker Hub (`eclipse-temurin`) |
+| PlantUML | `VERSION` y `SUMA_ESPERADA` en `herramientas/diagramas/generar.mjs` | Las versiones publicadas de PlantUML en GitHub |
 | `pg_dump` 16 | `PG_DUMP_MINIMO` en `backend/Dockerfile` | La misma versión que `db` |
 | Next.js y React | `web/package.json` | `npm audit` y `npm outdated` en `web/` y `herramientas/tipos-api/` |
 | Spring Boot y librerías de Java | `backend/pom.xml` | Notas de Spring Boot y [osv.dev](https://osv.dev) |

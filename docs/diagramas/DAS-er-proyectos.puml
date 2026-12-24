@@ -1,0 +1,147 @@
+@startuml
+!include estilo.puml
+title DAS - Entidad-relación: Evidencias, proyectos y avances
+skinparam ranksep 30
+skinparam nodesep 20
+hide circle
+hide empty members
+
+entity "evidencias" as evidencias {
+  * id : bigint <<PK>>
+  --
+  * actividad_id : bigint <<FK>>
+  * club_id : bigint <<FK>>
+  * institucion_id : bigint <<FK>>
+  * tipo : varchar(12)
+  * titulo : varchar(150)
+  * descripcion : varchar(1000)
+  * fecha_evidencia : date
+  url : varchar(500)
+  archivo_ruta : varchar(500)
+  archivo_nombre : varchar(150)
+  archivo_tipo : varchar(50)
+  archivo_tamano : bigint
+  archivo_hash : varchar(64)
+  * sin_estudiantes_identificables : boolean
+  * estado : varchar(10)
+  * registrado_por : bigint <<FK usuarios>>
+  * fecha_registro : timestamptz
+  * actualizado_en : timestamptz
+  motivo_retiro : varchar(500)
+  retirada_por : bigint <<FK usuarios>>
+  fecha_retiro : timestamptz
+  archivo_eliminado_en : timestamptz
+  --
+  {field} UK parcial (actividad_id, url)
+  {field} UK parcial (actividad_id, archivo_hash)
+}
+
+entity "evidencia_estudiantes" as evidencia_estudiantes {
+  * evidencia_id : bigint <<PK>> <<FK>>
+  * estudiante_id : bigint <<PK>> <<FK>>
+}
+
+entity "proyectos" as proyectos {
+  * id : bigint <<PK>>
+  --
+  * club_id : bigint <<FK>>
+  * institucion_id : bigint <<FK>>
+  * docente_id : bigint <<FK>>
+  * tipo : varchar(12)
+  * titulo : varchar(150)
+  * objetivo : varchar(1000)
+  descripcion : varchar(4000)
+  * fecha_inicio : date
+  fecha_fin_prevista : date
+  * estado : varchar(15)
+  resultado_final : varchar(2000)
+  fecha_finalizacion : date
+  finalizado_por : bigint <<FK usuarios>>
+  motivo_cancelacion : varchar(500)
+  cancelado_por : bigint <<FK usuarios>>
+  fecha_cancelacion : timestamptz
+  * creado_por : bigint <<FK usuarios>>
+  * fecha_registro : timestamptz
+  * actualizado_en : timestamptz
+  --
+  {field} UK parcial (club_id, titulo)
+}
+
+entity "proyecto_integrantes" as proyecto_integrantes {
+  * proyecto_id : bigint <<PK>> <<FK>>
+  * estudiante_id : bigint <<PK>> <<FK>>
+}
+
+entity "proyecto_evidencias" as proyecto_evidencias {
+  * proyecto_id : bigint <<PK>> <<FK>>
+  * evidencia_id : bigint <<PK>> <<FK>>
+}
+
+entity "avances" as avances {
+  * id : bigint <<PK>>
+  --
+  * club_id : bigint <<FK>>
+  * institucion_id : bigint <<FK>>
+  * alcance : varchar(10)
+  estudiante_id : bigint <<FK>>
+  proyecto_id : bigint <<FK>>
+  actividad_id : bigint <<FK>>
+  * fecha : date
+  * resultados : varchar(2000)
+  logros : varchar(2000)
+  dificultades : varchar(2000)
+  proximos_pasos : varchar(1000)
+  porcentaje_avance : smallint
+  * estado : varchar(10)
+  * registrado_por : bigint <<FK usuarios>>
+  * fecha_registro : timestamptz
+  * actualizado_en : timestamptz
+  motivo_anulacion : varchar(500)
+  anulado_por : bigint <<FK usuarios>>
+  fecha_anulacion : timestamptz
+  --
+  {field} UK parcial (club_id, estudiante_id, fecha)
+  {field} UK parcial (club_id, fecha)
+  {field} UK parcial (proyecto_id, fecha)
+}
+
+entity "avance_competencias" as avance_competencias {
+  * avance_id : bigint <<PK>> <<FK>>
+  * contenido_id : integer <<PK>> <<FK>>
+  --
+  * nivel : varchar(12)
+}
+
+entity "actividades" as actividades #line.dashed
+entity "catalogo_contenidos" as catalogo_contenidos #line.dashed
+entity "clubes" as clubes #line.dashed
+entity "docentes" as docentes #line.dashed
+entity "estudiantes" as estudiantes #line.dashed
+
+actividades ||--o{ evidencias : actividad_id,\nclub_id
+clubes ||--o{ evidencias : club_id,\ninstitucion_id
+estudiantes ||--o{ evidencia_estudiantes : estudiante_id
+evidencias ||--o{ evidencia_estudiantes : evidencia_id
+clubes ||--o{ proyectos : club_id,\ninstitucion_id
+docentes ||--o{ proyectos : docente_id,\ninstitucion_id
+estudiantes ||--o{ proyecto_integrantes : estudiante_id
+proyectos ||--o{ proyecto_integrantes : proyecto_id
+evidencias ||--o{ proyecto_evidencias : evidencia_id
+proyectos ||--o{ proyecto_evidencias : proyecto_id
+actividades |o--o{ avances : actividad_id,\nclub_id
+clubes ||--o{ avances : club_id,\ninstitucion_id
+estudiantes |o--o{ avances : estudiante_id,\ninstitucion_id
+proyectos |o--o{ avances : proyecto_id,\nclub_id
+avances ||--o{ avance_competencias : avance_id
+catalogo_contenidos ||--o{ avance_competencias : contenido_id
+
+note as aclaraciones
+  El punto negro marca las columnas obligatorias.
+  Borde punteado: tabla de otra área.
+  FK usuarios: quién hizo la acción. Apunta a
+  usuarios y se omite su línea.
+  UK parcial: única solo para algunos estados o filas.
+end note
+proyecto_evidencias -[hidden]- aclaraciones
+evidencia_estudiantes -[hidden]- aclaraciones
+@enduml

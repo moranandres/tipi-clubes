@@ -1,0 +1,46 @@
+@startuml
+!include estilo.puml
+title DAS - Estados: Inscripción en el club y en el curso
+hide empty description
+
+state "Inscripción en el club" as club {
+  state "ACTIVA" as club_ACTIVA
+  state "RETIRADA" as club_RETIRADA
+  state "TRASLADADA" as club_TRASLADADA
+  state "FINALIZADA" as club_FINALIZADA
+  [*] --> club_ACTIVA : 1. inscribir
+  club_ACTIVA --> club_RETIRADA : 2. retirar
+  club_ACTIVA --> club_FINALIZADA : 3. finalizar
+  club_RETIRADA --> club_ACTIVA : 4. reactivar
+  club_FINALIZADA --> club_ACTIVA : 5. reactivar
+  note bottom of club_TRASLADADA : Previsto, sin transición
+}
+
+state "Inscripción en el curso" as curso {
+  state "ACTIVA" as curso_ACTIVA
+  state "RETIRADA" as curso_RETIRADA
+  state "FINALIZADA" as curso_FINALIZADA
+  [*] --> curso_ACTIVA : 6. inscribir
+  curso_ACTIVA --> curso_RETIRADA : 7. retirar
+  curso_ACTIVA --> curso_FINALIZADA : 8. finalizar
+  curso_RETIRADA --> curso_ACTIVA : 9. reactivar
+}
+
+legend bottom
+|= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
+| 1 | inscribir | ADMIN, RESP_INSTITUCIONAL | Solicitud aprobada; autorización de\n participación y cupo | SolicitudInscripcionService.aprobar,\n fn_validar_apertura_inscripcion,\n fn_validar_autorizacion_inscripcion,\n fn_validar_cupo_club |
+| 2 | retirar | ADMIN, RESP_INSTITUCIONAL | Solicitud de retiro aprobada y sin cursos\n activos | SolicitudRetiroService.aprobar,\n fn_validar_salida_inscripcion |
+| 3 | finalizar | Sistema | El club pasa a CERRADO | trg_clubes_cierre_integrantes |
+| 4 | reactivar | ADMIN, RESP_INSTITUCIONAL | Nueva solicitud aprobada | SolicitudInscripcionService.aprobar |
+| 5 | reactivar | ADMIN, RESP_INSTITUCIONAL | Nueva solicitud aprobada con el club\n reabierto | SolicitudInscripcionService.aprobar |
+| 6 | inscribir | ADMIN, RESP_INSTITUCIONAL | Solicitud aprobada con curso asignado;\n cupo y sin cruce de horario | SolicitudInscripcionService.aprobar,\n fn_validar_inscripcion_curso |
+| 7 | retirar | ADMIN, RESP_INSTITUCIONAL | Retiro aprobado o curso cancelado | SolicitudRetiroService.aprobar,\n CursoService.cambiarEstado |
+| 8 | finalizar | ADMIN, RESP_INSTITUCIONAL | El curso pasa a FINALIZADO | CursoService.cambiarEstado |
+| 9 | reactivar | ADMIN, RESP_INSTITUCIONAL | Nueva solicitud aprobada con el curso\n abierto | SolicitudInscripcionService.aprobar,\n fn_validar_inscripcion_curso |
+TRASLADADA es un estado previsto: existe en el enum, en la base y en los
+reportes, pero ningún servicio pasa una inscripción a ese estado.
+En el curso, FINALIZADA es final: un curso finalizado no admite inscripciones.
+Con certificados vigentes la inscripción del curso no cambia de estado
+(fn_proteger_curso_certificado).
+endlegend
+@enduml

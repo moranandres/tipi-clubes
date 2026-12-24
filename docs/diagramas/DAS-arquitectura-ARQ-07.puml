@@ -1,0 +1,80 @@
+@startuml
+!include estilo.puml
+title DAS - ARQ-07 Competencias y certificados: controladores, servicios, repositorios y tablas
+left to right direction
+skinparam ranksep 45
+skinparam nodesep 12
+
+component "CatalogoCompetenciaController\n/api/competencias" as CatalogoCompetenciaController
+component "ParticipacionCompetenciaController\n/api/participaciones-competencia" as ParticipacionCompetenciaController
+component "CertificadoController\n/api/certificados" as CertificadoController
+component "VerificacionPublicaController\n/api/publico/certificados" as VerificacionPublicaController
+component "ResultadoCursoController\n/api" as ResultadoCursoController
+
+component "CatalogoCompetenciaService" as CatalogoCompetenciaService
+component "ParticipacionCompetenciaService" as ParticipacionCompetenciaService
+component "CertificadoService" as CertificadoService
+component "GeneradorPdfCertificado" as GeneradorPdfCertificado
+component "ResultadoCursoService" as ResultadoCursoService
+component "AvisosCertificados" as AvisosCertificados
+
+component "CompetenciaRepository" as CompetenciaRepository
+component "EdicionCompetenciaRepository" as EdicionCompetenciaRepository
+component "CategoriaCompetenciaRepository" as CategoriaCompetenciaRepository
+component "ParticipacionCompetenciaRepository" as ParticipacionCompetenciaRepository
+component "CertificadoRepository" as CertificadoRepository
+
+database "competencias" as tabla_CompetenciaRepository
+database "ediciones_competencia" as tabla_EdicionCompetenciaRepository
+database "categorias_competencia" as tabla_CategoriaCompetenciaRepository
+database "participaciones_competencia" as tabla_ParticipacionCompetenciaRepository
+database "certificados" as tabla_CertificadoRepository
+
+CatalogoCompetenciaController --> CatalogoCompetenciaService
+ParticipacionCompetenciaController --> ParticipacionCompetenciaService
+CertificadoController --> CertificadoService
+VerificacionPublicaController --> CertificadoService
+ResultadoCursoController --> ResultadoCursoService
+CatalogoCompetenciaService --> CompetenciaRepository
+CatalogoCompetenciaService --> EdicionCompetenciaRepository
+CatalogoCompetenciaService --> CategoriaCompetenciaRepository
+CatalogoCompetenciaService --> ParticipacionCompetenciaRepository
+ParticipacionCompetenciaService --> CompetenciaRepository
+ParticipacionCompetenciaService --> EdicionCompetenciaRepository
+ParticipacionCompetenciaService --> CategoriaCompetenciaRepository
+ParticipacionCompetenciaService --> ParticipacionCompetenciaRepository
+CertificadoService --> GeneradorPdfCertificado
+CertificadoService --> CompetenciaRepository
+CertificadoService --> EdicionCompetenciaRepository
+CertificadoService --> CategoriaCompetenciaRepository
+CertificadoService --> ParticipacionCompetenciaRepository
+CertificadoService --> CertificadoRepository
+ResultadoCursoService --> CertificadoRepository
+AvisosCertificados --> CertificadoRepository
+CompetenciaRepository --> tabla_CompetenciaRepository
+EdicionCompetenciaRepository --> tabla_EdicionCompetenciaRepository
+CategoriaCompetenciaRepository --> tabla_CategoriaCompetenciaRepository
+ParticipacionCompetenciaRepository --> tabla_ParticipacionCompetenciaRepository
+CertificadoRepository --> tabla_CertificadoRepository
+CertificadoService ..> AvisosCertificados : evento
+
+legend bottom
+|= Usa de otros componentes |= Quién lo usa |
+| ARQ-02 AlcanceInstitucional | ParticipacionCompetenciaService, CertificadoService, ResultadoCursoService |
+| ARQ-02 LimitePorIp | VerificacionPublicaController |
+| ARQ-02 UsuarioRepository | ParticipacionCompetenciaService, CertificadoService |
+| ARQ-03 DocenteRepository | ParticipacionCompetenciaService, CertificadoService, ResultadoCursoService |
+| ARQ-03 InstitucionRepository | ParticipacionCompetenciaService, CertificadoService, AvisosCertificados |
+| ARQ-04 ClubRepository | ParticipacionCompetenciaService, CertificadoService, ResultadoCursoService |
+| ARQ-04 CursoRepository | CertificadoService, ResultadoCursoService |
+| ARQ-05 AutorizacionRepository | ParticipacionCompetenciaService |
+| ARQ-05 EstudianteRepository | ParticipacionCompetenciaService, CertificadoService, ResultadoCursoService |
+| ARQ-05 InscripcionCursoRepository | CertificadoService, ResultadoCursoService |
+| ARQ-05 InscripcionRepository | ParticipacionCompetenciaService |
+| ARQ-09 AvisosCorreo | AvisosCertificados |
+| ARQ-10 AlmacenamientoArchivos | CertificadoService |
+| ARQ-10 AuditoriaService | CatalogoCompetenciaService, ParticipacionCompetenciaService, CertificadoService, ResultadoCursoService |
+AvisosCertificados avisa por correo cuando el archivo de un certificado falta o fue alterado.
+VerificacionPublicaController no exige sesión.
+endlegend
+@enduml

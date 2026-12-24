@@ -1,0 +1,147 @@
+@startuml
+!include estilo.puml
+title DAS - Entidad-relación: Instituciones, clubes y cursos
+skinparam ranksep 30
+skinparam nodesep 25
+hide circle
+hide empty members
+
+entity "instituciones" as instituciones {
+  * id : bigint <<PK>>
+  --
+  * codigo_amie : varchar(10) <<UK>>
+  * nombre : varchar(200)
+  zona : varchar(30)
+  circuito : varchar(80)
+  * provincia : varchar(80)
+  * canton : varchar(80)
+  direccion : varchar(255)
+  telefono : varchar(30)
+  correo_contacto : varchar(150)
+  autoridad_nombre : varchar(150)
+  autoridad_cargo : varchar(80)
+  * estado_adhesion : varchar(20)
+  fecha_adhesion : date
+  responsable_id : bigint <<FK>>
+  * created_at : timestamptz
+}
+
+entity "docentes" as docentes {
+  * id : bigint <<PK>>
+  --
+  * institucion_id : bigint <<FK>>
+  usuario_id : bigint <<FK>> <<UK>>
+  * nombres : varchar(100)
+  * apellidos : varchar(100)
+  correo : varchar(150)
+  telefono : varchar(30)
+  * activo : boolean
+  * created_at : timestamptz
+}
+
+entity "periodos_academicos" as periodos_academicos {
+  * id : integer <<PK>>
+  --
+  * nombre : varchar(50) <<UK>>
+  * fecha_inicio : date
+  * fecha_fin : date
+  * activo : boolean
+  --
+  {field} UK parcial (activo)
+}
+
+entity "clubes" as clubes {
+  * id : bigint <<PK>>
+  --
+  * institucion_id : bigint <<FK>>
+  * periodo_id : integer <<FK>>
+  * docente_id : bigint <<FK>>
+  * nombre : varchar(150)
+  * objetivo : text
+  * fecha_creacion : date
+  dia_semana : smallint
+  hora_inicio : time
+  hora_fin : time
+  lugar : varchar(150)
+  * cupo_maximo : integer
+  * estado : varchar(15)
+  * created_at : timestamptz
+  --
+  {field} UK (institucion_id, periodo_id, nombre)
+}
+
+entity "club_cambios_estado" as club_cambios_estado {
+  * id : bigint <<PK>>
+  --
+  * club_id : bigint <<FK>>
+  * estado_anterior : varchar(20)
+  * estado_nuevo : varchar(20)
+  motivo : varchar(255)
+  registrado_por : bigint <<FK usuarios>>
+  * fecha_registro : timestamptz
+}
+
+entity "cursos" as cursos {
+  * id : bigint <<PK>>
+  --
+  * club_id : bigint <<FK>>
+  * institucion_id : bigint <<FK>>
+  * nombre : varchar(150)
+  descripcion : text
+  * nivel : varchar(15)
+  * modalidad : varchar(15)
+  lugar : varchar(150)
+  enlace_virtual : varchar(300)
+  * fecha_inicio : date
+  * fecha_fin : date
+  duracion_horas : smallint
+  * cupo_maximo : integer
+  * estado : varchar(15)
+  * created_at : timestamptz
+  --
+  {field} UK (club_id, nombre)
+}
+
+entity "curso_cambios_estado" as curso_cambios_estado {
+  * id : bigint <<PK>>
+  --
+  * curso_id : bigint <<FK>>
+  * estado_anterior : varchar(15)
+  * estado_nuevo : varchar(15)
+  motivo : varchar(255)
+  registrado_por : bigint <<FK usuarios>>
+  * fecha_registro : timestamptz
+}
+
+entity "horarios" as horarios {
+  * id : bigint <<PK>>
+  --
+  * curso_id : bigint <<FK>>
+  * dia_semana : smallint
+  * hora_inicio : time
+  * hora_fin : time
+  * tipo_sesion : varchar(10)
+  * created_at : timestamptz
+}
+
+entity "usuarios" as usuarios #line.dashed
+
+usuarios |o--o{ instituciones : responsable_id
+instituciones ||--o{ docentes : institucion_id
+usuarios |o--o| docentes : usuario_id
+instituciones ||--o{ clubes : institucion_id
+periodos_academicos ||--o{ clubes : periodo_id
+docentes ||--o{ clubes : docente_id,\ninstitucion_id
+clubes ||--o{ club_cambios_estado : club_id
+clubes ||--o{ cursos : club_id,\ninstitucion_id
+cursos ||--o{ curso_cambios_estado : curso_id
+cursos ||--o{ horarios : "   curso_id"
+
+note as aclaraciones
+  El punto negro marca las columnas obligatorias.
+  Borde punteado: tabla de otra área.
+  FK usuarios: quién hizo la acción. Apunta a
+  usuarios y se omite su línea.
+  UK parcial: única solo para algunos estados o filas.
+end note
+@enduml

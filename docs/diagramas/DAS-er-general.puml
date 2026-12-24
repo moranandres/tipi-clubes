@@ -1,0 +1,149 @@
+@startuml
+!include estilo.puml
+title DAS - Entidad-relación general: 41 tablas en seis áreas
+left to right direction
+skinparam ranksep 40
+skinparam nodesep 15
+skinparam ClassFontSize 16
+skinparam NoteFontSize 15
+skinparam PackageFontSize 17
+skinparam packageStyle rectangle
+hide circle
+hide empty members
+
+package "Área de seguridad" as area_seguridad {
+  entity "roles" as roles
+  entity "usuarios" as usuarios
+  entity "tokens_revocados" as tokens_revocados
+  entity "tokens_recuperacion" as tokens_recuperacion
+  entity "auditoria" as auditoria
+}
+
+package "<space:800>Área de clubes" as area_clubes {
+  entity "instituciones" as instituciones
+  entity "docentes" as docentes
+  entity "periodos_academicos" as periodos_academicos
+  entity "clubes" as clubes
+  entity "club_cambios_estado" as club_cambios_estado
+  entity "cursos" as cursos
+  entity "curso_cambios_estado" as curso_cambios_estado
+  entity "horarios" as horarios
+}
+
+package "<space:300>Área de matrícula" as area_matricula {
+  entity "estudiantes" as estudiantes
+  entity "autorizaciones_estudiante" as autorizaciones_estudiante
+  entity "solicitudes_inscripcion" as solicitudes_inscripcion
+  entity "inscripciones" as inscripciones
+  entity "inscripciones_curso" as inscripciones_curso
+  entity "solicitudes_retiro" as solicitudes_retiro
+  entity "solicitudes_retiro_cursos" as solicitudes_retiro_cursos
+}
+
+package "<space:480>Área de actividades" as area_actividades {
+  entity "actividades" as actividades
+  entity "actividad_contenidos" as actividad_contenidos
+  entity "actividad_reprogramaciones" as actividad_reprogramaciones
+  entity "catalogo_contenidos" as catalogo_contenidos
+  entity "asistencias" as asistencias
+  entity "asistencia_correcciones" as asistencia_correcciones
+  entity "parametros_seguimiento" as parametros_seguimiento
+}
+
+package "Área de proyectos" as area_proyectos {
+  entity "evidencias" as evidencias
+  entity "evidencia_estudiantes" as evidencia_estudiantes
+  entity "proyectos" as proyectos
+  entity "proyecto_integrantes" as proyecto_integrantes
+  entity "proyecto_evidencias" as proyecto_evidencias
+  entity "avances" as avances
+  entity "avance_competencias" as avance_competencias
+}
+
+package "<space:750>Área de certificados" as area_certificados {
+  entity "competencias" as competencias
+  entity "ediciones_competencia" as ediciones_competencia
+  entity "categorias_competencia" as categorias_competencia
+  entity "participaciones_competencia" as participaciones_competencia
+  entity "certificados" as certificados
+  entity "respaldos" as respaldos
+  entity "avisos_correo" as avisos_correo
+}
+
+actividades ||--o{ actividad_contenidos
+catalogo_contenidos ||--o{ actividad_contenidos
+actividades ||--o{ actividad_reprogramaciones
+clubes ||--o{ actividades
+cursos |o--o{ actividades
+docentes ||--o{ actividades
+asistencias ||--o{ asistencia_correcciones
+actividades ||--o{ asistencias
+inscripciones ||--o{ asistencias
+usuarios |o--o{ auditoria
+estudiantes ||--o{ autorizaciones_estudiante
+avances ||--o{ avance_competencias
+catalogo_contenidos ||--o{ avance_competencias
+actividades |o--o{ avances
+clubes ||--o{ avances
+estudiantes |o--o{ avances
+proyectos |o--o{ avances
+certificados |o--o{ avisos_correo
+respaldos |o--o{ avisos_correo
+competencias ||--o{ categorias_competencia
+clubes ||--o{ certificados
+estudiantes ||--o{ certificados
+inscripciones_curso |o--o{ certificados
+participaciones_competencia |o--o{ certificados
+clubes ||--o{ club_cambios_estado
+instituciones ||--o{ clubes
+periodos_academicos ||--o{ clubes
+docentes ||--o{ clubes
+cursos ||--o{ curso_cambios_estado
+clubes ||--o{ cursos
+instituciones ||--o{ docentes
+usuarios |o--o| docentes
+competencias ||--o{ ediciones_competencia
+instituciones ||--o{ estudiantes
+estudiantes ||--o{ evidencia_estudiantes
+evidencias ||--o{ evidencia_estudiantes
+actividades ||--o{ evidencias
+clubes ||--o{ evidencias
+cursos ||--o{ horarios
+clubes ||--o{ inscripciones
+estudiantes ||--o{ inscripciones
+cursos ||--o{ inscripciones_curso
+inscripciones ||--o{ inscripciones_curso
+usuarios |o--o{ instituciones
+categorias_competencia ||--o{ participaciones_competencia
+clubes ||--o{ participaciones_competencia
+ediciones_competencia ||--o{ participaciones_competencia
+estudiantes ||--o{ participaciones_competencia
+inscripciones ||--o{ participaciones_competencia
+evidencias ||--o{ proyecto_evidencias
+proyectos ||--o{ proyecto_evidencias
+estudiantes ||--o{ proyecto_integrantes
+proyectos ||--o{ proyecto_integrantes
+clubes ||--o{ proyectos
+docentes ||--o{ proyectos
+clubes ||--o{ solicitudes_inscripcion
+cursos |o--o{ solicitudes_inscripcion
+estudiantes ||--o{ solicitudes_inscripcion
+inscripciones |o--o{ solicitudes_inscripcion
+inscripciones_curso |o--o{ solicitudes_inscripcion
+inscripciones ||--o{ solicitudes_retiro
+inscripciones_curso ||--o{ solicitudes_retiro_cursos
+solicitudes_retiro ||--o{ solicitudes_retiro_cursos
+usuarios ||--o{ tokens_recuperacion
+usuarios ||--o{ tokens_revocados
+instituciones |o--o{ usuarios
+roles ||--o{ usuarios
+
+note as resumen_auditoria
+  Otras 31 claves foráneas apuntan a usuarios para registrar
+  quién hizo cada acción (registrado por, resuelto por y similares).
+  Se omiten aquí y constan en el diagrama de cada área.
+  Una línea puede resumir varias claves entre las mismas dos tablas.
+  Entre usuarios e instituciones hay dos líneas superpuestas:
+  responsable_id (hacia usuarios) e institucion_id (hacia instituciones).
+end note
+@enduml

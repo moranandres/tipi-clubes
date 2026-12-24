@@ -1,0 +1,48 @@
+@startuml
+!include estilo.puml
+title DAS - Infraestructura de producción
+skinparam ranksep 45
+skinparam nodesep 40
+
+actor "Usuario con navegador" as navegador
+cloud "Emisor de certificados\nACME (Let's Encrypt)" as acme
+cloud "GitHub Actions\nbackend, web, imágenes y diagramas\nsin secretos ni despliegue" as actions
+cloud "Repositorio de GitHub" as github
+cloud "Servidor SMTP externo" as smtp
+cloud "Almacenamiento de objetos externo\ncopias cifradas de respaldo" as objetos
+
+node "<space:270>Servidor en la nube: Linux con Docker" as servidor {
+  frame "Red de Compose" as red {
+    node "proxy (ARQ-12)\ncaddy 2.11.9 alpine\nmemoria 128 MB" as proxy
+    node "web (ARQ-01)\ntipi-web, Node.js 24\nmemoria 768 MB" as web
+    node "backend (ARQ-02 a ARQ-10)\ntipi-backend, Java 17\nmemoria 1536 MB" as backend
+    node "db (ARQ-11)\npostgres 16.16 alpine\nmemoria 512 MB" as db
+  }
+  storage "Volúmenes\ncaddy_datos\ncaddy_config" as volumen_caddy
+  storage "Volumen\ntipi_archivos" as volumen_archivos
+  storage "Volumen\ntipi_respaldos" as volumen_respaldos
+  storage "Volumen\ntipi_db" as volumen_db
+  component "Temporizador de systemd\ntipi-copia-externa, cada hora" as temporizador
+}
+
+navegador --> proxy : HTTPS 443\n(HTTP 80 redirige)
+proxy --> web : HTTP 3000
+web --> backend : HTTP 8080
+backend --> db : JDBC 5432
+proxy -up-> acme : ACME por HTTPS
+backend -right-> smtp : SMTP 587\nSTARTTLS
+proxy ..> volumen_caddy
+backend ..> volumen_archivos
+backend ..> volumen_respaldos
+db ..> volumen_db
+temporizador -up-> volumen_respaldos : lee
+temporizador --> objetos : PUT por HTTPS\nsolo escritura
+actions --> github : comprueba cada\npull request
+servidor ..> github : git pull manual
+
+note as aclaraciones
+  Solo el proxy publica puertos: 80 y 443.
+  Los demás contenedores solo se alcanzan dentro de la red de Compose.
+  Las imágenes tipi-web y tipi-backend se construyen en el servidor.
+end note
+@enduml

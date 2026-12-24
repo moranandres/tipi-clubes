@@ -1,0 +1,27 @@
+@startuml
+!include estilo.puml
+title DAS - Estados: Solicitud de retiro
+hide empty description
+
+state "PENDIENTE" as PENDIENTE
+state "APROBADA" as APROBADA
+state "RECHAZADA" as RECHAZADA
+state "CANCELADA" as CANCELADA
+
+[*] --> PENDIENTE : 1. registrar
+PENDIENTE --> APROBADA : 2. aprobar
+PENDIENTE --> RECHAZADA : 3. rechazar
+PENDIENTE --> CANCELADA : 4. cancelar
+
+legend bottom
+|= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
+| 1 | registrar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Inscripción ACTIVA; una pendiente por\n inscripción; motivo | SolicitudRetiroService,\n fn_validar_solicitud_retiro |
+| 2 | aprobar | ADMIN, RESP_INSTITUCIONAL | No la registró la misma persona | SolicitudRetiroService.aprobar |
+| 3 | rechazar | ADMIN, RESP_INSTITUCIONAL | Motivo; no la registró la misma persona | SolicitudRetiroService.rechazar |
+| 4 | cancelar | ADMIN, RESP_INSTITUCIONAL;\n el DOCENTE que la\n registró; Sistema | Motivo; el sistema, al cerrar el club | SolicitudRetiroService.cancelar,\n CierreClubService |
+APROBADA, RECHAZADA y CANCELADA son finales.
+El DOCENTE registra solo para los clubes que coordina.
+Al aprobar, la inscripción y sus cursos activos pasan a RETIRADA
+y se cancelan las solicitudes de inscripción abiertas.
+endlegend
+@enduml

@@ -1,0 +1,50 @@
+@startuml
+!include estilo.puml
+title DAS - Condiciones de frontera: manejo de errores
+skinparam ConditionEndStyle hline
+
+start
+:Una petición a la API falla;
+if (¿Quién detecta el error?) then (JwtAuthFilter o SecurityConfig)
+  :401 sin cuerpo si no hay sesión válida.
+  403 en JSON si la contraseña es temporal;
+else (Controlador, servicio o base)
+  if (¿GlobalExceptionHandler conoce la excepción?) then (sí)
+    if (¿Es una violación de integridad?\nDataIntegrityViolationException) then (sí)
+      if (¿SQLSTATE 23TP1?) then (sí)
+        :409 con el mensaje
+        del disparador;
+      else (no)
+        :Registra WARN solo con el nombre
+        de la restricción y el SQLSTATE;
+        :409 con un mensaje general;
+      endif
+    else (no)
+      :Código según la tabla;
+    endif
+    :Responde ProblemDetail;
+  else (no)
+    :Spring Boot registra la excepción
+    y responde 500 con su formato propio;
+  endif
+endif
+:Si había una transacción, se revierte. El inicio
+de sesión sí conserva el registro del fallo;
+:El portal traduce la respuesta a un mensaje.
+Si es 401, vuelve a /login;
+stop
+
+legend bottom
+|= Código |= Causa |= Excepción |
+| 400 | Datos inválidos, parámetro faltante o cuerpo ilegible | MethodArgumentNotValid, MissingServletRequestPart y similares |
+| 401 | Credenciales incorrectas | CredencialesInvalidasException |
+| 403 | Rol o institución sin permiso | AccessDeniedException, ApiException |
+| 404 | El registro no existe | ApiException |
+| 409 | Regla de negocio o integridad | ApiException, DataIntegrityViolationException |
+| 410 | Archivo eliminado al anonimizar | ApiException |
+| 413 | Archivo de más de 5 MB | MaxUploadSizeExceededException |
+| 415 | Tipo de contenido no admitido | HttpMediaTypeNotSupportedException |
+| 429 | Demasiadas solicitudes, con Retry-After | DemasiadasSolicitudesException |
+| 503 | Servicio no disponible | ApiException |
+endlegend
+@enduml

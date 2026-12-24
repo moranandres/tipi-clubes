@@ -1,0 +1,26 @@
+@startuml
+!include estilo.puml
+title DAS - Estados: Respaldo
+hide empty description
+
+state "EN_CURSO" as EN_CURSO
+state "COMPLETADO" as COMPLETADO
+state "FALLIDO" as FALLIDO
+state "ELIMINADO" as ELIMINADO
+
+[*] --> EN_CURSO : 1. iniciar
+EN_CURSO --> COMPLETADO : 2. completar
+EN_CURSO --> FALLIDO : 3. fallar
+COMPLETADO --> ELIMINADO : 4. aplicar retención
+
+legend bottom
+|= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
+| 1 | iniciar | ADMIN; Sistema (tarea\n diaria) | Respaldos habilitados, clave válida y\n ningún otro en curso | RespaldoService, CerrojoRespaldos,\n ux_respaldos_un_solo_en_curso |
+| 2 | completar | Sistema | Archivo cifrado generado y comprobado | RespaldoService, fn_validar_cambio_respaldo |
+| 3 | fallar | Sistema | Error al generar, o resto de una\n interrupción encontrado al arrancar | RespaldoService.finalizarConFallo,\n RespaldoService.limpiarAlArrancar |
+| 4 | aplicar retención | Sistema | Más de 14 días y fuera de los 3 más\n recientes | RespaldoService.aplicarRetencion,\n PoliticaRetencion |
+FALLIDO y ELIMINADO son finales.
+La verificación (CORRECTA o FALLIDA) no cambia el estado.
+Al restaurar un respaldo, CierreRespaldoRestaurado lo deja COMPLETADO.
+endlegend
+@enduml

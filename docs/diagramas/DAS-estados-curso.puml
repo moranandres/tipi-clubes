@@ -1,0 +1,28 @@
+@startuml
+!include estilo.puml
+title DAS - Estados: Curso
+hide empty description
+
+state "PLANIFICADO" as PLANIFICADO
+state "EN_CURSO" as EN_CURSO
+state "FINALIZADO" as FINALIZADO
+state "CANCELADO" as CANCELADO
+
+[*] --> PLANIFICADO : 1. crear
+PLANIFICADO --> EN_CURSO : 2. iniciar
+PLANIFICADO --> CANCELADO : 3. cancelar
+EN_CURSO --> FINALIZADO : 4. finalizar
+EN_CURSO --> CANCELADO : 5. cancelar
+
+legend bottom
+|= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
+| 1 | crear | ADMIN, RESP_INSTITUCIONAL | Club PLANIFICADO o ACTIVO; nombre único en\n el club | CursoService.crear, fn_validar_curso |
+| 2 | iniciar | ADMIN, RESP_INSTITUCIONAL | Club ACTIVO y al menos un horario | CursoService.cambiarEstado, fn_validar_curso |
+| 3 | cancelar | ADMIN, RESP_INSTITUCIONAL | Motivo; sin actividades sin registrar de\n hoy o anteriores | CursoService,\n trg_cursos_actividades_planificadas |
+| 4 | finalizar | ADMIN, RESP_INSTITUCIONAL | Sin actividades sin registrar de hoy o\n anteriores | CursoService,\n trg_cursos_actividades_planificadas |
+| 5 | cancelar | ADMIN, RESP_INSTITUCIONAL | Motivo; sin actividades sin registrar de\n hoy o anteriores | CursoService,\n trg_cursos_actividades_planificadas |
+FINALIZADO y CANCELADO son finales.
+Al finalizar, las inscripciones activas del curso pasan a FINALIZADA;
+al cancelar, pasan a RETIRADA. Las actividades futuras se cancelan.
+endlegend
+@enduml

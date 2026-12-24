@@ -1,0 +1,54 @@
+@startuml
+!include estilo.puml
+title DAS - Condiciones de frontera: inicio y cierre de sesión
+skinparam ConditionEndStyle hline
+
+partition "Inicio de sesión (AuthService.login)" {
+  start
+  if (¿La IP superó los intentos fallidos?\nLimitePorIp) then (sí)
+    :429 con Retry-After;
+    stop
+  else (no)
+  endif
+  if (¿La cuenta está bloqueada desde esa IP?\nBloqueoPorCuentaEIp) then (sí)
+    :429 con Retry-After;
+    stop
+  else (no)
+  endif
+  if (¿Cuenta activa y contraseña correcta?\nBCrypt, con tiempo igual si la cuenta no existe) then (sí)
+  else (no)
+    :Suma el fallo a la IP y a la cuenta
+    y registra LOGIN_FALLIDO;
+    :401 con el mismo mensaje en todos los casos;
+    stop
+  endif
+  :Registra LOGIN_EXITOSO y emite un JWT de 30 minutos;
+  :El portal guarda el JWT en la cookie tipi_sesion
+  (httpOnly, SameSite=Lax, Secure en producción);
+  if (¿Contraseña temporal?) then (sí)
+    :Obliga a cambiarla antes de continuar;
+  else (no)
+  endif
+  :Sesión abierta;
+}
+partition "Fin de la sesión" {
+  switch (¿Qué la termina?)
+  case (Cerrar sesión)
+    :Guarda el jti en
+    tokens_revocados;
+  case (Cerrar todas\no cambiar la clave)
+    :Sube la versión de token
+    de la cuenta;
+  case (30 minutos)
+    :El JWT vence;
+  endswitch
+  :La siguiente petición con ese JWT recibe 401
+  y el portal vuelve a /login;
+  stop
+}
+floating note right
+  Límites: 30 fallos por IP en 15 minutos;
+  5 fallos por cuenta e IP bloquean 15 minutos.
+  La limpieza diaria de las 03:00 borra los tokens vencidos.
+end note
+@enduml

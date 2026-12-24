@@ -1,0 +1,56 @@
+@startuml
+!include estilo.puml
+!pragma useVerticalIf on
+title DAS - Control de acceso: recorrido de una petición
+
+start
+:El navegador envía la petición por HTTPS con la cookie httpOnly tipi_sesion;
+if (**ARQ-12** Caddy: ¿el cuerpo pasa de 12 MB?) then (sí)
+  :**413**;
+  detach
+(no) elseif (**ARQ-01** proxy.ts: ¿ruta del portal sin la cookie de sesión?) then (sí)
+  :Redirección a **/login**;
+  detach
+(no) elseif (**ARQ-02** JwtAuthFilter: ¿contraseña temporal en una ruta no permitida?) then (sí)
+  :**403** en JSON;
+  detach
+(no) elseif (**ARQ-02** SecurityConfig: ¿ruta no pública sin JWT válido o con la sesión revocada?) then (sí)
+  :**401** sin cuerpo. El portal
+  vuelve a /login;
+  detach
+(no) elseif (Controlador: ¿datos, tamaño o tipo de contenido no válidos?) then (sí)
+  :**400**, **413** o **415**;
+  detach
+(no) elseif (**ARQ-02** LimitePorIp: ¿inicio de sesión o verificación pública sobre el límite?) then (sí)
+  :**429** con Retry-After;
+  detach
+(no) elseif (Controlador: ¿rol no permitido por @PreAuthorize?) then (sí)
+  :**403**;
+  detach
+(no) elseif (Servicio: ¿no existe el registro?) then (sí)
+  :**404**;
+  detach
+(no) elseif (Servicio con AlcanceInstitucional: ¿registro de otra institución?) then (sí)
+  :**403**;
+  detach
+(no) elseif (Servicio: ¿un DOCENTE que no coordina el club ni es responsable?) then (sí)
+  :**403**;
+  detach
+(no) elseif (Servicio y **ARQ-11** disparadores: ¿incumple una regla de negocio?) then (sí)
+  :**400** o **409**;
+  detach
+else (no)
+  :Guarda el cambio y lo registra en auditoría;
+endif
+:Responde **200**, **201** con Location o **204**;
+stop
+
+legend bottom
+El servidor de Next.js lee la cookie y llama a la API con Authorization: Bearer y con la IP del cliente en X-Forwarded-For.
+El JWT vale si la firma y el vencimiento son correctos, la cuenta está activa, la versión de token coincide
+y su jti no está en tokens_revocados.
+Alcance global: ADMIN, COORDINADOR y CONSULTA. COORDINADOR y CONSULTA reciben datos mínimos.
+RESP_INSTITUCIONAL y DOCENTE solo ven su institución, que se lee de la cuenta y no del JWT.
+Las listas se filtran por la institución de la cuenta.
+endlegend
+@enduml
