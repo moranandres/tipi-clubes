@@ -36,6 +36,7 @@ import {
   LONGITUD_MAXIMA_DE_CORREO,
   LONGITUD_MAXIMA_DE_OBSERVACION,
   LONGITUD_MAXIMA_DE_TELEFONO,
+  TEXTO_DE_FORMATOS,
   VALOR_DE_CEDULA_REGISTRADA,
   bloqueoDeTransicion,
   validarAutorizacion,
@@ -51,7 +52,7 @@ type Props = {
   tipo: TipoAutorizacion;
   estadoActual: EstadoAutorizacion;
   tieneDocumento: boolean;
-  documentoTrasRevocacion: boolean;
+  documentoRevocado: boolean;
   iniciales: DatosDeAutorizacion;
   copiadoDe: string | null;
   cedulaRegistrada: string | null;
@@ -76,6 +77,8 @@ const DESCRIPCIONES_DE_ESTADO: Record<EstadoAutorizacion, string> = {
   NO_OTORGADA: "El representante decidió no autorizar.",
   REVOCADA: "El representante retiró una autorización que había otorgado. Exige el motivo.",
 };
+
+const AYUDA_TRAS_REVOCACION = `La autorización fue revocada y el documento cargado es anterior. Para otorgarla, adjunta otro firmado después de la revocación: ${TEXTO_DE_FORMATOS}.`;
 
 const BLOQUEO_DE_REVOCACION = "Solo se revoca una autorización que estuvo otorgada.";
 const BLOQUEO_TRAS_OTORGAR = "No disponible: una autorización otorgada solo puede revocarse.";
@@ -110,7 +113,7 @@ export function FormularioAutorizacion({
   tipo,
   estadoActual,
   tieneDocumento,
-  documentoTrasRevocacion,
+  documentoRevocado,
   iniciales,
   copiadoDe,
   cedulaRegistrada,
@@ -135,12 +138,11 @@ export function FormularioAutorizacion({
   const estado = valores.estado as EstadoAutorizacion;
   const otorgando = estado === "OTORGADA";
   const revocando = estado === "REVOCADA";
-  const exigeDocumentoNuevo =
-    otorgando && (!tieneDocumento || (estadoActual === "REVOCADA" && !documentoTrasRevocacion));
+  const exigeDocumentoNuevo = otorgando && (!tieneDocumento || documentoRevocado);
   const consecuencia = CONSECUENCIAS[tipo][estado];
 
   function contexto() {
-    return { estadoActual, tieneDocumento, documentoTrasRevocacion, archivoNuevo: archivo !== null };
+    return { estadoActual, tieneDocumento, documentoRevocado, archivoNuevo: archivo !== null };
   }
 
   function validarAlSalir(campo: "cedula" | "telefono") {
@@ -390,6 +392,7 @@ export function FormularioAutorizacion({
             archivo={archivo}
             error={errorDeArchivo}
             reemplaza={tieneDocumento}
+            ayuda={otorgando && documentoRevocado ? AYUDA_TRAS_REVOCACION : undefined}
             deshabilitado={pendiente}
             alElegir={elegirArchivo}
           />

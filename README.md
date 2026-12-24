@@ -92,7 +92,7 @@ Los umbrales se comprueban solo en `verify`. Para el trabajo diario siguen dispo
 
 `./mvnw test` corre las pruebas (incluidas las reglas de capas) y genera el reporte de cobertura sin exigir el umbral. `./mvnw -DskipTests package` produce el `.jar` sin ejecutar ningún control; es lo que usa `backend/Dockerfile`.
 
-- 34 archivos de prueba levantan el contexto de Spring Boot con `@SpringBootTest`. Todos usan `@ActiveProfiles("test")`, salvo `ArranqueProduccionTest`, que comprueba el arranque con el perfil `prod` sobre la misma base `tipi_clubes_test`. Las demás pruebas no necesitan la base de datos.
+- 35 archivos de prueba levantan el contexto de Spring Boot con `@SpringBootTest`. Todos usan `@ActiveProfiles("test")`, salvo `ArranqueProduccionTest`, que comprueba el arranque con el perfil `prod` sobre la misma base `tipi_clubes_test`. `OrdenDelArranqueProduccionTest` arranca la aplicación por su cuenta con una configuración de producción no válida y comprueba que no llega a crear su esquema temporal en esa base. Las demás pruebas no necesitan la base de datos.
 - Si SpotBugs no consigue analizar una clase, la construcción no falla: queda anotado en la línea `<Errors ... errors='0'>` de `spotbugsXml.xml`, que debe seguir en 0.
 - El perfil `test` fija la URL `jdbc:postgresql://localhost:5432/tipi_clubes_test`. El usuario y la clave toman `postgres` y la clave local por defecto, ajustables con `TIPI_TEST_DB_USERNAME` y `TIPI_TEST_DB_PASSWORD`.
 - `ProteccionBaseDePruebas` detiene cualquier contexto de prueba cuya base no termine en `_test`, incluso si alguien define `SPRING_DATASOURCE_URL` en la consola, antes de abrir la conexión.

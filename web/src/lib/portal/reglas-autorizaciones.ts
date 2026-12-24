@@ -21,7 +21,7 @@ export type ErroresDeAutorizacion = Partial<Record<CampoDeAutorizacion, string>>
 export type ContextoDeAutorizacion = {
   estadoActual: EstadoAutorizacion;
   tieneDocumento: boolean;
-  documentoTrasRevocacion: boolean;
+  documentoRevocado: boolean;
   archivoNuevo: boolean;
 };
 
@@ -145,6 +145,16 @@ export function esEstadoDeAutorizacion(valor: string): valor is EstadoAutorizaci
   return ESTADOS_DE_AUTORIZACION.includes(valor as EstadoAutorizacion);
 }
 
+export function esDocumentoRevocado(
+  revocadoEn?: string | null,
+  documentoSubidoEn?: string | null,
+): boolean {
+  if (!revocadoEn || !documentoSubidoEn) {
+    return false;
+  }
+  return Date.parse(documentoSubidoEn) <= Date.parse(revocadoEn);
+}
+
 export function bloqueoDeTransicion(
   actual: EstadoAutorizacion,
   nuevo: EstadoAutorizacion,
@@ -221,8 +231,8 @@ function errorDeDocumentoParaOtorgar(contexto: ContextoDeAutorizacion): string |
   if (!contexto.tieneDocumento) {
     return "Adjunta el documento firmado por el representante para otorgar la autorización.";
   }
-  if (contexto.estadoActual === ESTADO_REVOCADA && !contexto.documentoTrasRevocacion) {
-    return "Para otorgarla de nuevo después de la revocación, adjunta un documento firmado nuevo.";
+  if (contexto.documentoRevocado) {
+    return "Para otorgarla de nuevo, adjunta un documento firmado después de la revocación.";
   }
   return undefined;
 }

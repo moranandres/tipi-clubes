@@ -21,14 +21,17 @@ REVOCADA --> NO_OTORGADA : 9. negar
 legend bottom
 |= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
 | 1 | preparar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Una por estudiante y tipo (UK) | AutorizacionService.asegurar |
-| 2 | otorgar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Documento firmado cargado y fecha | AutorizacionService.validarTransicion,\n ck_autorizacion_otorgada_documento |
+| 2 | otorgar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Documento firmado vigente (*) y fecha | AutorizacionService.validarTransicion,\n ck_autorizacion_otorgada_documento |
 | 3 | negar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Datos del representante | AutorizacionService.actualizar |
 | 4 | reabrir | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Datos del representante | AutorizacionService.actualizar |
-| 5 | otorgar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Documento firmado cargado y fecha | AutorizacionService.validarTransicion,\n ck_autorizacion_otorgada_documento |
+| 5 | otorgar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Documento firmado vigente (*) y fecha | AutorizacionService.validarTransicion,\n ck_autorizacion_otorgada_documento |
 | 6 | revocar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Motivo en la observación | AutorizacionService.validarTransicion,\n ck_autorizacion_revocada |
-| 7 | otorgar de nuevo | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Documento firmado posterior a la\n revocación, y fecha | AutorizacionService.validarTransicion |
-| 8 | reabrir | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Ninguna adicional | AutorizacionService.actualizar |
-| 9 | negar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Ninguna adicional | AutorizacionService.actualizar |
+| 7 | otorgar de nuevo | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Documento firmado vigente (*) y fecha | AutorizacionService.validarTransicion,\n ck_autorizacion_otorgada_documento |
+| 8 | reabrir | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Datos del representante. Sigue la\n exigencia de un documento nuevo (*) | AutorizacionService.actualizar |
+| 9 | negar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Datos del representante. Sigue la\n exigencia de un documento nuevo (*) | AutorizacionService.actualizar |
+(*) Vigente: si la autorización se revocó alguna vez (revocado_en), el documento debe haberse cargado
+después de la última revocación, sin importar los estados intermedios. Si no, responde 409. Volver a cargar
+el archivo de la autorización revocada también responde 409 (misma huella SHA-256, cargarDocumento).
 El DOCENTE solo actúa sobre estudiantes de su institución.
 Al anonimizar al estudiante, la autorización queda congelada
 (trg_autorizaciones_anonimizadas).

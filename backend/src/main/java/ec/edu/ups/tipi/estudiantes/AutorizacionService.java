@@ -5,6 +5,7 @@ import ec.edu.ups.tipi.almacenamiento.ArchivoGuardado;
 import ec.edu.ups.tipi.almacenamiento.TipoArchivo;
 import ec.edu.ups.tipi.auditoria.AuditoriaService;
 import ec.edu.ups.tipi.common.ApiException;
+import ec.edu.ups.tipi.common.Hashes;
 import ec.edu.ups.tipi.estudiantes.dto.AutorizacionRequest;
 import ec.edu.ups.tipi.estudiantes.dto.AutorizacionResponse;
 import ec.edu.ups.tipi.estudiantes.dto.DocumentoDescarga;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -99,6 +101,7 @@ public class AutorizacionService {
         Autorizacion autorizacion = asegurar(estudianteId, tipo);
 
         ArchivoPreparado preparado = saneamiento.preparar(archivo, FORMATOS_DOCUMENTO, MAX_DOCUMENTO_BYTES);
+        rechazarDocumentoRevocado(autorizacion, archivo, preparado);
         ArchivoGuardado guardado = almacenamiento.guardarGenerado(preparado.contenido(), preparado.tipo(),
                 "autorizaciones", preparado.nombreOriginal());
         String rutaAnterior = autorizacion.getDocumentoRuta();
@@ -167,11 +170,34 @@ public class AutorizacionService {
                 throw new ApiException(HttpStatus.BAD_REQUEST,
                         "Indique la fecha en que se otorgó la autorización.");
             }
-            if (actual == EstadoAutorizacion.REVOCADA
-                    && !autorizacion.getDocumentoSubidoEn().isAfter(autorizacion.getRevocadoEn())) {
+            if (tieneDocumentoRevocado(autorizacion)) {
                 throw new ApiException(HttpStatus.CONFLICT,
                         "Para otorgar nuevamente una autorización revocada, cargue un documento firmado nuevo.");
             }
+        }
+    }
+
+    private void rechazarDocumentoRevocado(Autorizacion autorizacion, MultipartFile archivo,
+                                           ArchivoPreparado preparado) {
+        if (tieneDocumentoRevocado(autorizacion)
+                && (Hashes.sha256Hex(preparado.contenido()).equals(autorizacion.getDocumentoHash())
+                || Hashes.sha256Hex(contenidoRecibido(archivo)).equals(autorizacion.getDocumentoHash()))) {
+            throw new ApiException(HttpStatus.CONFLICT, "Ese documento es el de la autorización revocada. "
+                    + "Cargue uno firmado después de la revocación.");
+        }
+    }
+
+    private boolean tieneDocumentoRevocado(Autorizacion autorizacion) {
+        return autorizacion.getRevocadoEn() != null
+                && autorizacion.getDocumentoSubidoEn() != null
+                && !autorizacion.getDocumentoSubidoEn().isAfter(autorizacion.getRevocadoEn());
+    }
+
+    private byte[] contenidoRecibido(MultipartFile archivo) {
+        try {
+            return archivo.getBytes();
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No se pudo leer el archivo enviado.");
         }
     }
 

@@ -6,16 +6,17 @@ skinparam ConditionEndStyle hline
 partition "Arranque" {
   start
   :Docker inicia el backend cuando la base responde pg_isready;
+  if (¿Es válida la configuración de producción?\nValidacionConfiguracionProduccion) then (sí)
+  else (no)
+    :No arranca y lista todos los problemas
+    en el registro (IllegalStateException).
+    La base queda sin cambios;
+    stop
+  endif
   if (¿Flyway aplica las migraciones y Hibernate valida el esquema?) then (sí)
   else (no)
     :No arranca. La base queda en la última
     migración que terminó bien;
-    stop
-  endif
-  if (¿Es válida la configuración de producción?\nValidacionConfiguracionProduccion) then (sí)
-  else (no)
-    :No arranca y lista todos los problemas
-    en el registro (IllegalStateException);
     stop
   endif
   if (¿Hay usuarios registrados?\nDataInitializer) then (sí)
@@ -45,7 +46,8 @@ partition "Apagado" {
   stop
 }
 floating note right
-  La validación solo existe en el perfil prod. Revisa: secreto JWT, dirección pública,
+  La validación solo existe en el perfil prod y termina antes de que Flyway abra la base
+  (OrdenDelArranqueProduccion). Revisa: secreto JWT, dirección pública,
   CORS, clave y carpetas de respaldo, correo y contraseñas de ejemplo.
   Docker reinicia el contenedor si termina (restart: unless-stopped).
 end note
