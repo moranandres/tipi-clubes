@@ -1,0 +1,35 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-10: dominio
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class Auditoria <<entidad>> {
+  -id: Long
+  -usuarioId: Long
+  -identificador: String
+  -accion: String
+  -entidad: String
+  -entidadId: Long
+  -detalle: String
+  -ip: String
+  -fecha: Instant
+}
+enum TipoArchivo {
+  PDF
+  JPEG
+  PNG
+  +detectar(contenido: byte[]): Optional<TipoArchivo>
+  +extension(): String
+  +mime(): String
+}
+
+class Usuario <<ARQ-02>>
+
+Auditoria ..> Usuario : usuarioId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+end legend
+@enduml

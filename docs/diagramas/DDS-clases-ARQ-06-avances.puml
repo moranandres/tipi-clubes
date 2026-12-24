@@ -1,0 +1,75 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-06: avances y resultados
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class AvanceController <<controlador>> {
+  +actualizar(id: Long,\n      request: AvanceActualizarRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<AvanceResponse>
+  +anular(id: Long,\n      request: AnulacionAvanceRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<AvanceResponse>
+  +listar(institucionId: Long, clubId: Long,\n      alcance: AlcanceAvance, estudianteId: Long,\n      proyectoId: Long, actividadId: Long,\n      estado: EstadoAvance, desde: LocalDate,\n      hasta: LocalDate, pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<AvanceResponse>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<AvanceResponse>
+  +progreso(id: Long, periodoId: Integer,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ProgresoEstudianteResponse>
+  +registrar(request: AvanceCrearRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<AvanceResponse>
+  +resumen(periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ResumenResultadosResponse>
+}
+class AvanceService <<servicio>> {
+  +actualizar(id: Long,\n      request: AvanceActualizarRequest,\n      usuario: UsuarioPrincipal): AvanceResponse
+  +anular(id: Long,\n      request: AnulacionAvanceRequest,\n      usuario: UsuarioPrincipal): AvanceResponse
+  +listar(institucionId: Long, clubId: Long,\n      alcanceAvance: AlcanceAvance,\n      estudianteId: Long, proyectoId: Long,\n      actividadId: Long, estado: EstadoAvance,\n      desde: LocalDate, hasta: LocalDate,\n      pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : PaginaResponse<AvanceResponse>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : AvanceResponse
+  +progreso(estudianteId: Long, periodoId: Integer,\n      usuario: UsuarioPrincipal)\n      : ProgresoEstudianteResponse
+  +registrar(request: AvanceCrearRequest,\n      usuario: UsuarioPrincipal): AvanceResponse
+}
+class ResultadosService <<servicio>> {
+  +resumen(periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal)\n      : ResumenResultadosResponse
+}
+interface AvanceRepository <<repositorio>> {
+  +duplicados(alcance: AlcanceAvance, clubId: Long,\n      fecha: LocalDate, estudianteId: Long,\n      proyectoId: Long, excluirId: Long): List<Avance>
+  +estudianteRelacionadoConDocente(estudianteId: Long,\n      docenteId: Long): boolean
+  +estudiantesUnicos(periodoId: Integer,\n      institucionId: long, docenteId: long)\n      : List<Object[]>
+  +integranteEnFecha(clubId: Long,\n      estudianteId: Long, fecha: LocalDate): boolean
+  +resultadosPorClub(periodoId: Integer,\n      institucionId: long, docenteId: long)\n      : List<Object[]>
+  +resultadosPorCompetencia(periodoId: Integer,\n      institucionId: long, docenteId: long)\n      : List<Object[]>
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class PeriodoRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class EstudianteRepository <<ARQ-05>>
+class ActividadRepository <<ARQ-06>>
+class ContenidoCatalogoRepository <<ARQ-06>>
+class ProyectoRepository <<ARQ-06>>
+class AuditoriaService <<ARQ-10>>
+
+AvanceController --> AvanceService
+AvanceController --> ResultadosService
+AvanceService --> AvanceRepository
+AvanceService --> ClubRepository
+AvanceService --> ProyectoRepository
+AvanceService --> ActividadRepository
+AvanceService --> ContenidoCatalogoRepository
+AvanceService --> DocenteRepository
+AvanceService --> EstudianteRepository
+AvanceService --> InstitucionRepository
+AvanceService --> PeriodoRepository
+AvanceService --> UsuarioRepository
+AvanceService --> AlcanceInstitucional
+AvanceService --> AuditoriaService
+ResultadosService --> AvanceRepository
+ResultadosService --> PeriodoRepository
+ResultadosService --> DocenteRepository
+ResultadosService --> AlcanceInstitucional
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

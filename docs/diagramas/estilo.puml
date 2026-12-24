@@ -1,4 +1,7 @@
 !pragma layout smetana
+skinparam SequenceGroupBackgroundColor #EEEEEE
+skinparam SequenceGroupBorderColor #555555
+skinparam SequenceGroupBodyBackgroundColor transparent
 skinparam backgroundColor #FFFFFF
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -47,3 +50,8 @@ skinparam LegendBackgroundColor #FFFFFF
 skinparam LegendBorderColor #777777
 skinparam FrameBackgroundColor #FFFFFF
 skinparam FrameBorderColor #222222
+skinparam UsecaseBackgroundColor #FFFFFF
+skinparam UsecaseBorderColor #222222
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #222222
+skinparam SequenceLifeLineBorderColor #777777

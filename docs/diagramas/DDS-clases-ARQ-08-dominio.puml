@@ -1,0 +1,24 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-08: dominio
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+enum FormatoReporte {
+  PDF
+  XLSX
+  +extension(): String
+  +tipo(): MediaType
+}
+enum ColumnaReporte.Alineacion {
+  IZQUIERDA
+  CENTRO
+  DERECHA
+}
+
+
+legend bottom
+El componente no tiene entidades: consulta las de los demás.
+end legend
+@enduml

@@ -1,0 +1,86 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-09: dominio
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class Respaldo <<entidad>> {
+  -id: Long
+  -nombreArchivo: String
+  -origen: OrigenRespaldo
+  -estado: EstadoRespaldo
+  -usuarioId: Long
+  -inicio: Instant
+  -fin: Instant
+  -tamanoBytes: Long
+  -sha256: String
+  -versionEsquema: String
+  -cantidadArchivos: Integer
+  -huellaClave: String
+  -mensajeError: String
+  -verificadoEn: Instant
+  -verificacion: ResultadoVerificacion
+  -verificacionMensaje: String
+}
+class AvisoCorreo <<entidad>> {
+  -id: Long
+  -tipo: TipoAviso
+  -respaldoId: Long
+  -certificadoId: Long
+  -estado: EstadoAviso
+  -destinatarios: int
+  -enviados: int
+  -mensajeError: String
+  -solicitadoPor: Long
+  -fecha: Instant
+  +nuevo(tipo: TipoAviso, respaldoId: Long,\n      estado: EstadoAviso, destinatarios: int,\n      enviados: int, mensajeError: String,\n      solicitadoPor: Long, fecha: Instant): AvisoCorreo
+  +nuevo(tipo: TipoAviso, respaldoId: Long,\n      certificadoId: Long, estado: EstadoAviso,\n      destinatarios: int, enviados: int,\n      mensajeError: String, solicitadoPor: Long,\n      fecha: Instant): AvisoCorreo
+}
+enum EstadoRespaldo {
+  EN_CURSO
+  COMPLETADO
+  FALLIDO
+  ELIMINADO
+}
+enum OrigenRespaldo {
+  PROGRAMADO
+  MANUAL
+}
+enum ResultadoVerificacion {
+  CORRECTA
+  FALLIDA
+}
+enum EstadoAviso {
+  ENVIADO
+  FALLIDO
+  OMITIDO
+  SIN_DESTINATARIOS
+}
+enum TipoAviso {
+  RESPALDO_FALLIDO
+  VERIFICACION_FALLIDA
+  SIN_RESPALDO_RECIENTE
+  PRUEBA
+  CERTIFICADO_ALTERADO
+  CERTIFICADO_SIN_ARCHIVO
+  +deCertificado(): boolean
+}
+enum ModoSeguridad {
+  STARTTLS
+  TLS
+  NINGUNO
+}
+
+class Usuario <<ARQ-02>>
+class Certificado <<ARQ-07>>
+
+Respaldo ..> Usuario : usuarioId
+AvisoCorreo ..> Respaldo : respaldoId
+AvisoCorreo ..> Certificado : certificadoId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+El campo solicitadoPor guarda el identificador de Usuario (ARQ-02).
+end legend
+@enduml

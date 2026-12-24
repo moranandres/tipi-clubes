@@ -1,0 +1,71 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-03: docentes y períodos
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class DocenteController <<controlador>> {
+  +actualizar(id: Long,\n      request: DocenteActualizarRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<DocenteResponse>
+  +cambiarEstado(id: Long, request: EstadoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<DocenteResponse>
+  +crear(request: DocenteCrearRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<DocenteResponse>
+  +cuentasDisponibles(institucionId: Long,\n      docenteId: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<List<CuentaDocenteResponse>>
+  +listar(q: String, institucionId: Long,\n      activo: Boolean, pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<DocenteVista>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<DocenteVista>
+}
+class DocenteService <<servicio>> {
+  +actualizar(id: Long,\n      request: DocenteActualizarRequest,\n      usuario: UsuarioPrincipal): DocenteResponse
+  +cambiarEstado(id: Long, activo: boolean,\n      usuario: UsuarioPrincipal): DocenteResponse
+  +crear(request: DocenteCrearRequest,\n      usuario: UsuarioPrincipal): DocenteResponse
+  +cuentasDisponibles(institucionId: Long,\n      docenteId: Long, usuario: UsuarioPrincipal)\n      : List<CuentaDocenteResponse>
+  +listar(q: String, institucionId: Long,\n      activo: Boolean, pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : PaginaResponse<DocenteVista>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : DocenteVista
+}
+interface DocenteRepository <<repositorio>> {
+  +existsByUsuarioId(usuarioId: Long): boolean
+  +existsByUsuarioIdAndIdNot(usuarioId: Long,\n      id: Long): boolean
+  +findByUsuarioId(usuarioId: Long): Optional<Docente>
+}
+class PeriodoController <<controlador>> {
+  +activar(id: Integer): ResponseEntity<PeriodoResponse>
+  +actualizar(id: Integer, request: PeriodoRequest)\n      : ResponseEntity<PeriodoResponse>
+  +crear(request: PeriodoRequest)\n      : ResponseEntity<PeriodoResponse>
+  +listar(): ResponseEntity<List<PeriodoResponse>>
+}
+class PeriodoService <<servicio>> {
+  +activar(id: Integer): PeriodoResponse
+  +actualizar(id: Integer, request: PeriodoRequest)\n      : PeriodoResponse
+  +crear(request: PeriodoRequest): PeriodoResponse
+  +listar(): List<PeriodoResponse>
+}
+interface PeriodoRepository <<repositorio>> {
+  +existsByNombreIgnoreCase(nombre: String): boolean
+  +existsByNombreIgnoreCaseAndIdNot(nombre: String,\n      id: Integer): boolean
+  +findByActivoTrue(): Optional<PeriodoAcademico>
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class InstitucionRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class AuditoriaService <<ARQ-10>>
+
+DocenteController --> DocenteService
+DocenteService --> DocenteRepository
+DocenteService --> InstitucionRepository
+DocenteService --> UsuarioRepository
+DocenteService --> ClubRepository
+DocenteService --> AlcanceInstitucional
+DocenteService --> AuditoriaService
+PeriodoController --> PeriodoService
+PeriodoService --> PeriodoRepository
+PeriodoService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

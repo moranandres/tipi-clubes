@@ -1,0 +1,75 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-07: dominio de competencias
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class Competencia <<entidad>> {
+  -id: Integer
+  -nombre: String
+  -organizador: String
+  -sitioWeb: String
+  -activa: boolean
+}
+class EdicionCompetencia <<entidad>> {
+  -id: Integer
+  -competenciaId: Integer
+  -nombre: String
+  -anio: Short
+  -fechaInicio: LocalDate
+  -fechaFin: LocalDate
+  -sede: String
+  -activa: boolean
+}
+class CategoriaCompetencia <<entidad>> {
+  -id: Integer
+  -competenciaId: Integer
+  -nivel: NivelCategoria
+  -nombre: String
+  -descripcion: String
+  -activa: boolean
+}
+class ParticipacionCompetencia <<entidad>> {
+  -id: Long
+  -estudianteId: Long
+  -institucionId: Long
+  -clubId: Long
+  -inscripcionId: Long
+  -competenciaId: Integer
+  -edicionId: Integer
+  -categoriaId: Integer
+  -equipoNombre: String
+  -puesto: Short
+  -reconocimiento: String
+  -observaciones: String
+  -registradoPor: Long
+  -createdAt: Instant
+  -actualizadoPor: Long
+  -updatedAt: Instant
+}
+enum NivelCategoria {
+  BASICA
+  AVANZADA
+}
+
+class Estudiante <<ARQ-05>>
+class Institucion <<ARQ-03>>
+class Club <<ARQ-04>>
+class Inscripcion <<ARQ-05>>
+
+EdicionCompetencia ..> Competencia : competenciaId
+CategoriaCompetencia ..> Competencia : competenciaId
+ParticipacionCompetencia ..> Estudiante : estudianteId
+ParticipacionCompetencia ..> Institucion : institucionId
+ParticipacionCompetencia ..> Club : clubId
+ParticipacionCompetencia ..> Inscripcion : inscripcionId
+ParticipacionCompetencia ..> Competencia : competenciaId
+ParticipacionCompetencia ..> EdicionCompetencia : edicionId
+ParticipacionCompetencia ..> CategoriaCompetencia : categoriaId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+Los campos terminados en Por guardan el identificador de Usuario (ARQ-02).
+end legend
+@enduml

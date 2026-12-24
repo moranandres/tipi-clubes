@@ -1,0 +1,74 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-06: evidencias
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class EvidenciaController <<controlador>> {
+  +actualizar(id: Long,\n      request: EvidenciaActualizarRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<EvidenciaResponse>
+  +deActividad(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<EvidenciasActividadResponse>
+  +descargar(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +listar(institucionId: Long, clubId: Long,\n      actividadId: Long, estudianteId: Long,\n      tipo: TipoEvidencia, estado: EstadoEvidencia,\n      desde: LocalDate, hasta: LocalDate, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<EvidenciaResponse>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<EvidenciaResponse>
+  +registrar(id: Long, request: EvidenciaCrearRequest,\n      archivo: MultipartFile, usuario: UsuarioPrincipal)\n      : ResponseEntity<EvidenciaResponse>
+  +resumen(periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ResumenEvidenciasResponse>
+  +retirar(id: Long, request: RetiroEvidenciaRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<EvidenciaResponse>
+}
+class EvidenciaService <<servicio>> {
+  +actualizar(id: Long,\n      request: EvidenciaActualizarRequest,\n      usuario: UsuarioPrincipal): EvidenciaResponse
+  +deActividad(actividadId: Long, usuario: UsuarioPrincipal)\n      : EvidenciasActividadResponse
+  +descargar(id: Long, usuario: UsuarioPrincipal)\n      : DocumentoDescarga
+  +listar(institucionId: Long, clubId: Long,\n      actividadId: Long, estudianteId: Long,\n      tipo: TipoEvidencia, estado: EstadoEvidencia,\n      desde: LocalDate, hasta: LocalDate, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : PaginaResponse<EvidenciaResponse>
+  +obtener(id: Long, usuario: UsuarioPrincipal): EvidenciaResponse
+  +registrar(actividadId: Long,\n      request: EvidenciaCrearRequest,\n      archivo: MultipartFile, usuario: UsuarioPrincipal)\n      : EvidenciaResponse
+  +resumen(periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal): ResumenEvidenciasResponse
+  +retirar(id: Long, request: RetiroEvidenciaRequest,\n      usuario: UsuarioPrincipal): EvidenciaResponse
+}
+interface EvidenciaRepository <<repositorio>> {
+  +bloquearActividad(actividadId: Long): Optional<Long>
+  +conAutorizacionDeImagen(estudianteIds: Collection<Long>): List<Long>
+  +countByActividadIdAndEstado(actividadId: Long,\n      estado: EstadoEvidencia): long
+  +findByActividadIdOrderByEstadoAscFechaEvidenciaDescIdDesc(actividadId: Long)\n      : List<Evidencia>
+  +findFirstByActividadIdAndEstadoAndArchivoHash(actividadId: Long,\n      estado: EstadoEvidencia, archivoHash: String)\n      : Optional<Evidencia>
+  +findFirstByActividadIdAndEstadoAndUrl(actividadId: Long,\n      estado: EstadoEvidencia, url: String): Optional<Evidencia>
+  +integrantesEnFecha(clubId: Long,\n      estudianteIds: Collection<Long>, fecha: LocalDate): List<Long>
+  +resumenPorClub(periodoId: Integer, institucionId: long,\n      docenteId: long): List<Object[]>
+}
+class SaneamientoArchivos <<componente>> {
+  +preparar(archivo: MultipartFile,\n      permitidos: Set<TipoArchivo>, maxBytes: long)\n      : ArchivoPreparado
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class PeriodoRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class EstudianteRepository <<ARQ-05>>
+class ActividadRepository <<ARQ-06>>
+class AlmacenamientoArchivos <<ARQ-10>>
+class AuditoriaService <<ARQ-10>>
+
+EvidenciaController --> EvidenciaService
+EvidenciaService --> EvidenciaRepository
+EvidenciaService --> ActividadRepository
+EvidenciaService --> ClubRepository
+EvidenciaService --> DocenteRepository
+EvidenciaService --> EstudianteRepository
+EvidenciaService --> InstitucionRepository
+EvidenciaService --> PeriodoRepository
+EvidenciaService --> UsuarioRepository
+EvidenciaService --> AlcanceInstitucional
+EvidenciaService --> AuditoriaService
+EvidenciaService --> AlmacenamientoArchivos
+EvidenciaService --> SaneamientoArchivos
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

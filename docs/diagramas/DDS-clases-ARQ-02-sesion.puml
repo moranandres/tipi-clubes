@@ -1,0 +1,80 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-02: sesión y control de acceso
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class AuthController <<controlador>> {
+  +cambiarPassword(principal: UsuarioPrincipal,\n      request: CambiarPasswordRequest,\n      peticion: HttpServletRequest)\n      : ResponseEntity<LoginResponse>
+  +cerrarSesiones(principal: UsuarioPrincipal)\n      : ResponseEntity<Void>
+  +login(request: LoginRequest,\n      peticion: HttpServletRequest)\n      : ResponseEntity<LoginResponse>
+  +logout(principal: UsuarioPrincipal,\n      token: TokenValidado): ResponseEntity<Void>
+  +me(principal: UsuarioPrincipal)\n      : ResponseEntity<UsuarioResumen>
+}
+class AuthService <<servicio>> {
+  +cambiarPassword(principal: UsuarioPrincipal,\n      request: CambiarPasswordRequest, ip: String)\n      : LoginResponse
+  +cerrarSesiones(principal: UsuarioPrincipal): void
+  +login(request: LoginRequest, ip: String): LoginResponse
+  +logout(principal: UsuarioPrincipal,\n      token: TokenValidado): void
+}
+class JwtService <<servicio>> {
+  +generarToken(principal: UsuarioPrincipal): String
+  +getExpirationSeconds(): long
+  +validar(token: String): Optional<TokenValidado>
+}
+class JwtAuthFilter <<componente>> {
+}
+class LimitePorIp <<apoyo>> {
+  +activo(): boolean
+  +comprobar(ip: String): void
+  +consumir(ip: String): void
+  +registrar(ip: String): void
+}
+class BloqueoPorCuentaEIp <<apoyo>> {
+  +bloqueoRecienAplicado(): DemasiadasSolicitudesException
+  +comprobar(cuenta: String, ip: String): void
+  +cuentaDe(usuarioId: Long, identificador: String): String
+  +duracionDelBloqueo(): Duration
+  +limpiar(cuenta: String, ip: String): void
+  +maximo(): int
+  +registrarFallo(cuenta: String, ip: String,\n      cuentaExistente: boolean): Fallo
+  +umbralDeAlerta(): int
+  +ventanaDeAlerta(): Duration
+}
+interface TokenRevocadoRepository <<repositorio>> {
+  +eliminarExpirados(limite: Instant): int
+}
+class LimpiezaTokensRevocados <<componente>> {
+  +limpiar(): void
+}
+class AlcanceInstitucional <<componente>> {
+  +esGlobal(usuario: UsuarioPrincipal): boolean
+  +institucionPropia(usuario: UsuarioPrincipal): Long
+  +soloDatosMinimos(usuario: UsuarioPrincipal): boolean
+  +verificar(usuario: UsuarioPrincipal,\n      institucionId: Long): void
+}
+
+class UsuarioRepository <<ARQ-02>>
+class AuditoriaService <<ARQ-10>>
+
+AuthController --> AuthService
+AuthService --> UsuarioRepository
+AuthService --> TokenRevocadoRepository
+AuthService --> JwtService
+AuthService --> AuditoriaService
+AuthService --> LimitePorIp
+AuthService --> BloqueoPorCuentaEIp
+JwtAuthFilter --> JwtService
+JwtAuthFilter --> UsuarioRepository
+JwtAuthFilter --> TokenRevocadoRepository
+LimpiezaTokensRevocados --> TokenRevocadoRepository
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

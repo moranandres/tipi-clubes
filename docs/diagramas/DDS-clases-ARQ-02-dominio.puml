@@ -1,0 +1,61 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-02: dominio
+skinparam classAttributeIconSize 0
+skinparam ranksep 75
+hide circle
+hide empty members
+
+class Usuario <<entidad>> {
+  -id: Long
+  -username: String
+  -email: String
+  -passwordHash: String
+  -nombres: String
+  -apellidos: String
+  -rol: Rol
+  -institucionId: Long
+  -activo: boolean
+  -intentosFallidos: int
+  -bloqueadoHasta: Instant
+  -ultimoAcceso: Instant
+  -debeCambiarPassword: boolean
+  -versionToken: int
+  -createdAt: Instant
+  +invalidarSesiones(): void
+}
+class Rol <<entidad>> {
+  -id: Integer
+  -codigo: String
+  -nombre: String
+  -descripcion: String
+}
+class TokenRecuperacion <<entidad>> {
+  -id: Long
+  -usuarioId: Long
+  -tokenHash: String
+  -expiraEn: Instant
+  -usadoEn: Instant
+  -invalidadoEn: Instant
+  -solicitadoIp: String
+  -createdAt: Instant
+  +estaVigente(momento: Instant): boolean
+}
+class TokenRevocado <<entidad>> {
+  -jti: UUID
+  -usuarioId: Long
+  -expiraEn: Instant
+  -revocadoEn: Instant
+}
+
+class Institucion <<ARQ-03>>
+
+Usuario "0..*   " --> "1   " Rol : rol
+Usuario ..> Institucion : institucionId
+TokenRecuperacion ..> Usuario : usuarioId
+TokenRevocado ..> Usuario : usuarioId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+end legend
+@enduml

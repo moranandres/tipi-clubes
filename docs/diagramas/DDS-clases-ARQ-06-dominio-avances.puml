@@ -1,0 +1,92 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-06: dominio de avances y seguimiento
+skinparam classAttributeIconSize 0
+skinparam ranksep 75
+hide circle
+hide empty members
+
+class Avance <<entidad>> {
+  -id: Long
+  -clubId: Long
+  -institucionId: Long
+  -alcance: AlcanceAvance
+  -estudianteId: Long
+  -proyectoId: Long
+  -actividadId: Long
+  -fecha: LocalDate
+  -resultados: String
+  -logros: String
+  -dificultades: String
+  -proximosPasos: String
+  -porcentajeAvance: Short
+  -estado: EstadoAvance
+  -registradoPor: Long
+  -fechaRegistro: Instant
+  -actualizadoEn: Instant
+  -motivoAnulacion: String
+  -anuladoPor: Long
+  -fechaAnulacion: Instant
+  -competencias: Set<CompetenciaEvaluada>
+}
+class CompetenciaEvaluada <<embebida>> {
+  -contenidoId: Integer
+  -nivel: NivelLogro
+}
+class ParametrosSeguimiento <<entidad>> {
+  -id: Short
+  -diasGraciaRegistro: Short
+  -umbralAdecuado: BigDecimal
+  -umbralMinimo: BigDecimal
+  -actualizadoPor: Long
+  -actualizadoEn: Instant
+}
+enum AlcanceAvance {
+  CLUB
+  ESTUDIANTE
+  PROYECTO
+}
+enum EstadoAvance {
+  ACTIVO
+  ANULADO
+}
+enum NivelLogro {
+  INICIAL
+  EN_PROCESO
+  LOGRADO
+  DESTACADO
+}
+enum EstadoSeguimiento {
+  ADECUADO
+  EN_RIESGO
+  CRITICO
+  SIN_DATOS
+}
+enum SituacionActividad {
+  EJECUTADA
+  POR_EJECUTAR
+  POR_REGISTRAR
+  VENCIDA
+  CANCELADA
+}
+
+class Club <<ARQ-04>>
+class Institucion <<ARQ-03>>
+class Estudiante <<ARQ-05>>
+class Proyecto <<ARQ-06>>
+class Actividad <<ARQ-06>>
+class ContenidoCatalogo <<ARQ-06>>
+
+Avance "1   " *-- "0..*   " CompetenciaEvaluada : competencias
+Avance ..> Club : clubId
+Avance ..> Institucion : institucionId
+Avance ..> Estudiante : estudianteId
+Avance ..> Proyecto : proyectoId
+Avance ..> Actividad : actividadId
+CompetenciaEvaluada ..> ContenidoCatalogo : contenidoId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+Los campos terminados en Por guardan el identificador de Usuario (ARQ-02).
+end legend
+@enduml

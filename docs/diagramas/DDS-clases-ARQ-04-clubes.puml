@@ -1,0 +1,69 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-04: clubes
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class ClubController <<controlador>> {
+  +actualizar(id: Long,\n      request: ClubActualizarRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ClubResponse>
+  +cambiarEstado(id: Long,\n      request: CambioEstadoClubRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ClubResponse>
+  +crear(request: ClubCrearRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ClubResponse>
+  +historialDeEstado(id: Long,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<List<CambioEstadoClubVista>>
+  +listar(q: String, institucionId: Long,\n      periodoId: Integer, estado: EstadoClub,\n      pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<ClubResponse>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<ClubResponse>
+  +previsualizarCierre(id: Long,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<CierreClubResponse>
+}
+class ClubService <<servicio>> {
+  +actualizar(id: Long,\n      request: ClubActualizarRequest,\n      usuario: UsuarioPrincipal): ClubResponse
+  +cambiarEstado(id: Long,\n      request: CambioEstadoClubRequest,\n      usuario: UsuarioPrincipal): ClubResponse
+  +crear(request: ClubCrearRequest,\n      usuario: UsuarioPrincipal): ClubResponse
+  +historialDeEstado(id: Long,\n      usuario: UsuarioPrincipal)\n      : List<CambioEstadoClubVista>
+  +listar(q: String, institucionId: Long,\n      periodoId: Integer, estado: EstadoClub,\n      pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : PaginaResponse<ClubResponse>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ClubResponse
+}
+interface ClubRepository <<repositorio>> {
+  +bloquear(id: Long): Optional<Club>
+  +cancelarSolicitudesInscripcion(clubId: Long,\n      usuarioId: Long, observacion: String): int
+  +cancelarSolicitudesRetiro(clubId: Long,\n      usuarioId: Long, observacion: String): int
+  +contarIntegrantesActivos(ids: Collection<Long>)\n      : List<Object[]>
+  +cursosAbiertos(clubId: Long): List<Object[]>
+  +existsByDocenteIdAndEstadoIn(docenteId: Long,\n      estados: Collection<EstadoClub>): boolean
+  +existsByInstitucionIdAndPeriodoIdAndNombreIgnoreCase(institucionId: Long,\n      periodoId: Integer, nombre: String): boolean
+  +existsByInstitucionIdAndPeriodoIdAndNombreIgnoreCaseAndIdNot(institucionId: Long,\n      periodoId: Integer, nombre: String, id: Long): boolean
+  +solicitudesInscripcionAbiertas(clubId: Long)\n      : List<Object[]>
+  +solicitudesRetiroPendientes(clubId: Long)\n      : List<Object[]>
+}
+interface ClubCambioEstadoRepository <<repositorio>> {
+  +findByClubIdOrderByFechaRegistroAscIdAsc(clubId: Long)\n      : List<ClubCambioEstado>
+  +prepararContexto(motivo: String,\n      usuarioId: String): String
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class PeriodoRepository <<ARQ-03>>
+class CierreClubService <<ARQ-04>>
+class AuditoriaService <<ARQ-10>>
+
+ClubController --> ClubService
+ClubController --> CierreClubService
+ClubService --> ClubRepository
+ClubService --> InstitucionRepository
+ClubService --> PeriodoRepository
+ClubService --> DocenteRepository
+ClubService --> AlcanceInstitucional
+ClubService --> AuditoriaService
+ClubService --> CierreClubService
+ClubService --> ClubCambioEstadoRepository
+ClubService --> UsuarioRepository
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

@@ -1,0 +1,26 @@
+@startuml
+!include estilo.puml
+title DDS - Casos de uso de ARQ-04: Clubes y cursos
+left to right direction
+
+actor "Administrador" as administrador
+actor "Responsable\nInstitucional" as responsable
+
+rectangle "ARQ-04 Clubes y cursos" {
+  usecase "**CU-009**\nCrear y configurar un\nclub" as CU009
+  usecase "**CU-010**\nCambiar el estado de un\nclub" as CU010
+  usecase "**CU-011**\nGestionar cursos y\nhorarios" as CU011
+}
+
+administrador --> CU009
+responsable --> CU009
+administrador --> CU010
+responsable --> CU010
+administrador --> CU011
+responsable --> CU011
+
+legend bottom
+La consulta de clubes y cursos es de los cinco roles, cada uno con su alcance.
+CU-010: solo el Administrador reabre un club cerrado.
+end legend
+@enduml

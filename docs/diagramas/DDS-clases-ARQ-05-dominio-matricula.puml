@@ -1,0 +1,96 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-05: dominio de matrícula y retiros
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class Inscripcion <<entidad>> {
+  -id: Long
+  -estudianteId: Long
+  -clubId: Long
+  -institucionId: Long
+  -periodoId: Integer
+  -fechaIngreso: LocalDate
+  -fechaRetiro: LocalDate
+  -estado: EstadoInscripcion
+  -sobrecupoAutorizado: boolean
+  -createdAt: Instant
+}
+class InscripcionCurso <<entidad>> {
+  -id: Long
+  -estudianteId: Long
+  -cursoId: Long
+  -clubId: Long
+  -fechaIngreso: LocalDate
+  -fechaFin: LocalDate
+  -estado: EstadoInscripcionCurso
+  -resultado: ResultadoCurso
+  -createdAt: Instant
+}
+class SolicitudRetiro <<entidad>> {
+  -id: Long
+  -inscripcionId: Long
+  -institucionId: Long
+  -motivo: String
+  -estado: EstadoRetiro
+  -solicitadoPor: Long
+  -fechaSolicitud: Instant
+  -resueltoPor: Long
+  -fechaResolucion: Instant
+  -observacionResolucion: String
+  -fechaRetiro: LocalDate
+  -createdAt: Instant
+}
+class RetiroCurso <<entidad>> {
+  -id: Long
+  -solicitudRetiroId: Long
+  -inscripcionCursoId: Long
+  -fechaFin: LocalDate
+  -createdAt: Instant
+}
+enum EstadoInscripcion {
+  ACTIVA
+  RETIRADA
+  TRASLADADA
+  FINALIZADA
+}
+enum EstadoInscripcionCurso {
+  ACTIVA
+  RETIRADA
+  FINALIZADA
+}
+enum ResultadoCurso {
+  APROBADO
+  NO_APROBADO
+}
+enum EstadoRetiro {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  CANCELADA
+}
+
+class Estudiante <<ARQ-05>>
+class Club <<ARQ-04>>
+class Institucion <<ARQ-03>>
+class PeriodoAcademico <<ARQ-03>>
+class Curso <<ARQ-04>>
+
+Inscripcion ..> Estudiante : estudianteId
+Inscripcion ..> Club : clubId
+Inscripcion ..> Institucion : institucionId
+Inscripcion ..> PeriodoAcademico : periodoId
+InscripcionCurso ..> Estudiante : estudianteId
+InscripcionCurso ..> Curso : cursoId
+InscripcionCurso ..> Club : clubId
+SolicitudRetiro ..> Inscripcion : inscripcionId
+SolicitudRetiro ..> Institucion : institucionId
+RetiroCurso ..> SolicitudRetiro : solicitudRetiroId
+RetiroCurso ..> InscripcionCurso : inscripcionCursoId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+Los campos terminados en Por guardan el identificador de Usuario (ARQ-02).
+end legend
+@enduml

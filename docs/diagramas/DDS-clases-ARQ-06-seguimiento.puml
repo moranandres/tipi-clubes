@@ -1,0 +1,59 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-06: seguimiento
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class SeguimientoController <<controlador>> {
+  +actualizarParametros(request: ParametrosSeguimientoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ParametrosSeguimientoResponse>
+  +club(clubId: Long, desde: LocalDate,\n      hasta: LocalDate, usuario: UsuarioPrincipal)\n      : ResponseEntity<SeguimientoClubResponse>
+  +obtenerParametros()\n      : ResponseEntity<ParametrosSeguimientoResponse>
+  +resumen(periodoId: Integer, institucionId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ResumenSeguimientoResponse>
+}
+class SeguimientoService <<servicio>> {
+  +club(clubId: Long, desde: LocalDate,\n      hasta: LocalDate, usuario: UsuarioPrincipal)\n      : SeguimientoClubResponse
+  +resumen(periodoId: Integer, institucionId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResumenSeguimientoResponse
+}
+class ParametrosSeguimientoService <<servicio>> {
+  +actualizar(request: ParametrosSeguimientoRequest,\n      usuario: UsuarioPrincipal)\n      : ParametrosSeguimientoResponse
+  +obtener(): ParametrosSeguimientoResponse
+  +respuesta(p: ParametrosSeguimiento)\n      : ParametrosSeguimientoResponse
+  +vigentes(): ParametrosSeguimiento
+}
+interface SeguimientoRepository <<repositorio>> {
+  +actividadesDelAlcance(periodoId: Integer,\n      institucionId: long, docenteId: long,\n      clubId: long, desde: LocalDate,\n      hasta: LocalDate): List<Object[]>
+  +clubesDelAlcance(periodoId: Integer,\n      institucionId: long, docenteId: long,\n      desde: LocalDate, hasta: LocalDate)\n      : List<Object[]>
+}
+interface ParametrosSeguimientoRepository <<repositorio>> {
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class PeriodoRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class AuditoriaService <<ARQ-10>>
+
+SeguimientoController --> SeguimientoService
+SeguimientoController --> ParametrosSeguimientoService
+SeguimientoService --> SeguimientoRepository
+SeguimientoService --> ParametrosSeguimientoService
+SeguimientoService --> PeriodoRepository
+SeguimientoService --> ClubRepository
+SeguimientoService --> DocenteRepository
+SeguimientoService --> InstitucionRepository
+SeguimientoService --> AlcanceInstitucional
+ParametrosSeguimientoService --> ParametrosSeguimientoRepository
+ParametrosSeguimientoService --> UsuarioRepository
+ParametrosSeguimientoService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

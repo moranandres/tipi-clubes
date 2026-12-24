@@ -1,0 +1,53 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-05: inscripciones
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class InscripcionController <<controlador>> {
+  +listar(institucionId: Long, clubId: Long,\n      cursoId: Long, estudianteId: Long,\n      estado: EstadoInscripcion, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<InscripcionVista>>
+}
+class InscripcionService <<servicio>> {
+  +contarPorClubYEstado(clubIds: Collection<Long>,\n      usuario: UsuarioPrincipal)\n      : Map<Long, Map<EstadoInscripcion, Long>>
+  +listar(institucionId: Long, clubId: Long,\n      cursoId: Long, estudianteId: Long,\n      estado: EstadoInscripcion, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : PaginaResponse<InscripcionVista>
+}
+interface InscripcionRepository <<repositorio>> {
+  +contarPorClubYEstado(clubIds: Collection<Long>,\n      institucionId: Long, docenteId: Long)\n      : List<ConteoInscripciones>
+  +countByClubIdAndEstado(clubId: Long,\n      estado: EstadoInscripcion): long
+  +findByEstudianteIdAndClubId(estudianteId: Long,\n      clubId: Long): Optional<Inscripcion>
+}
+interface InscripcionCursoRepository <<repositorio>> {
+  +countByCursoIdAndEstado(cursoId: Long,\n      estado: EstadoInscripcionCurso): long
+  +findByClubIdInAndEstudianteIdIn(clubIds: Collection<Long>,\n      estudianteIds: Collection<Long>)\n      : List<InscripcionCurso>
+  +findByEstudianteIdAndClubIdAndEstadoOrderByIdAsc(estudianteId: Long,\n      clubId: Long, estado: EstadoInscripcionCurso)\n      : List<InscripcionCurso>
+  +findByEstudianteIdAndCursoId(estudianteId: Long,\n      cursoId: Long): Optional<InscripcionCurso>
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class PeriodoRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class CursoRepository <<ARQ-04>>
+class EstudianteRepository <<ARQ-05>>
+
+InscripcionController --> InscripcionService
+InscripcionService --> InscripcionRepository
+InscripcionService --> InscripcionCursoRepository
+InscripcionService --> EstudianteRepository
+InscripcionService --> ClubRepository
+InscripcionService --> CursoRepository
+InscripcionService --> InstitucionRepository
+InscripcionService --> PeriodoRepository
+InscripcionService --> DocenteRepository
+InscripcionService --> AlcanceInstitucional
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

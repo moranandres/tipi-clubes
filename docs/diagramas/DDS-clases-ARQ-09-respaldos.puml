@@ -1,0 +1,78 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-09: respaldos
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 22
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class RespaldoController <<controlador>> {
+  +estado(): ResponseEntity<EstadoRespaldosResponse>
+  +listar(pagina: int, tamano: int)\n      : ResponseEntity<PaginaResponse<RespaldoResponse>>
+  +obtener(id: Long): ResponseEntity<RespaldoResponse>
+  +solicitar(usuario: UsuarioPrincipal)\n      : ResponseEntity<RespaldoResponse>
+  +verificar(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<RespaldoResponse>
+}
+class TareaRespaldoDiario <<componente>> {
+  +ejecutar(): void
+}
+class RespaldoService <<servicio>> {
+  +ejecutarProgramado(): Optional<Respaldo>
+  +estado(): EstadoRespaldosResponse
+  +limpiarAlArrancar(): void
+  +listar(pagina: int, tamano: int)\n      : PaginaResponse<RespaldoResponse>
+  +obtener(id: Long): RespaldoResponse
+  +solicitar(usuario: UsuarioPrincipal): RespaldoResponse
+  +solicitarVerificacion(id: Long,\n      usuario: UsuarioPrincipal): RespaldoResponse
+}
+interface RespaldoRepository <<repositorio>> {
+  +existsByEstado(estado: EstadoRespaldo): boolean
+  +findByEstadoOrderByInicioDescIdDesc(estado: EstadoRespaldo)\n      : List<Respaldo>
+  +findFirstByEstadoOrderByInicioDescIdDesc(estado: EstadoRespaldo)\n      : Optional<Respaldo>
+}
+class CerrojoRespaldos <<componente>> {
+  +adquirir(): Optional<Cerrojo>
+}
+class GeneradorRespaldo <<componente>> {
+  +borrarParciales(): int
+  +generar(nombre: String, clave: byte[],\n      metadatos: MetadatosRespaldo): ResultadoRespaldo
+  +nombrePara(instante: Instant): String
+}
+class DirectorioRespaldos <<componente>> {
+  +archivos(): Path
+  +conflicto(directorioRespaldos: String,\n      directorioArchivos: String): String
+  +respaldos(): Path
+}
+class EjecutorPgDump <<componente>> {
+  +argumentos(): List<String>
+  +comprobarCompatibilidad(mayorCliente: int,\n      mayorServidor: int): void
+  +ocultarSecretos(texto: String): String
+  +ocultarSecretos(texto: String, secreto: String): String
+  +prepararEntorno(entorno: Map<String, String>,\n      contrasena: String, aplicacion: String): void
+  +resumirErrores(errores: String, secreto: String): String
+  +version(): String
+  +versionMayor(texto: String): int
+  +volcar(destino: OutputStream): void
+}
+
+class UsuarioRepository <<ARQ-02>>
+class AuditoriaService <<ARQ-10>>
+
+RespaldoController --> RespaldoService
+TareaRespaldoDiario --> RespaldoService
+RespaldoService --> RespaldoRepository
+RespaldoService --> DirectorioRespaldos
+RespaldoService --> GeneradorRespaldo
+RespaldoService --> EjecutorPgDump
+RespaldoService --> CerrojoRespaldos
+RespaldoService --> AuditoriaService
+RespaldoService --> UsuarioRepository
+GeneradorRespaldo -right-> EjecutorPgDump
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

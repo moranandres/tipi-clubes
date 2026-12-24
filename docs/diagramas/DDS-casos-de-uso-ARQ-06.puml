@@ -1,0 +1,38 @@
+@startuml
+!include estilo.puml
+title DDS - Casos de uso de ARQ-06: Actividades y seguimiento
+left to right direction
+
+actor "Administrador" as administrador
+actor "Responsable\nInstitucional" as responsable
+actor "Docente\nCoordinador" as docente
+actor "Personal\ndel club" as personal <<abstracto>>
+actor "Usuario\ncon cuenta" as usuario <<abstracto>>
+
+rectangle "ARQ-06 Actividades y seguimiento" {
+  usecase "**CU-018**\nPlanificar una actividad" as CU018
+  usecase "**CU-019**\nRegistrar la ejecución\nde una actividad" as CU019
+  usecase "**CU-020**\nRegistrar la asistencia" as CU020
+  usecase "**CU-021**\nAdjuntar evidencias" as CU021
+  usecase "**CU-022**\nGestionar proyectos y\navances" as CU022
+  usecase "**CU-023**\nConsultar el seguimiento" as CU023
+}
+
+administrador --|> personal
+responsable --|> personal
+docente --|> personal
+personal --> CU018
+personal --> CU019
+personal --> CU020
+personal --> CU021
+personal --> CU022
+usuario --> CU023
+
+legend bottom
+Usuario con cuenta: Administrador, Coordinador TIPI 3.0, Consulta,
+Responsable Institucional o Docente Coordinador.
+CU-018: solo el Administrador gestiona el catálogo de contenidos.
+CU-023: solo el Administrador cambia los umbrales del seguimiento.
+La consulta de actividades, asistencia y evidencias es de los cinco roles.
+end legend
+@enduml

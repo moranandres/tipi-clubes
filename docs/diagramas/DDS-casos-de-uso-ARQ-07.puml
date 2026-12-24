@@ -1,0 +1,30 @@
+@startuml
+!include estilo.puml
+title DDS - Casos de uso de ARQ-07: Competencias y certificados
+left to right direction
+
+actor "Administrador" as administrador
+actor "Responsable\nInstitucional" as responsable
+actor "Docente\nCoordinador" as docente
+actor "Visitante\nsin cuenta" as visitante
+actor "Personal\ndel club" as personal <<abstracto>>
+
+rectangle "ARQ-07 Competencias y certificados" {
+  usecase "**CU-024**\nGestionar competencias y\nparticipaciones" as CU024
+  usecase "**CU-025**\nEmitir y anular un\ncertificado" as CU025
+  usecase "**CU-026**\nVerificar un certificado" as CU026
+}
+
+administrador --|> personal
+responsable --|> personal
+docente --|> personal
+personal --> CU024
+personal --> CU025
+visitante --> CU026
+
+legend bottom
+CU-024: solo el Administrador gestiona el catálogo de competencias.
+CU-025: el Docente Coordinador registra el resultado del curso y descarga,
+pero no emite ni anula.
+end legend
+@enduml

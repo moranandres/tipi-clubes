@@ -1,0 +1,112 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-04: dominio de clubes y cursos
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class Club <<entidad>> {
+  -id: Long
+  -institucionId: Long
+  -periodoId: Integer
+  -docenteId: Long
+  -nombre: String
+  -objetivo: String
+  -fechaCreacion: LocalDate
+  -diaSemana: Short
+  -horaInicio: LocalTime
+  -horaFin: LocalTime
+  -lugar: String
+  -cupoMaximo: Integer
+  -estado: EstadoClub
+  -createdAt: Instant
+}
+class ClubCambioEstado <<entidad>> {
+  -id: Long
+  -clubId: Long
+  -estadoAnterior: EstadoClub
+  -estadoNuevo: EstadoClub
+  -motivo: String
+  -registradoPor: Long
+  -fechaRegistro: Instant
+}
+class Curso <<entidad>> {
+  -id: Long
+  -clubId: Long
+  -institucionId: Long
+  -nombre: String
+  -descripcion: String
+  -nivel: NivelCurso
+  -modalidad: ModalidadCurso
+  -lugar: String
+  -enlaceVirtual: String
+  -fechaInicio: LocalDate
+  -fechaFin: LocalDate
+  -duracionHoras: Short
+  -cupoMaximo: Integer
+  -estado: EstadoCurso
+  -createdAt: Instant
+}
+class CursoCambioEstado <<entidad>> {
+  -id: Long
+  -cursoId: Long
+  -estadoAnterior: EstadoCurso
+  -estadoNuevo: EstadoCurso
+  -motivo: String
+  -registradoPor: Long
+  -fechaRegistro: Instant
+}
+class Horario <<entidad>> {
+  -id: Long
+  -cursoId: Long
+  -diaSemana: Short
+  -horaInicio: LocalTime
+  -horaFin: LocalTime
+  -tipoSesion: TipoSesion
+  -createdAt: Instant
+}
+enum EstadoClub {
+  PLANIFICADO
+  ACTIVO
+  SUSPENDIDO
+  CERRADO
+}
+enum EstadoCurso {
+  PLANIFICADO
+  EN_CURSO
+  FINALIZADO
+  CANCELADO
+}
+enum ModalidadCurso {
+  ONLINE
+  PRESENCIAL
+  HIBRIDO
+}
+enum NivelCurso {
+  PRINCIPIANTE
+  INTERMEDIO
+  AVANZADO
+}
+enum TipoSesion {
+  PRESENCIAL
+  VIRTUAL
+}
+
+class Institucion <<ARQ-03>>
+class PeriodoAcademico <<ARQ-03>>
+class Docente <<ARQ-03>>
+
+Club ..> Institucion : institucionId
+Club ..> PeriodoAcademico : periodoId
+Club ..> Docente : docenteId
+ClubCambioEstado ..> Club : clubId
+Curso ..> Club : clubId
+Curso ..> Institucion : institucionId
+CursoCambioEstado ..> Curso : cursoId
+Horario ..> Curso : cursoId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+El campo registradoPor guarda el identificador de Usuario (ARQ-02).
+end legend
+@enduml

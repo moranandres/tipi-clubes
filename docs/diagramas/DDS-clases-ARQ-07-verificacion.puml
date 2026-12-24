@@ -1,0 +1,34 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-07: verificación pública y avisos
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class VerificacionPublicaController <<controlador>> {
+  +verificar(codigo: String,\n      peticion: HttpServletRequest)\n      : ResponseEntity<VerificacionPublicaResponse>
+}
+class AvisosCertificados <<componente>> {
+  +alDetectarAlteracion(evento: CertificadoAlterado): void
+  +alFaltarElArchivo(evento: CertificadoSinArchivo): void
+}
+
+class LimitePorIp <<ARQ-02>>
+class InstitucionRepository <<ARQ-03>>
+class CertificadoRepository <<ARQ-07>>
+class CertificadoService <<ARQ-07>>
+class AvisosCorreo <<ARQ-09>>
+
+VerificacionPublicaController --> CertificadoService
+VerificacionPublicaController --> LimitePorIp
+AvisosCertificados --> AvisosCorreo
+AvisosCertificados --> CertificadoRepository
+AvisosCertificados --> InstitucionRepository
+
+legend bottom
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

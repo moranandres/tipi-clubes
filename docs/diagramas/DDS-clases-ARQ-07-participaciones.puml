@@ -1,0 +1,68 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-07: participaciones en competencias
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class ParticipacionCompetenciaController <<controlador>> {
+  +actualizar(id: Long,\n      request: ParticipacionActualizarRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ParticipacionResponse>
+  +crear(request: ParticipacionCrearRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ParticipacionResponse>
+  +eliminar(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<Void>
+  +listar(q: String, institucionId: Long,\n      clubId: Long, estudianteId: Long,\n      competenciaId: Integer, edicionId: Integer,\n      categoriaId: Integer,\n      nivel: NivelCategoria, equipo: String,\n      pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<ParticipacionVista>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<ParticipacionVista>
+}
+class ParticipacionCompetenciaService <<servicio>> {
+  +actualizar(id: Long,\n      request: ParticipacionActualizarRequest,\n      usuario: UsuarioPrincipal): ParticipacionResponse
+  +crear(request: ParticipacionCrearRequest,\n      usuario: UsuarioPrincipal): ParticipacionResponse
+  +eliminar(id: Long, usuario: UsuarioPrincipal): void
+  +listar(q: String, institucionId: Long,\n      clubId: Long, estudianteId: Long,\n      competenciaId: Integer, edicionId: Integer,\n      categoriaId: Integer,\n      nivel: NivelCategoria, equipo: String,\n      pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : PaginaResponse<ParticipacionVista>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ParticipacionVista
+}
+interface ParticipacionCompetenciaRepository <<repositorio>> {
+  +contarCertificados(id: Long): long
+  +contarIntegrantesEquipo(edicionId: Integer,\n      categoriaId: Integer, equipo: String): long
+  +contarPorCategoria(ids: Collection<Integer>)\n      : List<Object[]>
+  +contarPorEdicion(ids: Collection<Integer>)\n      : List<Object[]>
+  +equipoEnOtroClub(edicionId: Integer,\n      categoriaId: Integer, equipo: String,\n      clubId: Long): boolean
+  +existsByCategoriaId(categoriaId: Integer): boolean
+  +existsByEstudianteIdAndEdicionIdAndCategoriaId(estudianteId: Long,\n      edicionId: Integer, categoriaId: Integer): boolean
+  +nombresEquipoEnClub(edicionId: Integer,\n      categoriaId: Integer, clubId: Long,\n      equipo: String, excluirId: Long): List<String>
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class AutorizacionRepository <<ARQ-05>>
+class EstudianteRepository <<ARQ-05>>
+class InscripcionRepository <<ARQ-05>>
+class CategoriaCompetenciaRepository <<ARQ-07>>
+class CompetenciaRepository <<ARQ-07>>
+class EdicionCompetenciaRepository <<ARQ-07>>
+class AuditoriaService <<ARQ-10>>
+
+ParticipacionCompetenciaController --> ParticipacionCompetenciaService
+ParticipacionCompetenciaService --> ParticipacionCompetenciaRepository
+ParticipacionCompetenciaService --> CompetenciaRepository
+ParticipacionCompetenciaService --> EdicionCompetenciaRepository
+ParticipacionCompetenciaService --> CategoriaCompetenciaRepository
+ParticipacionCompetenciaService --> InscripcionRepository
+ParticipacionCompetenciaService --> EstudianteRepository
+ParticipacionCompetenciaService --> AutorizacionRepository
+ParticipacionCompetenciaService --> ClubRepository
+ParticipacionCompetenciaService --> InstitucionRepository
+ParticipacionCompetenciaService --> DocenteRepository
+ParticipacionCompetenciaService --> UsuarioRepository
+ParticipacionCompetenciaService --> AlcanceInstitucional
+ParticipacionCompetenciaService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

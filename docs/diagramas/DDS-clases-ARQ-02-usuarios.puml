@@ -1,0 +1,61 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-02: usuarios y roles
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class UsuarioController <<controlador>> {
+  +actualizar(id: Long,\n      request: UsuarioActualizarRequest)\n      : ResponseEntity<UsuarioDetalleResponse>
+  +cambiarEstado(id: Long, request: EstadoRequest)\n      : ResponseEntity<UsuarioDetalleResponse>
+  +crear(request: UsuarioCrearRequest)\n      : ResponseEntity<UsuarioDetalleResponse>
+  +listar(q: String, rol: String,\n      institucionId: Long, activo: Boolean,\n      pagina: int, tamano: int)\n      : ResponseEntity<PaginaResponse<UsuarioDetalleResponse>>
+  +obtener(id: Long)\n      : ResponseEntity<UsuarioDetalleResponse>
+  +restablecerPassword(id: Long,\n      request: PasswordTemporalRequest)\n      : ResponseEntity<Void>
+}
+class UsuarioService <<servicio>> {
+  +actualizar(id: Long, r: UsuarioActualizarRequest)\n      : UsuarioDetalleResponse
+  +cambiarEstado(id: Long, activo: boolean)\n      : UsuarioDetalleResponse
+  +crear(r: UsuarioCrearRequest): UsuarioDetalleResponse
+  +listar(q: String, rol: String,\n      institucionId: Long, activo: Boolean,\n      pagina: int, tamano: int)\n      : PaginaResponse<UsuarioDetalleResponse>
+  +obtener(id: Long): UsuarioDetalleResponse
+  +restablecerPassword(id: Long,\n      passwordTemporal: String): void
+}
+interface UsuarioRepository <<repositorio>> {
+  +buscarPorIdentificador(identificador: String)\n      : Optional<Usuario>
+  +correosActivosDeRol(codigo: String): List<String>
+  +countByRolCodigoAndActivoTrue(codigo: String): long
+  +cuentasDocenteDisponibles(institucionId: Long,\n      docenteId: Long): List<Usuario>
+  +existsByEmailIgnoreCase(email: String): boolean
+  +existsByEmailIgnoreCaseAndIdNot(email: String,\n      id: Long): boolean
+  +existsByUsernameIgnoreCase(username: String): boolean
+}
+class RolController <<controlador>> {
+  +listar(): ResponseEntity<List<RolResponse>>
+}
+class RolService <<servicio>> {
+  +listar(): List<RolResponse>
+}
+interface RolRepository <<repositorio>> {
+  +findByCodigo(codigo: String): Optional<Rol>
+}
+
+class InstitucionRepository <<ARQ-03>>
+class AuditoriaService <<ARQ-10>>
+
+UsuarioController --> UsuarioService
+UsuarioService --> UsuarioRepository
+UsuarioService --> RolRepository
+UsuarioService --> InstitucionRepository
+UsuarioService --> AuditoriaService
+RolController --> RolService
+RolService --> RolRepository
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

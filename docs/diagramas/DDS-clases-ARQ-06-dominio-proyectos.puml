@@ -1,0 +1,60 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-06: dominio de proyectos
+skinparam classAttributeIconSize 0
+skinparam ranksep 75
+hide circle
+hide empty members
+
+class Proyecto <<entidad>> {
+  -id: Long
+  -clubId: Long
+  -institucionId: Long
+  -docenteId: Long
+  -tipo: TipoProyecto
+  -titulo: String
+  -objetivo: String
+  -descripcion: String
+  -fechaInicio: LocalDate
+  -fechaFinPrevista: LocalDate
+  -estado: EstadoProyecto
+  -resultadoFinal: String
+  -fechaFinalizacion: LocalDate
+  -finalizadoPor: Long
+  -motivoCancelacion: String
+  -canceladoPor: Long
+  -fechaCancelacion: Instant
+  -creadoPor: Long
+  -fechaRegistro: Instant
+  -actualizadoEn: Instant
+  -estudianteIds: Set<Long>
+  -evidenciaIds: Set<Long>
+}
+enum TipoProyecto {
+  PROTOTIPO
+  SOFTWARE
+  OTRO
+}
+enum EstadoProyecto {
+  EN_DESARROLLO
+  FINALIZADO
+  CANCELADO
+}
+
+class Club <<ARQ-04>>
+class Institucion <<ARQ-03>>
+class Docente <<ARQ-03>>
+class Estudiante <<ARQ-05>>
+class Evidencia <<ARQ-06>>
+
+Proyecto ..> Club : clubId
+Proyecto ..> Institucion : institucionId
+Proyecto ..> Docente : docenteId
+Proyecto "0..*   " ..> "0..*   " Estudiante : estudianteIds
+Proyecto "0..*   " ..> "0..*   " Evidencia : evidenciaIds
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+Los campos terminados en Por guardan el identificador de Usuario (ARQ-02).
+end legend
+@enduml

@@ -1,0 +1,74 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-07: catálogo de competencias
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class CatalogoCompetenciaController <<controlador>> {
+  +actualizar(id: Integer,\n      request: CompetenciaRequest)\n      : ResponseEntity<CompetenciaResponse>
+  +actualizarCategoria(competenciaId: Integer,\n      id: Integer, request: CategoriaRequest)\n      : ResponseEntity<CategoriaResponse>
+  +actualizarEdicion(competenciaId: Integer,\n      id: Integer, request: EdicionRequest)\n      : ResponseEntity<EdicionResponse>
+  +cambiarEstado(id: Integer,\n      request: EstadoCatalogoRequest)\n      : ResponseEntity<CompetenciaResponse>
+  +cambiarEstadoCategoria(competenciaId: Integer,\n      id: Integer, request: EstadoCatalogoRequest)\n      : ResponseEntity<CategoriaResponse>
+  +cambiarEstadoEdicion(competenciaId: Integer,\n      id: Integer, request: EstadoCatalogoRequest)\n      : ResponseEntity<EdicionResponse>
+  +crear(request: CompetenciaRequest)\n      : ResponseEntity<CompetenciaResponse>
+  +crearCategoria(competenciaId: Integer,\n      request: CategoriaRequest)\n      : ResponseEntity<CategoriaResponse>
+  +crearEdicion(competenciaId: Integer,\n      request: EdicionRequest)\n      : ResponseEntity<EdicionResponse>
+  +listar(activa: Boolean)\n      : ResponseEntity<List<CompetenciaResponse>>
+  +listarCategorias(competenciaId: Integer,\n      nivel: NivelCategoria, activa: Boolean,\n      q: String)\n      : ResponseEntity<List<CategoriaResponse>>
+  +listarEdiciones(competenciaId: Integer,\n      anio: Integer, activa: Boolean)\n      : ResponseEntity<List<EdicionResponse>>
+  +obtener(id: Integer)\n      : ResponseEntity<CompetenciaResponse>
+}
+class CatalogoCompetenciaService <<servicio>> {
+  +actualizarCategoria(competenciaId: Integer,\n      id: Integer, request: CategoriaRequest)\n      : CategoriaResponse
+  +actualizarCompetencia(id: Integer,\n      request: CompetenciaRequest): CompetenciaResponse
+  +actualizarEdicion(competenciaId: Integer,\n      id: Integer, request: EdicionRequest)\n      : EdicionResponse
+  +cambiarEstadoCategoria(competenciaId: Integer,\n      id: Integer, request: EstadoCatalogoRequest)\n      : CategoriaResponse
+  +cambiarEstadoCompetencia(id: Integer,\n      request: EstadoCatalogoRequest)\n      : CompetenciaResponse
+  +cambiarEstadoEdicion(competenciaId: Integer,\n      id: Integer, request: EstadoCatalogoRequest)\n      : EdicionResponse
+  +crearCategoria(competenciaId: Integer,\n      request: CategoriaRequest): CategoriaResponse
+  +crearCompetencia(request: CompetenciaRequest)\n      : CompetenciaResponse
+  +crearEdicion(competenciaId: Integer,\n      request: EdicionRequest): EdicionResponse
+  +listarCategorias(competenciaId: Integer,\n      nivel: NivelCategoria, activa: Boolean,\n      q: String): List<CategoriaResponse>
+  +listarCompetencias(activa: Boolean)\n      : List<CompetenciaResponse>
+  +listarEdiciones(competenciaId: Integer,\n      anio: Integer, activa: Boolean)\n      : List<EdicionResponse>
+  +obtenerCompetencia(id: Integer): CompetenciaResponse
+}
+interface CompetenciaRepository <<repositorio>> {
+  +existsByNombreIgnoreCase(nombre: String): boolean
+  +existsByNombreIgnoreCaseAndIdNot(nombre: String,\n      id: Integer): boolean
+  +findAllByOrderByNombreAsc(): List<Competencia>
+  +findByActivaOrderByNombreAsc(activa: boolean)\n      : List<Competencia>
+}
+interface EdicionCompetenciaRepository <<repositorio>> {
+  +contarPorCompetencia(): List<Object[]>
+  +existsByCompetenciaIdAndNombreIgnoreCase(competenciaId: Integer,\n      nombre: String): boolean
+  +existsByCompetenciaIdAndNombreIgnoreCaseAndIdNot(competenciaId: Integer,\n      nombre: String, id: Integer): boolean
+  +findByCompetenciaIdOrderByAnioDescNombreAsc(competenciaId: Integer)\n      : List<EdicionCompetencia>
+}
+interface CategoriaCompetenciaRepository <<repositorio>> {
+  +contarPorCompetenciaYNivel(): List<Object[]>
+  +existsByCompetenciaIdAndNivelAndNombreIgnoreCase(competenciaId: Integer,\n      nivel: NivelCategoria, nombre: String): boolean
+  +existsByCompetenciaIdAndNivelAndNombreIgnoreCaseAndIdNot(competenciaId: Integer,\n      nivel: NivelCategoria, nombre: String,\n      id: Integer): boolean
+  +findByCompetenciaIdOrderByNivelAscNombreAsc(competenciaId: Integer)\n      : List<CategoriaCompetencia>
+}
+
+class ParticipacionCompetenciaRepository <<ARQ-07>>
+class AuditoriaService <<ARQ-10>>
+
+CatalogoCompetenciaController --> CatalogoCompetenciaService
+CatalogoCompetenciaService --> CompetenciaRepository
+CatalogoCompetenciaService --> EdicionCompetenciaRepository
+CatalogoCompetenciaService --> CategoriaCompetenciaRepository
+CatalogoCompetenciaService --> ParticipacionCompetenciaRepository
+CatalogoCompetenciaService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

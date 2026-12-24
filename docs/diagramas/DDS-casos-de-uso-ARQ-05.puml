@@ -1,0 +1,41 @@
+@startuml
+!include estilo.puml
+title DDS - Casos de uso de ARQ-05: Estudiantes y matrícula
+left to right direction
+
+actor "Administrador" as administrador
+actor "Responsable\nInstitucional" as responsable
+actor "Docente\nCoordinador" as docente
+actor "Personal\ndel club" as personal <<abstracto>>
+actor "Usuario\ncon cuenta" as usuario <<abstracto>>
+
+rectangle "ARQ-05 Estudiantes y matrícula" {
+  usecase "**CU-012**\nRegistrar un estudiante" as CU012
+  usecase "**CU-013**\nRegistrar la\nautorización del\nrepresentante" as CU013
+  usecase "**CU-014**\nSolicitar la inscripción" as CU014
+  usecase "**CU-015**\nResolver una solicitud\nde inscripción" as CU015
+  usecase "**CU-016**\nTramitar un retiro" as CU016
+  usecase "**CU-030**\nAnonimizar a un\nestudiante" as CU030
+  usecase "**CU-017**\nConsultar integrantes e\nhistorial" as CU017
+}
+
+administrador --|> personal
+responsable --|> personal
+docente --|> personal
+personal --> CU012
+personal --> CU013
+personal --> CU014
+administrador --> CU015
+responsable --> CU015
+personal --> CU016
+administrador --> CU030
+responsable --> CU030
+usuario --> CU017
+
+legend bottom
+Usuario con cuenta: Administrador, Coordinador TIPI 3.0, Consulta,
+Responsable Institucional o Docente Coordinador.
+CU-014, CU-015 y CU-016: quien registra una solicitud no la aprueba.
+CU-016: el Docente Coordinador solicita el retiro, pero no lo resuelve.
+end legend
+@enduml
