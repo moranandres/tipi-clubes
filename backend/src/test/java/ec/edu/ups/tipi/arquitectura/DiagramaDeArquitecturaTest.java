@@ -32,8 +32,8 @@ class DiagramaDeArquitecturaTest {
     private static final String PAQUETE_RAIZ = "ec.edu.ups.tipi";
     private static final String NOMBRE = "docs/diagramas/DAS-arquitectura-backend.puml";
     private static final Path DIAGRAMA = Path.of("..", "docs", "diagramas", "DAS-arquitectura-backend.puml");
-    private static final Pattern COMPONENTE = Pattern.compile("^\\[(ARQ-\\d{2})[^]]*]\\s*(.*?)\\s+as\\s+(\\w+)$");
-    private static final Pattern MODULO = Pattern.compile("<<\\.\\.tipi\\.(\\w+)\\.\\.>>");
+    static final Pattern COMPONENTE = Pattern.compile("^\\[(ARQ-\\d{2})[^]]*]\\s*(.*?)\\s+as\\s+(\\w+)$");
+    static final Pattern MODULO = Pattern.compile("<<\\.\\.tipi\\.(\\w+)\\.\\.>>");
     private static final Pattern FLECHA = Pattern.compile("^(\\w+)\\s+-+>\\s+(\\w+)$");
 
     @ArchTest
@@ -94,7 +94,7 @@ class DiagramaDeArquitecturaTest {
         });
     }
 
-    private static String moduloDe(JavaClass clase) {
+    static String moduloDe(JavaClass clase) {
         String prefijo = PAQUETE_RAIZ + ".";
         String paquete = clase.getPackageName();
         return paquete.startsWith(prefijo) ? paquete.substring(prefijo.length()).split("\\.")[0] : "";
@@ -134,13 +134,13 @@ class DiagramaDeArquitecturaTest {
         return flechas;
     }
 
-    private static Set<String> diferencia(Set<String> desde, Set<String> menos) {
+    static Set<String> diferencia(Set<String> desde, Set<String> menos) {
         Set<String> resultado = new TreeSet<>(desde);
         resultado.removeAll(menos);
         return resultado;
     }
 
-    private static List<String> lineas() {
+    static List<String> lineas() {
         try {
             return Files.readAllLines(DIAGRAMA).stream().map(String::strip).toList();
         } catch (IOException excepcion) {
