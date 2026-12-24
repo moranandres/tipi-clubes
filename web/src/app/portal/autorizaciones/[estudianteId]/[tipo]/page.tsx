@@ -43,6 +43,7 @@ import { identidadDe } from "@/lib/portal/identidad";
 import { puedeGestionarAutorizaciones } from "@/lib/portal/permisos";
 import {
   esCedulaEnmascarada,
+  esDocumentoRevocado,
   finalDeCedula,
   hoyEnGuayaquil,
   tamanoLegible,
@@ -101,13 +102,6 @@ function datosIniciales(
     telefono: representante?.telefono ?? "",
     correo: representante?.correo ?? "",
   };
-}
-
-function documentoTrasRevocacion(autorizacion: Autorizacion | null): boolean {
-  if (!autorizacion?.revocadoEn || !autorizacion.documentoSubidoEn) {
-    return false;
-  }
-  return Date.parse(autorizacion.documentoSubidoEn) > Date.parse(autorizacion.revocadoEn);
 }
 
 function SelectorDeTipo({
@@ -399,7 +393,10 @@ async function Contenido({ params, searchParams }: Props) {
               tipo={tipo}
               estadoActual={estadoActual}
               tieneDocumento={Boolean(autorizacion?.tieneDocumento)}
-              documentoTrasRevocacion={documentoTrasRevocacion(autorizacion)}
+              documentoRevocado={esDocumentoRevocado(
+                autorizacion?.revocadoEn,
+                autorizacion?.documentoSubidoEn,
+              )}
               iniciales={datosIniciales(autorizacion, representante)}
               copiadoDe={copiadoDe}
               cedulaRegistrada={
