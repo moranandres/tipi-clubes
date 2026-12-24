@@ -8,7 +8,7 @@ actor "Usuario\ncon cuenta" as usuario <<abstracto>>
 
 rectangle "ARQ-08 Reportes y consultas" {
   usecase "**CU-027**\nGenerar y exportar un\nreporte" as CU027
-  usecase "**CU-029**\nConsultar el portal\npúblico" as CU029
+  usecase "**CU-029**\nConsultar el portal\npúblico y el catálogo" as CU029
 }
 
 usuario --> CU027

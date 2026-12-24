@@ -10,7 +10,7 @@
     </parent>
     <groupId>ec.edu.ups</groupId>
     <artifactId>tipi-backend</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.3.0</version>
     <name/>
     <description/>
     <url/>

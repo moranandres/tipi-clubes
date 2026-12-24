@@ -1,0 +1,209 @@
+env:
+  contexts:
+    - name: portal
+      urls:
+        - "${ZAP_PORTAL}/portal"
+      includePaths:
+        - "${ZAP_PORTAL}/portal.*"
+      excludePaths:
+        - "${ZAP_PORTAL}/portal/usuarios/(${ZAP_CUENTAS_PROTEGIDAS})([/?].*)?"
+        - "${ZAP_EXCLUIR_ADEMAS}"
+      authentication:
+        method: json
+        parameters:
+          loginPageUrl: "${ZAP_PORTAL}/login"
+          loginRequestUrl: "${ZAP_PORTAL}/api/auth/iniciar-sesion"
+          loginRequestBody: '{"identificador":"{%username%}","password":"{%password%}"}'
+        verification:
+          method: poll
+          loggedInRegex: 'action="/api/auth/cerrar-sesion"'
+          loggedOutRegex: '(?i)location: \S*/login|sesion=expirada'
+          pollFrequency: 100
+          pollUnits: requests
+          pollUrl: "https://localhost:8443/portal"
+      sessionManagement:
+        method: cookie
+      users:
+        - name: cuenta-del-escaneo
+          credentials:
+            username: "${ZAP_USUARIO}"
+            password: "${ZAP_CLAVE}"
+      structure:
+        dataDrivenNodes:
+          - name: identificador
+            regex: "(https?://[^/]+/portal/[a-z-]+/)([0-9]+)(.*)"
+  vars:
+    ZAP_PORTAL: https://localhost:8443
+    ZAP_INFORME: portal
+    ZAP_CUENTAS_PROTEGIDAS: "0"
+    ZAP_EXCLUIR_ADEMAS: "^$"
+    ZAP_ACTIVIDAD: "1"
+    ZAP_AVANCE: "1"
+    ZAP_CERTIFICADO: "1"
+    ZAP_CLUB: "1"
+    ZAP_COMPETENCIA: "1"
+    ZAP_CONTENIDO: "1"
+    ZAP_CURSO: "1"
+    ZAP_DOCENTE: "1"
+    ZAP_ESTUDIANTE: "1"
+    ZAP_EVIDENCIA: "1"
+    ZAP_EVIDENCIA_ACTIVIDAD: "1"
+    ZAP_INSTITUCION: "1"
+    ZAP_PARTICIPACION: "1"
+    ZAP_PERIODO: "1"
+    ZAP_PROYECTO: "1"
+    ZAP_RESPALDO: "1"
+    ZAP_RETIRO: "1"
+    ZAP_SOLICITUD: "1"
+    ZAP_OTRA_CUENTA: "1"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    continueOnFailure: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
+      maxAlertsPerRule: 0
+  - type: replacer
+    parameters:
+      deleteAllRules: true
+    rules:
+      - description: el navegador del escaneo no puede cerrar la sesion
+        url: ".*/api/auth/cerrar-sesion.*"
+        matchType: req_header
+        matchString: Origin
+        matchRegex: false
+        replacementString: "https://cierre-excluido.invalid"
+  - type: requestor
+    name: sesion-al-empezar
+    parameters:
+      user: cuenta-del-escaneo
+    requests:
+      - url: "${ZAP_PORTAL}/portal?inicio=1"
+    tests:
+      - name: la cuenta esta dentro al empezar
+        type: url
+        url: "${ZAP_PORTAL}/portal?inicio=1"
+        operator: and
+        requestHeaderRegex: "GET"
+        requestBodyRegex: ""
+        responseHeaderRegex: "HTTP/1.1 200"
+        responseBodyRegex: 'action="/api/auth/cerrar-sesion"'
+        onFail: error
+  - type: requestor
+    name: pantallas-con-identificador
+    parameters:
+      user: cuenta-del-escaneo
+    requests:
+      - url: "${ZAP_PORTAL}/portal/actividades/${ZAP_ACTIVIDAD}"
+      - url: "${ZAP_PORTAL}/portal/actividades/nueva"
+      - url: "${ZAP_PORTAL}/portal/asistencia/${ZAP_ACTIVIDAD}"
+      - url: "${ZAP_PORTAL}/portal/autorizaciones/${ZAP_ESTUDIANTE}/participacion"
+      - url: "${ZAP_PORTAL}/portal/autorizaciones/${ZAP_ESTUDIANTE}/participacion/documento"
+      - url: "${ZAP_PORTAL}/portal/avances/${ZAP_AVANCE}"
+      - url: "${ZAP_PORTAL}/portal/avances/nuevo"
+      - url: "${ZAP_PORTAL}/portal/avances/resultados"
+      - url: "${ZAP_PORTAL}/portal/catalogo/${ZAP_CLUB}"
+      - url: "${ZAP_PORTAL}/portal/certificados/${ZAP_CERTIFICADO}"
+      - url: "${ZAP_PORTAL}/portal/certificados/${ZAP_CERTIFICADO}/pdf"
+      - url: "${ZAP_PORTAL}/portal/certificados/cursos/${ZAP_CURSO}"
+      - url: "${ZAP_PORTAL}/portal/certificados/nuevo"
+      - url: "${ZAP_PORTAL}/portal/clubes/${ZAP_CLUB}"
+      - url: "${ZAP_PORTAL}/portal/clubes/nuevo"
+      - url: "${ZAP_PORTAL}/portal/competencias/${ZAP_PARTICIPACION}"
+      - url: "${ZAP_PORTAL}/portal/competencias/catalogo"
+      - url: "${ZAP_PORTAL}/portal/competencias/catalogo/${ZAP_COMPETENCIA}"
+      - url: "${ZAP_PORTAL}/portal/competencias/nueva"
+      - url: "${ZAP_PORTAL}/portal/contenidos/${ZAP_CONTENIDO}"
+      - url: "${ZAP_PORTAL}/portal/contenidos/nuevo"
+      - url: "${ZAP_PORTAL}/portal/cursos/${ZAP_CURSO}"
+      - url: "${ZAP_PORTAL}/portal/cursos/nuevo"
+      - url: "${ZAP_PORTAL}/portal/docentes/${ZAP_DOCENTE}"
+      - url: "${ZAP_PORTAL}/portal/docentes/nuevo"
+      - url: "${ZAP_PORTAL}/portal/estudiantes/${ZAP_ESTUDIANTE}"
+      - url: "${ZAP_PORTAL}/portal/estudiantes/nuevo"
+      - url: "${ZAP_PORTAL}/portal/evidencias/${ZAP_EVIDENCIA_ACTIVIDAD}"
+      - url: "${ZAP_PORTAL}/portal/evidencias/${ZAP_EVIDENCIA_ACTIVIDAD}/archivo/${ZAP_EVIDENCIA}"
+      - url: "${ZAP_PORTAL}/portal/evidencias/nueva?actividadId=${ZAP_EVIDENCIA_ACTIVIDAD}"
+      - url: "${ZAP_PORTAL}/portal/historial?estudianteId=${ZAP_ESTUDIANTE}"
+      - url: "${ZAP_PORTAL}/portal/instituciones/${ZAP_INSTITUCION}"
+      - url: "${ZAP_PORTAL}/portal/instituciones/nueva"
+      - url: "${ZAP_PORTAL}/portal/periodos/${ZAP_PERIODO}"
+      - url: "${ZAP_PORTAL}/portal/periodos/nuevo"
+      - url: "${ZAP_PORTAL}/portal/proyectos/${ZAP_PROYECTO}"
+      - url: "${ZAP_PORTAL}/portal/proyectos/nuevo"
+      - url: "${ZAP_PORTAL}/portal/reportes/asistencia/descarga?formato=XLSX&periodo=${ZAP_PERIODO}"
+      - url: "${ZAP_PORTAL}/portal/reportes/certificados/descarga?formato=XLSX&periodo=${ZAP_PERIODO}"
+      - url: "${ZAP_PORTAL}/portal/reportes/matricula/descarga?formato=XLSX&periodo=${ZAP_PERIODO}"
+      - url: "${ZAP_PORTAL}/portal/reportes/seguimiento/descarga?formato=XLSX&periodo=${ZAP_PERIODO}"
+      - url: "${ZAP_PORTAL}/portal/respaldos/${ZAP_RESPALDO}"
+      - url: "${ZAP_PORTAL}/portal/retiros/${ZAP_RETIRO}"
+      - url: "${ZAP_PORTAL}/portal/retiros/nuevo"
+      - url: "${ZAP_PORTAL}/portal/seguimiento/${ZAP_CLUB}"
+      - url: "${ZAP_PORTAL}/portal/solicitudes/${ZAP_SOLICITUD}"
+      - url: "${ZAP_PORTAL}/portal/solicitudes/nueva"
+      - url: "${ZAP_PORTAL}/portal/usuarios/${ZAP_OTRA_CUENTA}"
+      - url: "${ZAP_PORTAL}/portal/usuarios/nuevo"
+  - type: spider
+    parameters:
+      context: portal
+      user: cuenta-del-escaneo
+      url: "${ZAP_PORTAL}/portal"
+      maxDuration: 4
+      maxDepth: 3
+      maxChildren: 25
+      logoutAvoidance: true
+    tests:
+      - name: el rastreo encuentra las pantallas del menu
+        type: stats
+        statistic: automation.spider.urls.added
+        operator: ">="
+        value: 40
+        onFail: error
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+  - type: activeScan
+    parameters:
+      context: portal
+      user: cuenta-del-escaneo
+      policy: Default Policy
+      maxScanDurationInMins: 25
+      maxRuleDurationInMins: 4
+      threadPerHost: 8
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: "${ZAP_INFORME}.html"
+      reportTitle: "TIPI 3.0 · ${ZAP_INFORME}"
+      displayReport: false
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: "${ZAP_INFORME}.json"
+      reportTitle: "TIPI 3.0 · ${ZAP_INFORME}"
+      displayReport: false
+  - type: requestor
+    name: sesion-al-terminar
+    parameters:
+      user: cuenta-del-escaneo
+    requests:
+      - url: "${ZAP_PORTAL}/cambiar-clave"
+    tests:
+      - name: la cuenta sigue dentro al terminar
+        type: url
+        url: "${ZAP_PORTAL}/cambiar-clave"
+        operator: and
+        requestHeaderRegex: "GET"
+        requestBodyRegex: ""
+        responseHeaderRegex: "HTTP/1.1 200"
+        responseBodyRegex: 'name="username" value="[^"]+"'
+        onFail: error

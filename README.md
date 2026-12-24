@@ -14,7 +14,7 @@ Sistema web multiinstitucional para administrar, monitorear y evaluar los clubes
 | `web/` | Frontend oficial con Next.js 16 (App Router, Cache Components) y Tailwind CSS 4. Es el único frontend del sistema. |
 | `herramientas/tipos-api/` | Descarga el documento OpenAPI del backend y genera `web/src/lib/api/tipos-api.d.ts`. |
 | `herramientas/diagramas/` | Valida los diagramas de `docs/diagramas/` y los exporta a SVG y PNG con PlantUML. |
-| `docs/` | Diagnóstico inicial, diagramas de arquitectura y de diseño detallado en PlantUML y catálogo de casos de uso (`docs/diagramas/`), scripts SQL de pruebas y los datos ficticios de demostración. |
+| `docs/` | Diagnóstico inicial, diagramas de arquitectura y de diseño detallado en PlantUML y catálogo de casos de uso (`docs/diagramas/`), scripts SQL de pruebas, el plan de carga (`docs/pruebas/carga/`), los planes de escaneo de seguridad (`docs/pruebas/seguridad/`) y los datos ficticios de demostración. |
 
 El antiguo frontend estático (`frontend/`, HTML + Bootstrap servido en el puerto 5500) se retiró en el Paso 4. Sus flujos de contraseña (cambio obligatorio de la clave temporal, recuperación y restablecimiento) viven ahora en `web/` en `/cambiar-clave`, `/recuperar` y `/restablecer`. Los enlaces antiguos `verificar-certificado.html` y `restablecer.html` redirigen a `/verificar` y `/restablecer`.
 
@@ -126,6 +126,7 @@ Nadie sube cambios directamente a `main`: cada cambio sale de una rama corta y v
 
 3. Subir la rama y abrir el pull request con la plantilla. Cada issue que resuelve va en su propia línea `Closes #N`: GitHub solo reconoce la palabra en inglés y lo cierra al unir.
 4. Unir con merge commit cuando los cuatro controles estén en verde y la rama esté al día con `main`.
+5. Una versión que se va a publicar cambia antes su número en `backend/pom.xml` y en `web/package.json` (con `npm version X.Y.Z --no-git-tag-version`, que también actualiza `web/package-lock.json`). La etiqueta `vX.Y.Z` se crea después, sobre el commit de unión desplegado.
 
 Los defectos se registran con el formulario «Defecto» de GitHub. El repositorio es público: ni el issue ni el pull request llevan claves, datos de estudiantes o detalles de una vulnerabilidad sin corregir.
 
@@ -257,6 +258,14 @@ Requisitos mínimos del servidor, medidos en un ensayo completo con `docker-comp
 
 La prueba de carga con JMeter está en `docs/pruebas/carga/tipi-carga.jmx` y los datos sintéticos en `docs/pruebas/datos_prueba_carga.sql`, que como todos los `docs/pruebas/datos_prueba_*.sql` solo se carga con `psql -v base_confirmada=<nombre de la base de ensayo>` y se niega a ejecutarse sobre `tipi_clubes` y `tipi_clubes_test` (la única excepción son los datos ficticios de demostración de la sección siguiente, que aceptan `tipi_clubes` solo con una confirmación explícita); el CSV de credenciales se genera con `docs/pruebas/carga/generar_credenciales.sql` y el plan se ejecuta en modo CLI (`jmeter -n -t tipi-carga.jmx -Jescenario=portal|api -Jcsv.dir=<carpeta del CSV> -l resultados.jtl -e -o informe`), siempre contra un proyecto de Compose de ensayo y nunca contra la base de producción.
 
+El escaneo de seguridad con OWASP ZAP está en `docs/pruebas/seguridad/`: `zap-portal-publico.yaml` recorre el portal sin sesión, `zap-portal.yaml` el portal con la cuenta de un rol y `zap-api.yaml` la API con el contrato de `herramientas/tipos-api/openapi.json`. La cuenta, la clave, los destinos y los identificadores de ejemplo llegan en un archivo de variables guardado fuera del repositorio (`ZAP_USUARIO`, `ZAP_CLAVE`, `ZAP_PORTAL`, `ZAP_API`, `ZAP_CUENTAS_PROTEGIDAS` y los demás de la sección `vars` de cada plan); para escanear con otro rol solo cambia ese archivo. La dirección con la que ZAP comprueba la sesión (`pollUrl`) está escrita en el plan, porque ese campo no admite variables. El Caddyfile del ensayo añade `default_sni localhost`, ya que Java no envía el nombre del servidor cuando es `localhost`. ZAP entra en la red del contenedor `proxy` del ensayo, así que ve `https://localhost:8443` y `http://backend:8080` sin publicar más puertos:
+
+```powershell
+docker run --rm --network "container:<contenedor proxy del ensayo>" --env-file "<archivo de variables>" -v "${PWD}/docs/pruebas/seguridad:/zap/planes:ro" -v "${PWD}/herramientas/tipos-api:/zap/api:ro" -v "<carpeta de informes>:/zap/wrk" ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c zap.sh -cmd -silent -port 8090 -autorun /zap/planes/zap-api.yaml
+```
+
+El escaneo crea, cambia y borra datos: se ejecuta solo contra un proyecto de Compose de ensayo con una base desechable y nunca contra producción. Los planes excluyen lo que dejaría el escaneo sin sesión o no se puede deshacer: cierre de sesión, cambio y restablecimiento de contraseña, las cuentas del propio escaneo, anonimización de estudiantes y creación de respaldos. Si la cuenta no está dentro al empezar o al terminar, el plan acaba con error y ese escaneo no vale.
+
 ### Copia externa de los respaldos
 
 `herramientas/respaldos/copia-externa.sh` sube cada `.tipibak` a un bucket privado de Oracle Object Storage, fuera del servidor. El archivo ya sale cifrado y `RESPALDO_CLAVE` nunca viaja con él.
@@ -349,6 +358,7 @@ Todas las imágenes tienen versión y digest fijos: no cambian hasta que alguien
 | Acciones de GitHub | SHA de cada `uses` en `.github/workflows/integracion-continua.yml`, con la versión en el nombre del paso | Las versiones publicadas de cada acción y `git ls-remote --tags` |
 | Java 17 | `IMAGEN_JDK` e `IMAGEN_JRE` en `backend/Dockerfile` | Docker Hub (`eclipse-temurin`) |
 | PlantUML | `VERSION` y `SUMA_ESPERADA` en `herramientas/diagramas/generar.mjs` | Las versiones publicadas de PlantUML en GitHub |
+| OWASP ZAP | Versión y digest del comando de escaneo en este README | Las versiones publicadas de ZAP en GitHub; se actualiza antes de cada escaneo, no cada mes |
 | `pg_dump` 16 | `PG_DUMP_MINIMO` en `backend/Dockerfile` | La misma versión que `db` |
 | Next.js y React | `web/package.json` | `npm audit` y `npm outdated` en `web/` y `herramientas/tipos-api/` |
 | Spring Boot y librerías de Java | `backend/pom.xml` | Notas de Spring Boot y [osv.dev](https://osv.dev) |
