@@ -1,7 +1,7 @@
 @startuml
 !include estilo.puml
 hide footbox
-title DDS - CU-029-EE-1 Consultar el portal público: cifras públicas
+title DDS - CU-029-EE-1 Consultar el portal público y el catálogo: cifras públicas
 
 actor "Visitante\nsin cuenta" as A
 participant "Portal web (ARQ-01)\n/" as P
