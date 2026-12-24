@@ -1,0 +1,34 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-001-EE-1 Iniciar sesión: credenciales correctas
+
+actor "Usuario\ncon cuenta" as A
+participant "Portal web (ARQ-01)\n/login" as P
+participant AuthController
+participant AuthService
+participant UsuarioRepository
+participant JwtService
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : escribe su usuario o\ncorreo y su contraseña
+P -> AuthController : POST /api/auth/login
+AuthController -> AuthService : login(request, ip)
+group Transacción de AuthService.login
+AuthService -> UsuarioRepository : buscarPorIdentificador(\nusername)
+UsuarioRepository -> BD : SELECT en usuarios
+BD --> UsuarioRepository : cuenta activa
+note over AuthService : La contraseña coincide con su hash bcrypt.\nLos intentos fallidos vuelven a cero.
+AuthService -> AuditoriaService : registrarComo(\n"LOGIN_EXITOSO", ...)
+AuthService -> JwtService : generarToken(principal)
+JwtService --> AuthService : token firmado
+end
+AuthService --> AuthController : LoginResponse
+AuthController --> P : 200 OK
+P --> A : guarda el token en una cookie\nhttpOnly y abre el portal
+
+legend
+LimitePorIp y BloqueoPorCuentaEIp comprueban antes los intentos fallidos de la conexión y de la cuenta.
+end legend
+@enduml

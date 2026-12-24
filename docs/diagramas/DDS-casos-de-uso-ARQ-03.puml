@@ -1,0 +1,28 @@
+@startuml
+!include estilo.puml
+title DDS - Casos de uso de ARQ-03: Administración institucional
+left to right direction
+
+actor "Administrador" as administrador
+actor "Responsable\nInstitucional" as responsable
+actor "Usuario\ncon cuenta" as usuario <<abstracto>>
+
+rectangle "ARQ-03 Administración institucional" {
+  usecase "**CU-006**\nRegistrar y actualizar\nuna institución" as CU006
+  usecase "**CU-007**\nConsultar instituciones" as CU007
+  usecase "**CU-008**\nGestionar docentes y\nperíodos" as CU008
+}
+
+administrador --> CU006
+responsable --> CU006
+usuario --> CU007
+administrador --> CU008
+responsable --> CU008
+
+legend bottom
+Usuario con cuenta: Administrador, Coordinador TIPI 3.0, Consulta,
+Responsable Institucional o Docente Coordinador.
+CU-006: el Responsable Institucional solo actualiza el contacto de su institución.
+CU-008: solo el Administrador gestiona los períodos.
+end legend
+@enduml

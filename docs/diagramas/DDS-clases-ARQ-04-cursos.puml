@@ -1,0 +1,86 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-04: cursos y horarios
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class CursoController <<controlador>> {
+  +actualizar(id: Long,\n      request: CursoActualizarRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<CursoResponse>
+  +cambiarEstado(id: Long,\n      request: CambioEstadoCursoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<CursoResponse>
+  +crear(request: CursoCrearRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<CursoResponse>
+  +eliminar(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<Void>
+  +historialDeEstado(id: Long,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<List<CambioEstadoCursoVista>>
+  +listar(q: String, institucionId: Long,\n      clubId: Long, nivel: NivelCurso,\n      modalidad: ModalidadCurso,\n      estado: EstadoCurso, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<CursoResponse>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<CursoResponse>
+}
+class CursoService <<servicio>> {
+  +actualizar(id: Long,\n      datos: CursoActualizarRequest,\n      usuario: UsuarioPrincipal): CursoResponse
+  +cambiarEstado(id: Long,\n      request: CambioEstadoCursoRequest,\n      usuario: UsuarioPrincipal): CursoResponse
+  +crear(request: CursoCrearRequest,\n      usuario: UsuarioPrincipal): CursoResponse
+  +eliminar(id: Long, usuario: UsuarioPrincipal): void
+  +historialDeEstado(id: Long,\n      usuario: UsuarioPrincipal)\n      : List<CambioEstadoCursoVista>
+  +listar(q: String, institucionId: Long,\n      clubId: Long, nivel: NivelCurso,\n      modalidad: ModalidadCurso,\n      estado: EstadoCurso, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : PaginaResponse<CursoResponse>
+  +listarDeClubes(clubIds: Collection<Long>,\n      usuario: UsuarioPrincipal): List<CursoResponse>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : CursoResponse
+}
+interface CursoRepository <<repositorio>> {
+  +cerrarInscripcionesActivas(id: Long,\n      estado: String): int
+  +contarInscritosActivos(ids: Collection<Long>)\n      : List<Object[]>
+  +contarRegistrosVinculados(id: Long): long
+  +existsByClubIdAndNombreIgnoreCase(clubId: Long,\n      nombre: String): boolean
+  +existsByClubIdAndNombreIgnoreCaseAndIdNot(clubId: Long,\n      nombre: String, id: Long): boolean
+}
+interface CursoCambioEstadoRepository <<repositorio>> {
+  +findByCursoIdOrderByFechaRegistroAscIdAsc(cursoId: Long)\n      : List<CursoCambioEstado>
+  +prepararContexto(motivo: String,\n      usuarioId: String): String
+}
+class HorarioController <<controlador>> {
+  +actualizar(cursoId: Long, horarioId: Long,\n      request: HorarioRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<HorarioResponse>
+  +crear(cursoId: Long, request: HorarioRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<HorarioResponse>
+  +eliminar(cursoId: Long, horarioId: Long,\n      usuario: UsuarioPrincipal): ResponseEntity<Void>
+}
+class HorarioService <<servicio>> {
+  +actualizar(cursoId: Long, horarioId: Long,\n      request: HorarioRequest,\n      usuario: UsuarioPrincipal): HorarioResponse
+  +crear(cursoId: Long, request: HorarioRequest,\n      usuario: UsuarioPrincipal): HorarioResponse
+  +eliminar(cursoId: Long, horarioId: Long,\n      usuario: UsuarioPrincipal): void
+}
+interface HorarioRepository <<repositorio>> {
+  +crucesEnClub(clubId: Long, cursoId: Long,\n      estados: Collection<EstadoCurso>,\n      dia: Short, inicio: LocalTime,\n      fin: LocalTime): List<CruceHorario>
+  +findByCursoIdInOrderByDiaSemanaAscHoraInicioAsc(cursoIds: Collection<Long>)\n      : List<Horario>
+  +findByCursoIdOrderByDiaSemanaAscHoraInicioAsc(cursoId: Long)\n      : List<Horario>
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class CierreActividadesService <<ARQ-06>>
+class AuditoriaService <<ARQ-10>>
+
+CursoController --> CursoService
+CursoService --> CursoRepository
+CursoService --> HorarioRepository
+CursoService --> ClubRepository
+CursoService --> InstitucionRepository
+CursoService --> DocenteRepository
+CursoService --> CierreActividadesService
+CursoService --> AlcanceInstitucional
+CursoService --> AuditoriaService
+CursoService --> CursoCambioEstadoRepository
+CursoService --> UsuarioRepository
+HorarioController --> HorarioService
+HorarioService --> CursoRepository
+HorarioService --> HorarioRepository
+HorarioService --> AlcanceInstitucional
+HorarioService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

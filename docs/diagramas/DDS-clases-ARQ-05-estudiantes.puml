@@ -1,0 +1,64 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-05: estudiantes y anonimización
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 22
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class EstudianteController <<controlador>> {
+  +actualizar(id: Long,\n      request: EstudianteActualizarRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<EstudianteResponse>
+  +anonimizar(id: Long,\n      request: AnonimizacionRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<AnonimizacionResponse>
+  +cambiarEstado(id: Long,\n      request: CambioEstadoEstudianteRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<EstudianteVista>
+  +crear(request: EstudianteCrearRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<EstudianteResponse>
+  +cursos(): ResponseEntity<List<CursoResponse>>
+  +eliminar(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<Void>
+  +listar(q: String, institucionId: Long,\n      curso: CursoEducativo,\n      estado: EstadoEstudiante, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<EstudianteVista>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<EstudianteVista>
+}
+class EstudianteService <<servicio>> {
+  +actualizar(id: Long,\n      request: EstudianteActualizarRequest,\n      usuario: UsuarioPrincipal): EstudianteResponse
+  +anonimizar(id: Long,\n      request: AnonimizacionRequest,\n      usuario: UsuarioPrincipal): AnonimizacionResponse
+  +cambiarEstado(id: Long, nuevo: EstadoEstudiante,\n      usuario: UsuarioPrincipal): EstudianteVista
+  +crear(request: EstudianteCrearRequest,\n      usuario: UsuarioPrincipal): EstudianteResponse
+  +eliminar(id: Long, usuario: UsuarioPrincipal): void
+  +listar(q: String, institucionId: Long,\n      curso: CursoEducativo,\n      estado: EstadoEstudiante, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : PaginaResponse<EstudianteVista>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : EstudianteVista
+}
+interface EstudianteRepository <<repositorio>> {
+  +contarInscripcionesActivas(id: Long): long
+  +contarRegistrosVinculados(id: Long): long
+  +contarSolicitudesAbiertas(id: Long): long
+  +existsByInstitucionIdAndNombresIgnoreCaseAndApellidosIgnoreCase(institucionId: Long,\n      nombres: String, apellidos: String): boolean
+  +existsByInstitucionIdAndNombresIgnoreCaseAndApellidosIgnoreCaseAndIdNot(institucionId: Long,\n      nombres: String, apellidos: String, id: Long): boolean
+}
+class AnonimizacionDeRegistros <<componente>> {
+  ~buscador(estudiante: Estudiante): BuscadorDeNombre
+  ~depurar(estudianteId: Long,\n      buscador: BuscadorDeNombre, ahora: Instant)\n      : Resultado
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class InstitucionRepository <<ARQ-03>>
+class AutorizacionRepository <<ARQ-05>>
+class CertificadoRepository <<ARQ-07>>
+class AlmacenamientoArchivos <<ARQ-10>>
+class AuditoriaService <<ARQ-10>>
+
+EstudianteController --> EstudianteService
+EstudianteService --> EstudianteRepository
+EstudianteService --> AutorizacionRepository
+EstudianteService --> CertificadoRepository
+EstudianteService --> InstitucionRepository
+EstudianteService --> AlcanceInstitucional
+EstudianteService --> AuditoriaService
+EstudianteService --> AlmacenamientoArchivos
+EstudianteService --> AnonimizacionDeRegistros
+AnonimizacionDeRegistros -right-> AlmacenamientoArchivos
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

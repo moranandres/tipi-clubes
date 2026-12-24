@@ -1,0 +1,30 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-012-EE-1 Registrar un estudiante: estudiante registrado
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/estudiantes/nuevo" as P
+participant EstudianteController
+participant EstudianteService
+participant AlcanceInstitucional
+participant EstudianteRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : llena los nombres, los\napellidos y el curso
+P -> EstudianteController : POST /api/estudiantes
+EstudianteController -> EstudianteService : crear(request, usuario)
+group Transacción de EstudianteService.crear
+EstudianteService -> AlcanceInstitucional : verificar(usuario, institucionId)
+EstudianteService -> EstudianteRepository : existsByInstitucionIdAndNombresIgnoreCaseAndApellidosIgnoreCase(...)
+EstudianteRepository --> EstudianteService : sin homónimos
+EstudianteService -> EstudianteRepository : saveAndFlush(estudiante)
+EstudianteRepository -> BD : INSERT en estudiantes
+note over EstudianteService : AutorizacionRepository.save crea PARTICIPACION\ny USO_IMAGEN, las dos en estado PENDIENTE.
+EstudianteService -> AuditoriaService : registrar("ESTUDIANTE_CREADO", ...)
+end
+EstudianteService --> EstudianteController : EstudianteResponse
+EstudianteController --> P : 201 Created con Location
+P --> A : muestra al estudiante\ncon su código interno
+@enduml

@@ -1,0 +1,59 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-05: dominio de solicitudes de inscripción
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class SolicitudInscripcion <<entidad>> {
+  -id: Long
+  -estudianteId: Long
+  -institucionId: Long
+  -clubId: Long
+  -cursoId: Long
+  -nivel: NivelCurso
+  -experienciaPrevia: String
+  -conocimientos: String
+  -motivacion: String
+  -estado: EstadoSolicitud
+  -solicitadoPor: Long
+  -fechaSolicitud: Instant
+  -revisadoPor: Long
+  -fechaRevision: Instant
+  -resueltoPor: Long
+  -fechaResolucion: Instant
+  -nivelAsignado: NivelCurso
+  -cursoAsignadoId: Long
+  -inscripcionId: Long
+  -inscripcionCursoId: Long
+  -sobrecupoAutorizado: boolean
+  -observacionResolucion: String
+  -createdAt: Instant
+}
+enum EstadoSolicitud {
+  PENDIENTE
+  EN_REVISION
+  APROBADA
+  RECHAZADA
+  CANCELADA
+}
+
+class Estudiante <<ARQ-05>>
+class Institucion <<ARQ-03>>
+class Club <<ARQ-04>>
+class Curso <<ARQ-04>>
+class Inscripcion <<ARQ-05>>
+class InscripcionCurso <<ARQ-05>>
+
+SolicitudInscripcion ..> Estudiante : estudianteId
+SolicitudInscripcion ..> Institucion : institucionId
+SolicitudInscripcion ..> Club : clubId
+SolicitudInscripcion ..> Curso : cursoId\ncursoAsignadoId
+SolicitudInscripcion ..> Inscripcion : inscripcionId
+SolicitudInscripcion ..> InscripcionCurso : inscripcionCursoId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+Los campos terminados en Por guardan el identificador de Usuario (ARQ-02).
+end legend
+@enduml

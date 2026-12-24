@@ -1,0 +1,32 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-019-EE-1 Registrar la ejecución de una actividad: ejecución registrada
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/actividades/{id}" as P
+participant ActividadController
+participant ActividadService
+participant DocenteRepository
+participant ActividadRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : escribe el resumen y confirma\nlos contenidos trabajados
+P -> ActividadController : PUT /api/actividades\n/{id}/ejecucion
+ActividadController -> ActividadService : registrarEjecucion(\nid, request, usuario)
+group Transacción de ActividadService.registrarEjecucion
+ActividadService -> ActividadRepository : findById(id)
+ActividadRepository -> BD : SELECT en actividades
+ActividadService -> DocenteRepository : findByUsuarioId(\nusuarioId)
+DocenteRepository --> ActividadService : docente que\ncoordina el club
+note over ActividadService : La fecha de la actividad ya llegó\ny su estado lo permite.
+ActividadService -> ActividadRepository : saveAndFlush(actividad)
+ActividadRepository -> BD : UPDATE en actividades,\nestado EJECUTADA
+note over BD : trg_actividades_validar
+ActividadService -> AuditoriaService : registrar(\n"ACTIVIDAD_EJECUTADA", ...)
+end
+ActividadService --> ActividadController : ActividadResponse
+ActividadController --> P : 200 OK
+P --> A : muestra la\nactividad ejecutada
+@enduml

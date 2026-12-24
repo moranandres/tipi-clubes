@@ -1,0 +1,32 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-026-EE-2 Verificar un certificado: certificado anulado
+
+actor "Visitante\nsin cuenta" as A
+participant "Portal web (ARQ-01)\n/verificar" as P
+participant "Verificacion\nPublicaController" as VerificacionPublicaController
+participant LimitePorIp
+participant CertificadoService
+participant "Certificado\nRepository" as CertificadoRepository
+participant "Institucion\nRepository" as InstitucionRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : escribe el código de\nun certificado anulado
+P -> VerificacionPublicaController : GET /api/publico\n/certificados/{codigo}
+VerificacionPublicaController -> LimitePorIp : consumir(ip)
+VerificacionPublicaController -> CertificadoService : verificarPublico(codigo)
+group Transacción de CertificadoService.verificarPublico
+CertificadoService -> CertificadoRepository : findByCodigoVerificacion(\ncodigo)
+CertificadoRepository -> BD : SELECT en certificados
+BD --> CertificadoRepository : certificado ANULADO
+CertificadoService -> InstitucionRepository : findById(institucionId)
+end
+CertificadoService --> VerificacionPublicaController : valido = false, sin\nla huella del PDF
+VerificacionPublicaController --> P : 200 OK, sin caché
+P --> A : muestra que fue\nanulado, con la fecha
+
+legend
+El motivo de la anulación no se publica.
+end legend
+@enduml

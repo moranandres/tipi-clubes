@@ -1,0 +1,52 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-02: recuperación de la contraseña
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class RecuperacionController <<controlador>> {
+  +recuperar(request: RecuperarRequest,\n      peticion: HttpServletRequest)\n      : ResponseEntity<Void>
+  +restablecer(request: RestablecerRequest)\n      : ResponseEntity<Void>
+  +validar(request: ValidarTokenRequest)\n      : ResponseEntity<Void>
+}
+class RecuperacionService <<servicio>> {
+  +restablecer(token: String, passwordNueva: String): void
+  +solicitar(identificadorIngresado: String,\n      ip: String): void
+  +validar(token: String): void
+}
+interface TokenRecuperacionRepository <<repositorio>> {
+  +buscarParaUso(hash: String)\n      : Optional<TokenRecuperacion>
+  +countByUsuarioIdAndCreatedAtAfter(usuarioId: Long,\n      desde: Instant): long
+  +eliminarAnterioresA(limite: Instant): int
+  +findByTokenHash(tokenHash: String)\n      : Optional<TokenRecuperacion>
+  +invalidarOtrosVigentes(usuarioId: Long,\n      idExcluido: Long, ahora: Instant): int
+}
+class NotificadorCorreo <<componente>> {
+  +enviarRecuperacion(correo: CorreoRecuperacion): void
+}
+class LimpiezaTokensRecuperacion <<componente>> {
+  +limpiar(): void
+}
+
+class UsuarioRepository <<ARQ-02>>
+class ServicioCorreo <<ARQ-09>>
+class AuditoriaRepository <<ARQ-10>>
+class AuditoriaService <<ARQ-10>>
+
+RecuperacionController --> RecuperacionService
+RecuperacionService --> UsuarioRepository
+RecuperacionService --> TokenRecuperacionRepository
+RecuperacionService --> AuditoriaRepository
+RecuperacionService --> AuditoriaService
+NotificadorCorreo --> ServicioCorreo
+LimpiezaTokensRecuperacion --> TokenRecuperacionRepository
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

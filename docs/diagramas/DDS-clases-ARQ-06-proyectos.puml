@@ -1,0 +1,68 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-06: proyectos
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class ProyectoController <<controlador>> {
+  +actualizar(id: Long,\n      request: ProyectoActualizarRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ProyectoResponse>
+  +cancelar(id: Long,\n      request: CancelacionProyectoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ProyectoResponse>
+  +finalizar(id: Long,\n      request: FinalizacionProyectoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ProyectoResponse>
+  +listar(institucionId: Long, clubId: Long,\n      estudianteId: Long, docenteId: Long,\n      estado: EstadoProyecto, tipo: TipoProyecto,\n      periodoId: Integer, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<ProyectoResponse>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<ProyectoResponse>
+  +registrar(request: ProyectoCrearRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ProyectoResponse>
+  +vincularEvidencias(id: Long,\n      request: EvidenciasProyectoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ProyectoResponse>
+}
+class ProyectoService <<servicio>> {
+  +actualizar(id: Long,\n      request: ProyectoActualizarRequest,\n      usuario: UsuarioPrincipal): ProyectoResponse
+  +cancelar(id: Long,\n      request: CancelacionProyectoRequest,\n      usuario: UsuarioPrincipal): ProyectoResponse
+  +finalizar(id: Long,\n      request: FinalizacionProyectoRequest,\n      usuario: UsuarioPrincipal): ProyectoResponse
+  +listar(institucionId: Long, clubId: Long,\n      estudianteId: Long, docenteId: Long,\n      estado: EstadoProyecto, tipo: TipoProyecto,\n      periodoId: Integer, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : PaginaResponse<ProyectoResponse>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ProyectoResponse
+  +registrar(request: ProyectoCrearRequest,\n      usuario: UsuarioPrincipal): ProyectoResponse
+  +vincularEvidencias(id: Long,\n      request: EvidenciasProyectoRequest,\n      usuario: UsuarioPrincipal): ProyectoResponse
+}
+class CierreProyectosService <<servicio>> {
+  +enDesarrolloDelClub(clubId: Long): List<Proyecto>
+  +mensajeEnDesarrollo(proyectos: List<Proyecto>,\n      accion: String): String
+}
+interface ProyectoRepository <<repositorio>> {
+  +bloquear(proyectoId: Long): Optional<Long>
+  +conMismoTitulo(clubId: Long, titulo: String,\n      excluirId: Long): List<Proyecto>
+  +findByClubIdAndEstadoOrderByTituloAsc(clubId: Long,\n      estado: EstadoProyecto): List<Proyecto>
+  +integrantesActivos(clubId: Long,\n      estudianteIds: Collection<Long>): List<Long>
+  +seguimiento(proyectoIds: Collection<Long>)\n      : List<Object[]>
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class PeriodoRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class EstudianteRepository <<ARQ-05>>
+class EvidenciaRepository <<ARQ-06>>
+class AuditoriaService <<ARQ-10>>
+
+ProyectoController --> ProyectoService
+ProyectoService --> ProyectoRepository
+ProyectoService --> ClubRepository
+ProyectoService --> DocenteRepository
+ProyectoService --> EstudianteRepository
+ProyectoService --> EvidenciaRepository
+ProyectoService --> InstitucionRepository
+ProyectoService --> PeriodoRepository
+ProyectoService --> UsuarioRepository
+ProyectoService --> AlcanceInstitucional
+ProyectoService --> AuditoriaService
+CierreProyectosService --> ProyectoRepository
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

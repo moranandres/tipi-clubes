@@ -1,0 +1,41 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-06: catálogo de contenidos
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class ContenidoCatalogoController <<controlador>> {
+  +actualizar(id: Integer, request: ContenidoRequest)\n      : ResponseEntity<ContenidoResponse>
+  +cambiarEstado(id: Integer,\n      request: ContenidoEstadoRequest)\n      : ResponseEntity<ContenidoResponse>
+  +crear(request: ContenidoRequest)\n      : ResponseEntity<ContenidoResponse>
+  +listar(tipo: TipoContenido, activo: Boolean,\n      q: String)\n      : ResponseEntity<List<ContenidoResponse>>
+  +obtener(id: Integer): ResponseEntity<ContenidoResponse>
+}
+class ContenidoCatalogoService <<servicio>> {
+  +actualizar(id: Integer, request: ContenidoRequest)\n      : ContenidoResponse
+  +cambiarEstado(id: Integer,\n      request: ContenidoEstadoRequest)\n      : ContenidoResponse
+  +crear(request: ContenidoRequest): ContenidoResponse
+  +listar(tipo: TipoContenido, activo: Boolean,\n      q: String): List<ContenidoResponse>
+  +obtener(id: Integer): ContenidoResponse
+}
+interface ContenidoCatalogoRepository <<repositorio>> {
+  +contarActividades(ids: Collection<Integer>)\n      : List<Object[]>
+  +existsByTipoAndNombreIgnoreCase(tipo: TipoContenido,\n      nombre: String): boolean
+  +existsByTipoAndNombreIgnoreCaseAndIdNot(tipo: TipoContenido,\n      nombre: String, id: Integer): boolean
+}
+
+class AuditoriaService <<ARQ-10>>
+
+ContenidoCatalogoController --> ContenidoCatalogoService
+ContenidoCatalogoService --> ContenidoCatalogoRepository
+ContenidoCatalogoService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

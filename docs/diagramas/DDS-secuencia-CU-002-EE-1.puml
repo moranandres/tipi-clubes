@@ -1,0 +1,35 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-002-EE-1 Cambiar la contraseña y cerrar sesiones: cambio de contraseña
+
+actor "Usuario\ncon cuenta" as A
+participant "Portal web (ARQ-01)\n/cambiar-clave" as P
+participant AuthController
+participant AuthService
+participant UsuarioRepository
+participant JwtService
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : escribe la contraseña\nactual y la nueva
+P -> AuthController : POST /api/auth/cambiar-password
+AuthController -> AuthService : cambiarPassword(\nprincipal, request, ip)
+group Transacción de AuthService.cambiarPassword
+AuthService -> UsuarioRepository : findById(id)
+UsuarioRepository -> BD : SELECT en usuarios
+note over AuthService : La contraseña actual coincide y la nueva es distinta.\nUsuario.invalidarSesiones() aumenta versionToken.
+AuthService -> AuditoriaService : registrar(\n"PASSWORD_CAMBIADA", ...)
+AuthService -> JwtService : generarToken(principal)
+JwtService --> AuthService : token con la versión nueva
+end
+AuthService --> AuthController : LoginResponse
+AuthController --> P : 200 OK
+P --> A : renueva la cookie\ny sigue en el portal
+
+legend
+BloqueoPorCuentaEIp cuenta los fallos de la contraseña actual, igual que en CU-001.
+JPA guarda los cambios de la cuenta en usuarios al confirmar la transacción.
+JwtAuthFilter rechaza los tokens con la versión anterior: así se cierran las demás sesiones.
+end legend
+@enduml

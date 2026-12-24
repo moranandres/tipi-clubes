@@ -1,0 +1,69 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-05: solicitudes de inscripción
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class SolicitudInscripcionController <<controlador>> {
+  +aprobar(id: Long,\n      request: SolicitudAprobarRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<SolicitudResponse>
+  +cancelar(id: Long, request: MotivoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<SolicitudResponse>
+  +crear(request: SolicitudCrearRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<SolicitudResponse>
+  +listar(q: String, estado: EstadoSolicitud,\n      institucionId: Long, clubId: Long,\n      cursoId: Long, estudianteId: Long,\n      nivel: NivelCurso, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<SolicitudVista>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<SolicitudVista>
+  +rechazar(id: Long, request: MotivoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<SolicitudResponse>
+  +tomarEnRevision(id: Long,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<SolicitudResponse>
+  +verificar(id: Long, cursoId: Long,\n      nivelAsignado: NivelCurso,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<VerificacionResponse>
+}
+class SolicitudInscripcionService <<servicio>> {
+  +aprobar(id: Long,\n      request: SolicitudAprobarRequest,\n      usuario: UsuarioPrincipal): SolicitudResponse
+  +cancelar(id: Long, request: MotivoRequest,\n      usuario: UsuarioPrincipal): SolicitudResponse
+  +crear(request: SolicitudCrearRequest,\n      usuario: UsuarioPrincipal): SolicitudResponse
+  +listar(q: String, estado: EstadoSolicitud,\n      institucionId: Long, clubId: Long,\n      cursoId: Long, estudianteId: Long,\n      nivel: NivelCurso, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : PaginaResponse<SolicitudVista>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : SolicitudVista
+  +rechazar(id: Long, request: MotivoRequest,\n      usuario: UsuarioPrincipal): SolicitudResponse
+  +tomarEnRevision(id: Long,\n      usuario: UsuarioPrincipal): SolicitudResponse
+}
+interface SolicitudInscripcionRepository <<repositorio>> {
+  +bloquear(id: Long): Optional<SolicitudInscripcion>
+  +cruceHorario(estudianteId: Long, cursoId: Long): String
+  +existsByEstudianteIdAndClubIdAndEstadoIn(estudianteId: Long,\n      clubId: Long,\n      estados: Collection<EstadoSolicitud>): boolean
+  +findByEstudianteIdAndClubIdAndEstadoInOrderByIdAsc(estudianteId: Long,\n      clubId: Long,\n      estados: Collection<EstadoSolicitud>)\n      : List<SolicitudInscripcion>
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class CursoRepository <<ARQ-04>>
+class EstudianteRepository <<ARQ-05>>
+class InscripcionCursoRepository <<ARQ-05>>
+class InscripcionRepository <<ARQ-05>>
+class ReglasInscripcion <<ARQ-05>>
+class VerificacionSolicitudService <<ARQ-05>>
+class AuditoriaService <<ARQ-10>>
+
+SolicitudInscripcionController --> SolicitudInscripcionService
+SolicitudInscripcionController --> VerificacionSolicitudService
+SolicitudInscripcionService --> SolicitudInscripcionRepository
+SolicitudInscripcionService --> InscripcionRepository
+SolicitudInscripcionService --> InscripcionCursoRepository
+SolicitudInscripcionService --> EstudianteRepository
+SolicitudInscripcionService --> ReglasInscripcion
+SolicitudInscripcionService --> ClubRepository
+SolicitudInscripcionService --> CursoRepository
+SolicitudInscripcionService --> InstitucionRepository
+SolicitudInscripcionService --> DocenteRepository
+SolicitudInscripcionService --> UsuarioRepository
+SolicitudInscripcionService --> AlcanceInstitucional
+SolicitudInscripcionService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

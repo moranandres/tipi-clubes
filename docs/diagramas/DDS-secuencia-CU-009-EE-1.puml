@@ -1,0 +1,35 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-009-EE-1 Crear y configurar un club: club creado
+
+actor "Responsable\nInstitucional" as A
+participant "Portal web (ARQ-01)\n/portal/clubes/nuevo" as P
+participant ClubController
+participant ClubService
+participant AlcanceInstitucional
+participant ClubRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige período,\ndocente, cupo y horario
+P -> ClubController : POST /api/clubes
+ClubController -> ClubService : crear(request, usuario)
+group Transacción de ClubService.crear
+ClubService -> AlcanceInstitucional : verificar(usuario,\ninstitucionId)
+note over ClubService : El docente está activo\ny es de la misma institución.
+ClubService -> ClubRepository : existsByInstitucionIdAndPeriodoIdAndNombreIgnoreCase(...)
+ClubRepository --> ClubService : nombre libre
+ClubService -> ClubRepository : saveAndFlush(club)
+ClubRepository -> BD : INSERT en clubes,\nestado PLANIFICADO
+note over BD : uq_clubes_nombre
+ClubService -> AuditoriaService : registrar("CLUB_CREADO", ...)
+end
+ClubService --> ClubController : ClubResponse
+ClubController --> P : 201 Created con Location
+P --> A : muestra el club planificado
+
+legend
+ClubService lee al docente con DocenteRepository.findById y también comprueba que existan la institución y el período.
+end legend
+@enduml

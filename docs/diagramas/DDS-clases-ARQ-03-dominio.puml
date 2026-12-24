@@ -1,0 +1,60 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-03: dominio
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class Institucion <<entidad>> {
+  -id: Long
+  -codigoAmie: String
+  -nombre: String
+  -zona: String
+  -circuito: String
+  -provincia: String
+  -canton: String
+  -direccion: String
+  -telefono: String
+  -correoContacto: String
+  -autoridadNombre: String
+  -autoridadCargo: String
+  -estadoAdhesion: EstadoAdhesion
+  -fechaAdhesion: LocalDate
+  -responsableId: Long
+  -createdAt: Instant
+}
+class PeriodoAcademico <<entidad>> {
+  -id: Integer
+  -nombre: String
+  -fechaInicio: LocalDate
+  -fechaFin: LocalDate
+  -activo: boolean
+}
+class Docente <<entidad>> {
+  -id: Long
+  -institucionId: Long
+  -usuarioId: Long
+  -nombres: String
+  -apellidos: String
+  -correo: String
+  -telefono: String
+  -activo: boolean
+  -createdAt: Instant
+}
+enum EstadoAdhesion {
+  PENDIENTE
+  ADHERIDA
+  SUSPENDIDA
+  RETIRADA
+}
+
+class Usuario <<ARQ-02>>
+
+Institucion ..> Usuario : responsableId
+Docente ..> Institucion : institucionId
+Docente ..> Usuario : usuarioId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+end legend
+@enduml

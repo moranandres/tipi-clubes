@@ -1,0 +1,35 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-030-EE-1 Anonimizar a un estudiante: estudiante anonimizado
+
+actor "Responsable\nInstitucional" as A
+participant "Portal web (ARQ-01)\n/portal/estudiantes/{id}" as P
+participant EstudianteController
+participant EstudianteService
+participant EstudianteRepository
+participant "AnonimizacionDe\nRegistros" as AnonimizacionDeRegistros
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : escribe el motivo y confirma
+P -> EstudianteController : POST /api/estudiantes\n/{id}/anonimizar
+EstudianteController -> EstudianteService : anonimizar(id,\nrequest, usuario)
+group Transacción de EstudianteService.anonimizar
+EstudianteService -> EstudianteRepository : findById(id)
+note over EstudianteService : AlcanceInstitucional.verificar\nconfirma la institución.
+EstudianteService -> EstudianteRepository : contarInscripcionesActivas(id)
+EstudianteService -> EstudianteRepository : contarSolicitudesAbiertas(id)
+EstudianteRepository --> EstudianteService : ninguna pendiente
+note over EstudianteService : Depura sus autorizaciones y certificados. Sus archivos\nse borran al confirmarse la transacción.
+EstudianteService -> EstudianteRepository : saveAndFlush(estudiante)
+EstudianteRepository -> BD : UPDATE en estudiantes,\nsin nombres
+note over BD : trg_estudiantes_anonimizacion\ntrg_autorizaciones_anonimizadas
+EstudianteService -> AnonimizacionDeRegistros : depurar(...)
+AnonimizacionDeRegistros -> BD : UPDATE en los\ntextos que lo nombran
+EstudianteService -> AuditoriaService : registrar(\n"ESTUDIANTE_ANONIMIZADO", ...)
+end
+EstudianteService --> EstudianteController : AnonimizacionResponse
+EstudianteController --> P : 200 OK
+P --> A : muestra solo el código interno
+@enduml

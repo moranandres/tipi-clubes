@@ -1,0 +1,40 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-05: historial del estudiante
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class HistorialController <<controlador>> {
+  +historial(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<HistorialResponse>
+}
+class HistorialService <<servicio>> {
+  +obtener(estudianteId: Long,\n      usuario: UsuarioPrincipal): HistorialResponse
+}
+interface EventoHistorialRepository <<repositorio>> {
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class EstudianteService <<ARQ-05>>
+class InscripcionService <<ARQ-05>>
+class CertificadoService <<ARQ-07>>
+class ParticipacionCompetenciaService <<ARQ-07>>
+
+HistorialController --> HistorialService
+HistorialService --> EstudianteService
+HistorialService --> InscripcionService
+HistorialService --> ParticipacionCompetenciaService
+HistorialService --> CertificadoService
+HistorialService --> EventoHistorialRepository
+HistorialService --> DocenteRepository
+HistorialService --> AlcanceInstitucional
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

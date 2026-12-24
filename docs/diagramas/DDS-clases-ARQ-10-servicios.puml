@@ -1,0 +1,40 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-10: auditoría y almacenamiento
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class AuditoriaController <<controlador>> {
+  +listar(usuario: String, accion: String,\n      entidad: String, entidadId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      pagina: int, tamano: int,\n      cuenta: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<AuditoriaResponse>>
+}
+class AuditoriaService <<servicio>> {
+  +listar(usuario: String, accion: String,\n      entidad: String, entidadId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      pagina: int, tamano: int,\n      cuenta: UsuarioPrincipal)\n      : PaginaResponse<AuditoriaResponse>
+  +registrar(accion: String, entidad: String,\n      entidadId: Long, detalle: String): void
+  +registrarAunqueFalle(accion: String,\n      entidad: String, entidadId: Long,\n      detalle: String): void
+  +registrarComo(usuarioId: Long,\n      identificador: String, accion: String,\n      entidad: String, entidadId: Long,\n      detalle: String): void
+}
+interface AuditoriaRepository <<repositorio>> {
+  +countByAccionAndIpAndFechaAfter(accion: String,\n      ip: String, fecha: Instant): long
+}
+class IpDeLaPeticion <<componente>> {
+  +actual(): String
+}
+class AlmacenamientoArchivos <<servicio>> {
+  +abrir(ruta: String): Resource
+  +eliminarAlConfirmar(ruta: String): void
+  +guardar(archivo: MultipartFile,\n      subcarpeta: String,\n      permitidos: Set<TipoArchivo>, maxBytes: long)\n      : ArchivoGuardado
+  +guardarGenerado(contenido: byte[],\n      tipo: TipoArchivo, subcarpeta: String,\n      nombre: String): ArchivoGuardado
+}
+
+AuditoriaController --> AuditoriaService
+AuditoriaService --> AuditoriaRepository
+AuditoriaService --> IpDeLaPeticion
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+end legend
+@enduml

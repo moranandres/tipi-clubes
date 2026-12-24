@@ -1,0 +1,28 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-029-EE-1 Consultar el portal público: cifras públicas
+
+actor "Visitante\nsin cuenta" as A
+participant "Portal web (ARQ-01)\n/" as P
+participant "Estadisticas\nPublicasController" as EstadisticasPublicasController
+participant "Estadisticas\nPublicasService" as EstadisticasPublicasService
+participant "Estadisticas\nPublicasRepository" as EstadisticasPublicasRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : abre la página de inicio
+P -> EstadisticasPublicasController : GET /api/publico/estadisticas
+EstadisticasPublicasController -> EstadisticasPublicasService : vigencia()
+EstadisticasPublicasController -> EstadisticasPublicasService : obtener()
+group Transacción de EstadisticasPublicasService.obtener
+alt la copia en memoria está vencida
+EstadisticasPublicasService -> EstadisticasPublicasRepository : agregados()
+EstadisticasPublicasRepository -> BD : SELECT con totales, sin datos personales
+else la copia sigue vigente
+note over EstadisticasPublicasService : Devuelve las cifras guardadas en memoria.
+end
+end
+EstadisticasPublicasService --> EstadisticasPublicasController : EstadisticasPublicasResponse
+EstadisticasPublicasController --> P : 200 OK con Cache-Control público
+P --> A : muestra las cifras del proyecto
+@enduml

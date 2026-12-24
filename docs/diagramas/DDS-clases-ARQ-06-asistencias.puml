@@ -1,0 +1,66 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-06: asistencias
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class AsistenciaController <<controlador>> {
+  +correcciones(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<List<CorreccionAsistenciaVista>>
+  +listar(institucionId: Long, clubId: Long,\n      cursoId: Long, actividadId: Long,\n      estudianteId: Long,\n      estado: EstadoAsistencia, desde: LocalDate,\n      hasta: LocalDate, pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<AsistenciaVista>>
+  +planilla(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<PlanillaAsistenciaResponse>
+  +registrar(id: Long,\n      request: RegistroAsistenciaRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<PlanillaAsistenciaResponse>
+  +resumen(clubId: Long, cursoId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ResumenAsistenciaResponse>
+}
+class AsistenciaService <<servicio>> {
+  +correcciones(actividadId: Long,\n      usuario: UsuarioPrincipal)\n      : List<CorreccionAsistenciaVista>
+  +listar(institucionId: Long, clubId: Long,\n      cursoId: Long, actividadId: Long,\n      estudianteId: Long,\n      estado: EstadoAsistencia, desde: LocalDate,\n      hasta: LocalDate, pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : PaginaResponse<AsistenciaVista>
+  +planilla(actividadId: Long,\n      usuario: UsuarioPrincipal)\n      : PlanillaAsistenciaResponse
+  +registrar(actividadId: Long,\n      request: RegistroAsistenciaRequest,\n      usuario: UsuarioPrincipal)\n      : PlanillaAsistenciaResponse
+  +resumen(clubId: Long, cursoId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResumenAsistenciaResponse
+}
+interface AsistenciaRepository <<repositorio>> {
+  +bloquearActividad(actividadId: Long): Optional<Long>
+  +contarSesionesEjecutadas(clubId: Long,\n      cursoId: long, desde: LocalDate,\n      hasta: LocalDate): long
+  +elegiblesDelClub(clubId: Long, fecha: LocalDate)\n      : List<Object[]>
+  +elegiblesDelCurso(clubId: Long, cursoId: Long,\n      fecha: LocalDate): List<Object[]>
+  +findByActividadId(actividadId: Long): List<Asistencia>
+  +resumenPorEstudiante(clubId: Long,\n      cursoId: long, desde: LocalDate,\n      hasta: LocalDate): List<Object[]>
+}
+interface CorreccionAsistenciaRepository <<repositorio>> {
+  +findByAsistenciaIdInOrderByFechaDescIdDesc(asistenciaIds: Collection<Long>)\n      : List<CorreccionAsistencia>
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class PeriodoRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class CursoRepository <<ARQ-04>>
+class EstudianteRepository <<ARQ-05>>
+class ActividadRepository <<ARQ-06>>
+class AuditoriaService <<ARQ-10>>
+
+AsistenciaController --> AsistenciaService
+AsistenciaService --> AsistenciaRepository
+AsistenciaService --> CorreccionAsistenciaRepository
+AsistenciaService --> ActividadRepository
+AsistenciaService --> ClubRepository
+AsistenciaService --> CursoRepository
+AsistenciaService --> DocenteRepository
+AsistenciaService --> EstudianteRepository
+AsistenciaService --> InstitucionRepository
+AsistenciaService --> PeriodoRepository
+AsistenciaService --> UsuarioRepository
+AsistenciaService --> AlcanceInstitucional
+AsistenciaService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

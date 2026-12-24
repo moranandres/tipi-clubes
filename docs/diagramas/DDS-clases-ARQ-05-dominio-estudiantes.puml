@@ -1,0 +1,130 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-05: dominio de estudiantes e historial
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class Estudiante <<entidad>> {
+  -id: Long
+  -codigoInterno: String
+  -nombres: String
+  -apellidos: String
+  -institucionId: Long
+  -curso: CursoEducativo
+  -estado: EstadoEstudiante
+  -createdAt: Instant
+  -anonimizado: boolean
+  -fechaAnonimizacion: Instant
+  -motivoAnonimizacion: String
+  -anonimizadoPor: Long
+}
+class Autorizacion <<entidad>> {
+  -id: Long
+  -estudianteId: Long
+  -tipo: TipoAutorizacion
+  -estado: EstadoAutorizacion
+  -fechaRegistro: LocalDate
+  -documentoRuta: String
+  -documentoNombre: String
+  -documentoTipo: String
+  -documentoTamano: Long
+  -documentoHash: String
+  -documentoSubidoEn: Instant
+  -documentoSubidoPor: Long
+  -revocadoEn: Instant
+  -observacion: String
+  -registradoPor: Long
+  -representanteNombres: String
+  -representanteApellidos: String
+  -representanteCedula: String
+  -representanteParentesco: Parentesco
+  -representanteTelefono: String
+  -representanteCorreo: String
+  -actualizadoEn: Instant
+  -anonimizadaEn: Instant
+}
+class EventoHistorial <<entidad>> {
+  -id: String
+  -estudianteId: Long
+  -institucionId: Long
+  -clubId: Long
+  -registradoPor: Long
+  -fecha: LocalDate
+  -orden: Integer
+  -tipo: TipoEventoHistorial
+  -referenciaId: Long
+  -descripcion: String
+}
+enum EstadoEstudiante {
+  ACTIVO
+  RETIRADO
+  EGRESADO
+}
+enum CursoEducativo {
+  INICIAL_1
+  INICIAL_2
+  EGB_1
+  EGB_2
+  EGB_3
+  EGB_4
+  EGB_5
+  EGB_6
+  EGB_7
+  EGB_8
+  EGB_9
+  EGB_10
+  BGU_1
+  BGU_2
+  BGU_3
+}
+enum TipoAutorizacion {
+  PARTICIPACION
+  USO_IMAGEN
+}
+enum EstadoAutorizacion {
+  PENDIENTE
+  OTORGADA
+  NO_OTORGADA
+  REVOCADA
+}
+enum Parentesco {
+  MADRE
+  PADRE
+  TUTOR_LEGAL
+  ABUELO
+  TIO
+  HERMANO
+  OTRO
+}
+enum TipoEventoHistorial {
+  INGRESO_CLUB
+  INGRESO_CURSO
+  FIN_CURSO
+  RETIRO_CURSO
+  COMPETENCIA
+  CERTIFICADO_EMITIDO
+  SALIDA_CLUB
+  CERTIFICADO_ANULADO
+}
+enum AlcanceHistorial {
+  COMPLETO
+  CLUBES_DEL_DOCENTE
+  VISTA_MINIMA
+}
+
+class Institucion <<ARQ-03>>
+class Club <<ARQ-04>>
+
+Estudiante ..> Institucion : institucionId
+Autorizacion ..> Estudiante : estudianteId
+EventoHistorial ..> Estudiante : estudianteId
+EventoHistorial ..> Institucion : institucionId
+EventoHistorial ..> Club : clubId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+Los campos terminados en Por guardan el identificador de Usuario (ARQ-02).
+EventoHistorial es una vista de la base y solo se lee.
+end legend
+@enduml

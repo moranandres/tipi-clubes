@@ -1,0 +1,34 @@
+@startuml
+!include estilo.puml
+title DDS - Casos de uso de ARQ-02: Seguridad y cuentas
+left to right direction
+
+actor "Administrador" as administrador
+actor "Consulta" as consulta
+actor "Usuario\ncon cuenta" as usuario <<abstracto>>
+
+rectangle "ARQ-02 Seguridad y cuentas" {
+  usecase "**CU-004**\nGestionar cuentas y\nroles" as CU004
+  usecase "**CU-005**\nConsultar la auditoría" as CU005
+  usecase "**CU-003**\nRecuperar la contraseña" as CU003
+  usecase "**CU-001**\nIniciar sesión" as CU001
+  usecase "**CU-002**\nCambiar la contraseña y\ncerrar sesiones" as CU002
+}
+
+administrador --> CU004
+administrador --> CU005
+consulta --> CU005
+usuario --> CU003
+usuario --> CU001
+usuario --> CU002
+CU002 .right.> CU001 : <space:165><<extend>>\n<space:165>[contraseña\n<space:165>temporal]
+CU001 <.right. CU003 : <space:165><<extend>>\n<space:165>[olvidó la\n<space:165>contraseña]
+
+legend bottom
+Usuario con cuenta: Administrador, Coordinador TIPI 3.0, Consulta,
+Responsable Institucional o Docente Coordinador.
+Los cinco roles son fijos: el Administrador los asigna, no los crea.
+Dos tareas programadas borran los tokens vencidos.
+No son un caso de uso porque no dan un resultado a un actor.
+end legend
+@enduml

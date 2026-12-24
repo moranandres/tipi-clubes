@@ -1,0 +1,58 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-07: dominio de certificados
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class Certificado <<entidad>> {
+  -id: Long
+  -codigoVerificacion: String
+  -estudianteId: Long
+  -institucionId: Long
+  -clubId: Long
+  -tipo: TipoCertificado
+  -inscripcionCursoId: Long
+  -participacionId: Long
+  -titulo: String
+  -fechaEmision: LocalDate
+  -emitidoPor: Long
+  -estado: EstadoCertificado
+  -anuladoPor: Long
+  -fechaAnulacion: Instant
+  -motivoAnulacion: String
+  -archivoRuta: String
+  -archivoHash: String
+  -archivoTamano: Long
+  -createdAt: Instant
+  -archivoEliminadoEn: Instant
+}
+enum TipoCertificado {
+  PARTICIPACION_CURSO
+  APROBACION_CURSO
+  PARTICIPACION_COMPETENCIA
+  RECONOCIMIENTO_COMPETENCIA
+  +deCurso(): boolean
+}
+enum EstadoCertificado {
+  EMITIDO
+  ANULADO
+}
+
+class Estudiante <<ARQ-05>>
+class Institucion <<ARQ-03>>
+class Club <<ARQ-04>>
+class InscripcionCurso <<ARQ-05>>
+class ParticipacionCompetencia <<ARQ-07>>
+
+Certificado ..> Estudiante : estudianteId
+Certificado ..> Institucion : institucionId
+Certificado ..> Club : clubId
+Certificado ..> InscripcionCurso : inscripcionCursoId
+Certificado ..> ParticipacionCompetencia : participacionId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+Los campos terminados en Por guardan el identificador de Usuario (ARQ-02).
+end legend
+@enduml

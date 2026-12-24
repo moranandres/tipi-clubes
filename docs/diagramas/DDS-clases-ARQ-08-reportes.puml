@@ -1,0 +1,103 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-08: reportes
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class ReporteController <<controlador>> {
+  +asistencia(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +asistenciaClub(clubId: Long,\n      formato: FormatoReporte, cursoId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +certificados(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, tipo: TipoCertificado,\n      estado: EstadoCertificado,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +matricula(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +nominaClub(clubId: Long,\n      formato: FormatoReporte,\n      estado: EstadoInscripcion,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +seguimiento(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +seguimientoClub(clubId: Long,\n      formato: FormatoReporte, desde: LocalDate,\n      hasta: LocalDate, usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+}
+class ReporteSeguimientoService <<servicio>> {
+  +club(formato: FormatoReporte, clubId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal): ArchivoReporte
+  +resumen(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal): ArchivoReporte
+}
+class ReporteAsistenciaService <<servicio>> {
+  +club(formato: FormatoReporte, clubId: Long,\n      cursoId: Long, desde: LocalDate,\n      hasta: LocalDate, usuario: UsuarioPrincipal)\n      : ArchivoReporte
+  +resumen(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal): ArchivoReporte
+}
+class ReporteMatriculaService <<servicio>> {
+  +club(formato: FormatoReporte, clubId: Long,\n      estado: EstadoInscripcion,\n      usuario: UsuarioPrincipal): ArchivoReporte
+  +resumen(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal): ArchivoReporte
+}
+class ReporteCertificadosService <<servicio>> {
+  +generar(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, tipo: TipoCertificado,\n      estado: EstadoCertificado,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal): ArchivoReporte
+}
+class ApoyoReportes <<componente>> {
+  +etiqueta(valor: Enum<?>): String
+  +fila(valores: Object[]): List<Object>
+  +generado(usuario: UsuarioPrincipal,\n      ahora: LocalDateTime): String
+  +generar(documento: DocumentoReporte,\n      formato: FormatoReporte): byte[]
+  +institucion(r: ResumenSeguimientoResponse,\n      institucionId: Long,\n      usuario: UsuarioPrincipal): InstitucionReporte
+  +institucion(institucionFiltrada: Long,\n      usuario: UsuarioPrincipal): InstitucionReporte
+  +slug(valor: String): String
+  +texto(valor: String): String
+  +todas(consulta: IntFunction<PaginaResponse<T>>): List<T>
+}
+class GeneradorPdfReporte <<componente>> {
+  +generar(documento: DocumentoReporte): byte[]
+}
+class GeneradorXlsxReporte <<componente>> {
+  +generar(documento: DocumentoReporte): byte[]
+  +nombreHoja(titulo: String, usados: Set<String>): String
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class PeriodoRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class ClubService <<ARQ-04>>
+class CursoService <<ARQ-04>>
+class InscripcionService <<ARQ-05>>
+class AsistenciaService <<ARQ-06>>
+class SeguimientoService <<ARQ-06>>
+class CertificadoService <<ARQ-07>>
+class AuditoriaService <<ARQ-10>>
+
+ReporteController --> ReporteSeguimientoService
+ReporteController --> ReporteAsistenciaService
+ReporteController --> ReporteMatriculaService
+ReporteController --> ReporteCertificadosService
+ReporteSeguimientoService --> SeguimientoService
+ReporteSeguimientoService --> ApoyoReportes
+ReporteSeguimientoService --> AuditoriaService
+ReporteAsistenciaService --> SeguimientoService
+ReporteAsistenciaService --> AsistenciaService
+ReporteAsistenciaService --> ClubRepository
+ReporteAsistenciaService --> InstitucionRepository
+ReporteAsistenciaService --> DocenteRepository
+ReporteAsistenciaService --> PeriodoRepository
+ReporteAsistenciaService --> ApoyoReportes
+ReporteAsistenciaService --> AuditoriaService
+ReporteMatriculaService --> ClubService
+ReporteMatriculaService --> CursoService
+ReporteMatriculaService --> InscripcionService
+ReporteMatriculaService --> PeriodoRepository
+ReporteMatriculaService --> AlcanceInstitucional
+ReporteMatriculaService --> ApoyoReportes
+ReporteMatriculaService --> AuditoriaService
+ReporteCertificadosService --> CertificadoService
+ReporteCertificadosService --> ClubService
+ReporteCertificadosService --> PeriodoRepository
+ReporteCertificadosService --> AlcanceInstitucional
+ReporteCertificadosService --> ApoyoReportes
+ReporteCertificadosService --> AuditoriaService
+ApoyoReportes --> InstitucionRepository
+ApoyoReportes --> AlcanceInstitucional
+ApoyoReportes --> GeneradorPdfReporte
+ApoyoReportes --> GeneradorXlsxReporte
+
+legend bottom
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

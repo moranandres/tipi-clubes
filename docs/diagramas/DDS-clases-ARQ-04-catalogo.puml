@@ -1,0 +1,43 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-04: catálogo
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class CatalogoController <<controlador>> {
+  +club(id: Long)\n      : ResponseEntity<CatalogoClubDetalleResponse>
+  +clubes(q: String, institucionId: Long,\n      periodoId: Integer, estado: EstadoClub,\n      abiertos: Boolean, conCupo: Boolean,\n      nivel: NivelCurso,\n      modalidad: ModalidadCurso, pagina: int,\n      tamano: int)\n      : ResponseEntity<PaginaResponse<CatalogoClubResponse>>
+  +instituciones(periodoId: Integer, q: String,\n      estadoAdhesion: EstadoAdhesion)\n      : ResponseEntity<List<CatalogoInstitucionResponse>>
+}
+class CatalogoService <<servicio>> {
+  +listarClubes(q: String, institucionId: Long,\n      periodoId: Integer, estado: EstadoClub,\n      abiertos: Boolean, conCupo: Boolean,\n      nivel: NivelCurso,\n      modalidad: ModalidadCurso, pagina: int,\n      tamano: int): PaginaResponse<CatalogoClubResponse>
+  +listarInstituciones(periodoId: Integer,\n      q: String, estadoAdhesion: EstadoAdhesion)\n      : List<CatalogoInstitucionResponse>
+  +obtenerClub(id: Long): CatalogoClubDetalleResponse
+}
+interface CatalogoInstitucionRepository <<repositorio>> {
+}
+interface CatalogoClubRepository <<repositorio>> {
+}
+interface CatalogoCursoRepository <<repositorio>> {
+  +findByClubIdOrderByFechaInicioAscNombreAsc(clubId: Long)\n      : List<CatalogoCurso>
+}
+
+class PeriodoRepository <<ARQ-03>>
+class HorarioRepository <<ARQ-04>>
+
+CatalogoController --> CatalogoService
+CatalogoService --> CatalogoInstitucionRepository
+CatalogoService --> CatalogoClubRepository
+CatalogoService --> CatalogoCursoRepository
+CatalogoService --> HorarioRepository
+CatalogoService --> PeriodoRepository
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

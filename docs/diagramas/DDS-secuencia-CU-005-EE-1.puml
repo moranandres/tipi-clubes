@@ -1,0 +1,29 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-005-EE-1 Consultar la auditoría: consulta con detalle completo
+
+actor "Administrador" as A
+participant "Portal web (ARQ-01)\n/portal/auditoria" as P
+participant AuditoriaController
+participant AuditoriaService
+participant AuditoriaRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : filtra por usuario, acción, entidad o fechas
+P -> AuditoriaController : GET /api/auditoria
+AuditoriaController -> AuditoriaService : listar(filtros, pagina, tamano, cuenta)
+group Transacción de AuditoriaService.listar
+AuditoriaService -> AuditoriaRepository : findAll(especificacion, pagina)
+AuditoriaRepository -> BD : SELECT en auditoria
+BD --> AuditoriaRepository : registros de la página
+note over AuditoriaService : Si la cuenta no es de un Administrador,\nreserva los motivos, las direcciones y los contactos.
+end
+AuditoriaService --> AuditoriaController : PaginaResponse
+AuditoriaController --> P : 200 OK
+P --> A : muestra la lista de registros
+
+legend
+La tabla solo admite inserciones: lo impide el disparador trg_auditoria_solo_insercion.
+end legend
+@enduml

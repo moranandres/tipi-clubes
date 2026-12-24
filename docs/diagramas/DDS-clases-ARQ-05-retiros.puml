@@ -1,0 +1,70 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-05: retiros
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class SolicitudRetiroController <<controlador>> {
+  +aprobar(id: Long, request: RetiroAprobarRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<RetiroResponse>
+  +cancelar(id: Long, request: MotivoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<RetiroResponse>
+  +crear(request: RetiroCrearRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<RetiroResponse>
+  +efectos(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<EfectosRetiroResponse>
+  +listar(q: String, estado: EstadoRetiro,\n      institucionId: Long, clubId: Long,\n      estudianteId: Long, inscripcionId: Long,\n      pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<RetiroVista>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<RetiroVista>
+  +rechazar(id: Long, request: MotivoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<RetiroResponse>
+}
+class SolicitudRetiroService <<servicio>> {
+  +aprobar(id: Long, request: RetiroAprobarRequest,\n      usuario: UsuarioPrincipal): RetiroResponse
+  +cancelar(id: Long, request: MotivoRequest,\n      usuario: UsuarioPrincipal): RetiroResponse
+  +crear(request: RetiroCrearRequest,\n      usuario: UsuarioPrincipal): RetiroResponse
+  +efectos(id: Long, usuario: UsuarioPrincipal)\n      : EfectosRetiroResponse
+  +listar(q: String, estado: EstadoRetiro,\n      institucionId: Long, clubId: Long,\n      estudianteId: Long, inscripcionId: Long,\n      pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : PaginaResponse<RetiroVista>
+  +obtener(id: Long, usuario: UsuarioPrincipal): RetiroVista
+  +rechazar(id: Long, request: MotivoRequest,\n      usuario: UsuarioPrincipal): RetiroResponse
+}
+interface SolicitudRetiroRepository <<repositorio>> {
+  +bloquear(id: Long): Optional<SolicitudRetiro>
+  +bloquearEstudiante(id: Long): Long
+  +bloquearInscripcion(id: Long): Optional<Inscripcion>
+  +existsByInscripcionIdAndEstado(inscripcionId: Long,\n      estado: EstadoRetiro): boolean
+}
+interface RetiroCursoRepository <<repositorio>> {
+  +findBySolicitudRetiroIdInOrderByIdAsc(solicitudRetiroIds: Collection<Long>)\n      : List<RetiroCurso>
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class CursoRepository <<ARQ-04>>
+class EstudianteRepository <<ARQ-05>>
+class InscripcionCursoRepository <<ARQ-05>>
+class InscripcionRepository <<ARQ-05>>
+class SolicitudInscripcionRepository <<ARQ-05>>
+class AuditoriaService <<ARQ-10>>
+
+SolicitudRetiroController --> SolicitudRetiroService
+SolicitudRetiroService --> SolicitudRetiroRepository
+SolicitudRetiroService --> RetiroCursoRepository
+SolicitudRetiroService --> InscripcionRepository
+SolicitudRetiroService --> InscripcionCursoRepository
+SolicitudRetiroService --> SolicitudInscripcionRepository
+SolicitudRetiroService --> EstudianteRepository
+SolicitudRetiroService --> ClubRepository
+SolicitudRetiroService --> CursoRepository
+SolicitudRetiroService --> InstitucionRepository
+SolicitudRetiroService --> DocenteRepository
+SolicitudRetiroService --> UsuarioRepository
+SolicitudRetiroService --> AlcanceInstitucional
+SolicitudRetiroService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

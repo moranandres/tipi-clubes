@@ -1,0 +1,61 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-06: dominio de evidencias
+skinparam classAttributeIconSize 0
+skinparam ranksep 75
+hide circle
+hide empty members
+
+class Evidencia <<entidad>> {
+  -id: Long
+  -actividadId: Long
+  -actividad: Actividad
+  -clubId: Long
+  -institucionId: Long
+  -tipo: TipoEvidencia
+  -titulo: String
+  -descripcion: String
+  -fechaEvidencia: LocalDate
+  -url: String
+  -archivoRuta: String
+  -archivoNombre: String
+  -archivoTipo: String
+  -archivoTamano: Long
+  -archivoHash: String
+  -archivoEliminadoEn: Instant
+  -sinEstudiantesIdentificables: boolean
+  -estado: EstadoEvidencia
+  -registradoPor: Long
+  -fechaRegistro: Instant
+  -actualizadoEn: Instant
+  -motivoRetiro: String
+  -retiradaPor: Long
+  -fechaRetiro: Instant
+  -estudianteIds: Set<Long>
+}
+enum TipoEvidencia {
+  FOTOGRAFIA
+  DOCUMENTO
+  ENLACE
+  PRODUCTO
+}
+enum EstadoEvidencia {
+  ACTIVA
+  RETIRADA
+}
+
+class Actividad <<ARQ-06>>
+class Club <<ARQ-04>>
+class Institucion <<ARQ-03>>
+class Estudiante <<ARQ-05>>
+
+Evidencia "0..*   " --> "1   " Actividad : actividad
+Evidencia ..> Club : clubId
+Evidencia ..> Institucion : institucionId
+Evidencia "0..*   " ..> "0..*   " Estudiante : estudianteIds
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+Los campos terminados en Por guardan el identificador de Usuario (ARQ-02).
+end legend
+@enduml

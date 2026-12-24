@@ -1,0 +1,76 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-07: certificados
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 14
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class CertificadoController <<controlador>> {
+  +anular(id: Long, request: AnulacionRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<CertificadoResponse>
+  +descargar(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +emitir(request: CertificadoEmitirRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<CertificadoResponse>
+  +listar(q: String, institucionId: Long, clubId: Long,\n      estudianteId: Long, tipo: TipoCertificado,\n      estado: EstadoCertificado, desde: LocalDate,\n      hasta: LocalDate, pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<CertificadoVista>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<CertificadoVista>
+}
+class CertificadoService <<servicio>> {
+  +anular(id: Long, request: AnulacionRequest,\n      usuario: UsuarioPrincipal): CertificadoResponse
+  +descargar(id: Long, usuario: UsuarioPrincipal)\n      : CertificadoDescarga
+  +emitir(request: CertificadoEmitirRequest,\n      usuario: UsuarioPrincipal): CertificadoResponse
+  +listar(q: String, institucionId: Long, clubId: Long,\n      estudianteId: Long, tipo: TipoCertificado,\n      estado: EstadoCertificado, desde: LocalDate,\n      hasta: LocalDate, pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : PaginaResponse<CertificadoVista>
+  +obtener(id: Long, usuario: UsuarioPrincipal): CertificadoVista
+  +verificarPublico(codigoIngresado: String)\n      : VerificacionPublicaResponse
+}
+interface CertificadoRepository <<repositorio>> {
+  +existsByCodigoVerificacion(codigoVerificacion: String): boolean
+  +findByCodigoVerificacion(codigoVerificacion: String)\n      : Optional<Certificado>
+  +findByEstudianteIdOrderByIdAsc(estudianteId: Long)\n      : List<Certificado>
+  +findByInscripcionCursoIdInAndEstadoOrderByIdAsc(inscripcionCursoIds: Collection<Long>,\n      estado: EstadoCertificado): List<Certificado>
+  +findFirstByTipoAndInscripcionCursoIdAndEstado(tipo: TipoCertificado,\n      inscripcionCursoId: Long, estado: EstadoCertificado)\n      : Optional<Certificado>
+  +findFirstByTipoAndParticipacionIdAndEstado(tipo: TipoCertificado,\n      participacionId: Long, estado: EstadoCertificado)\n      : Optional<Certificado>
+  +inscripcionesDelCurso(cursoId: Long): List<InscripcionCurso>
+}
+class GeneradorPdfCertificado <<componente>> {
+  +generar(c: ContenidoCertificado): byte[]
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class CursoRepository <<ARQ-04>>
+class EstudianteRepository <<ARQ-05>>
+class InscripcionCursoRepository <<ARQ-05>>
+class CategoriaCompetenciaRepository <<ARQ-07>>
+class CompetenciaRepository <<ARQ-07>>
+class EdicionCompetenciaRepository <<ARQ-07>>
+class ParticipacionCompetenciaRepository <<ARQ-07>>
+class AlmacenamientoArchivos <<ARQ-10>>
+class AuditoriaService <<ARQ-10>>
+
+CertificadoController --> CertificadoService
+CertificadoRepository <-- CertificadoService
+CertificadoService --> InscripcionCursoRepository
+CertificadoService --> CursoRepository
+CertificadoService --> ParticipacionCompetenciaRepository
+CertificadoService --> CompetenciaRepository
+CertificadoService --> EdicionCompetenciaRepository
+CertificadoService --> CategoriaCompetenciaRepository
+CertificadoService --> EstudianteRepository
+CertificadoService --> ClubRepository
+CertificadoService --> InstitucionRepository
+CertificadoService --> DocenteRepository
+CertificadoService --> UsuarioRepository
+CertificadoService --> AlmacenamientoArchivos
+GeneradorPdfCertificado <-- CertificadoService
+CertificadoService --> AlcanceInstitucional
+CertificadoService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

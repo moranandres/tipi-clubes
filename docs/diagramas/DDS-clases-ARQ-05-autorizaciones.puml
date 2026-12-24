@@ -1,0 +1,59 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-05: autorizaciones
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class AutorizacionController <<controlador>> {
+  +actualizar(estudianteId: Long,\n      tipo: TipoAutorizacion,\n      request: AutorizacionRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<AutorizacionResponse>
+  +cargarDocumento(estudianteId: Long,\n      tipo: TipoAutorizacion,\n      archivo: MultipartFile,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<AutorizacionResponse>
+  +descargarDocumento(estudianteId: Long,\n      tipo: TipoAutorizacion,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +listar(estudianteId: Long,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<List<AutorizacionResponse>>
+}
+class AutorizacionService <<servicio>> {
+  +actualizar(estudianteId: Long,\n      tipo: TipoAutorizacion,\n      request: AutorizacionRequest,\n      usuario: UsuarioPrincipal): AutorizacionResponse
+  +cargarDocumento(estudianteId: Long,\n      tipo: TipoAutorizacion,\n      archivo: MultipartFile,\n      usuario: UsuarioPrincipal): AutorizacionResponse
+  +descargarDocumento(estudianteId: Long,\n      tipo: TipoAutorizacion,\n      usuario: UsuarioPrincipal): DocumentoDescarga
+  +listar(estudianteId: Long,\n      usuario: UsuarioPrincipal)\n      : List<AutorizacionResponse>
+}
+class AutorizacionConsultaController <<controlador>> {
+  +listar(estado: EstadoAutorizacion,\n      tipo: TipoAutorizacion,\n      institucionId: Long, estudianteId: Long,\n      pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<AutorizacionListadoResponse>>
+}
+class AutorizacionConsultaService <<servicio>> {
+  +listar(estado: EstadoAutorizacion,\n      tipo: TipoAutorizacion,\n      institucionId: Long, estudianteId: Long,\n      pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : PaginaResponse<AutorizacionListadoResponse>
+}
+interface AutorizacionRepository <<repositorio>> {
+  +findByEstudianteIdAndTipo(estudianteId: Long,\n      tipo: TipoAutorizacion): Optional<Autorizacion>
+  +findByEstudianteIdIn(estudianteIds: Collection<Long>)\n      : List<Autorizacion>
+  +findByEstudianteIdOrderByTipoAsc(estudianteId: Long)\n      : List<Autorizacion>
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class InstitucionRepository <<ARQ-03>>
+class EstudianteRepository <<ARQ-05>>
+class SaneamientoArchivos <<ARQ-06>>
+class AlmacenamientoArchivos <<ARQ-10>>
+class AuditoriaService <<ARQ-10>>
+
+AutorizacionController --> AutorizacionService
+AutorizacionService --> EstudianteRepository
+AutorizacionService --> AutorizacionRepository
+AutorizacionService --> AlcanceInstitucional
+AutorizacionService --> AuditoriaService
+AutorizacionService --> AlmacenamientoArchivos
+AutorizacionService --> SaneamientoArchivos
+AutorizacionConsultaController --> AutorizacionConsultaService
+AutorizacionConsultaService --> AutorizacionRepository
+AutorizacionConsultaService --> EstudianteRepository
+AutorizacionConsultaService --> InstitucionRepository
+AutorizacionConsultaService --> AlcanceInstitucional
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

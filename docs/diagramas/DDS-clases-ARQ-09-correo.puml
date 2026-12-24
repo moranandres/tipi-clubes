@@ -1,0 +1,68 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-09: correo y avisos
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class CorreoController <<controlador>> {
+  +avisos(pagina: int, tamano: int)\n      : ResponseEntity<PaginaResponse<AvisoCorreoResponse>>
+  +estado(usuario: UsuarioPrincipal)\n      : ResponseEntity<EstadoCorreoResponse>
+  +probar(usuario: UsuarioPrincipal)\n      : ResponseEntity<PruebaCorreoResponse>
+}
+class CorreoService <<servicio>> {
+  +enviarPrueba(usuario: UsuarioPrincipal)\n      : PruebaCorreoResponse
+  +estado(usuario: UsuarioPrincipal): EstadoCorreoResponse
+  +listar(pagina: int, tamano: int)\n      : PaginaResponse<AvisoCorreoResponse>
+}
+class AvisosCorreo <<servicio>> {
+  +avisar(tipo: TipoAviso, respaldoId: Long,\n      mensaje: MensajeCorreo): AvisoCorreo
+  +avisarCertificado(tipo: TipoAviso,\n      certificadoId: Long, mensaje: MensajeCorreo): AvisoCorreo
+}
+class ServicioCorreo <<servicio>> {
+  +enviar(destinatario: String,\n      mensaje: MensajeCorreo): ResultadoEnvio
+  +enviar(destinatarios: Collection<String>,\n      mensaje: MensajeCorreo): ResultadoEnvio
+}
+class DestinatariosAvisos <<componente>> {
+  +resolver(): List<String>
+  +resumen(): Resumen
+}
+class ConfiguracionCorreo <<componente>> {
+  +seguridad(): ModoSeguridad
+  +servidorYPuerto(): String
+}
+interface AvisoCorreoRepository <<repositorio>> {
+  +countByTipoAndEstadoAndFechaAfter(tipo: TipoAviso,\n      estado: EstadoAviso, desde: Instant): long
+  +countByTipoAndSolicitadoPorAndFechaAfter(tipo: TipoAviso,\n      solicitadoPor: Long, desde: Instant): long
+  +existsByTipoAndCertificadoIdAndEstado(tipo: TipoAviso,\n      certificadoId: Long, estado: EstadoAviso): boolean
+  +existsByTipoAndEstadoAndFechaGreaterThanEqual(tipo: TipoAviso,\n      estado: EstadoAviso, desde: Instant): boolean
+  +existsByTipoAndRespaldoIdAndEstado(tipo: TipoAviso,\n      respaldoId: Long, estado: EstadoAviso): boolean
+  +findFirstByTipoNotOrderByFechaDescIdDesc(tipo: TipoAviso)\n      : Optional<AvisoCorreo>
+  +findFirstByTipoOrderByFechaDescIdDesc(tipo: TipoAviso)\n      : Optional<AvisoCorreo>
+}
+
+class UsuarioRepository <<ARQ-02>>
+class AuditoriaService <<ARQ-10>>
+
+CorreoController --> CorreoService
+CorreoService --> ConfiguracionCorreo
+CorreoService --> DestinatariosAvisos
+CorreoService --> AvisoCorreoRepository
+CorreoService --> UsuarioRepository
+CorreoService --> ServicioCorreo
+CorreoService --> AuditoriaService
+AvisosCorreo --> AvisoCorreoRepository
+AvisosCorreo --> ServicioCorreo
+AvisosCorreo --> DestinatariosAvisos
+AvisosCorreo --> AuditoriaService
+ServicioCorreo --> ConfiguracionCorreo
+DestinatariosAvisos --> UsuarioRepository
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

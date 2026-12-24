@@ -1,0 +1,79 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-06: actividades
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class ActividadController <<controlador>> {
+  +actualizar(id: Long,\n      request: ActividadActualizarRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ActividadResponse>
+  +cancelar(id: Long,\n      request: CancelacionActividadRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ActividadResponse>
+  +crear(request: ActividadCrearRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ActividadResponse>
+  +eliminar(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<Void>
+  +listar(q: String, institucionId: Long,\n      clubId: Long, cursoId: Long,\n      responsableId: Long,\n      estado: EstadoActividad, desde: LocalDate,\n      hasta: LocalDate, pendientes: boolean,\n      ascendente: boolean, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<ActividadResponse>>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<ActividadResponse>
+  +registrarEjecucion(id: Long,\n      request: EjecucionActividadRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<ActividadResponse>
+  +reprogramaciones(id: Long,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<List<ReprogramacionResponse>>
+}
+class ActividadService <<servicio>> {
+  +actualizar(id: Long,\n      datos: ActividadActualizarRequest,\n      usuario: UsuarioPrincipal): ActividadResponse
+  +cancelar(id: Long,\n      request: CancelacionActividadRequest,\n      usuario: UsuarioPrincipal): ActividadResponse
+  +crear(request: ActividadCrearRequest,\n      usuario: UsuarioPrincipal): ActividadResponse
+  +eliminar(id: Long, usuario: UsuarioPrincipal): void
+  +listar(q: String, institucionId: Long,\n      clubId: Long, cursoId: Long,\n      responsableId: Long,\n      estado: EstadoActividad, desde: LocalDate,\n      hasta: LocalDate, pendientes: boolean,\n      ascendente: boolean, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : PaginaResponse<ActividadResponse>
+  +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ActividadResponse
+  +registrarEjecucion(id: Long,\n      request: EjecucionActividadRequest,\n      usuario: UsuarioPrincipal): ActividadResponse
+  +reprogramaciones(id: Long,\n      usuario: UsuarioPrincipal)\n      : List<ReprogramacionResponse>
+}
+class CierreActividadesService <<servicio>> {
+  +cancelar(actividades: List<Actividad>,\n      usuario: UsuarioPrincipal, motivo: String): int
+  +futurasDelClub(clubId: Long): List<Actividad>
+  +futurasDelCurso(cursoId: Long): List<Actividad>
+  +mensajeSinRegistrar(sujeto: String,\n      pendientes: List<Actividad>, accion: String): String
+  +sinRegistrarDelClub(clubId: Long): List<Actividad>
+  +sinRegistrarDelCurso(cursoId: Long): List<Actividad>
+}
+interface ActividadRepository <<repositorio>> {
+  +findByClubIdAndEstadoAndFechaGreaterThanOrderByFechaAscHoraInicioAsc(clubId: Long,\n      estado: EstadoActividad, fecha: LocalDate)\n      : List<Actividad>
+  +findByClubIdAndEstadoAndFechaLessThanEqualOrderByFechaAscHoraInicioAsc(clubId: Long,\n      estado: EstadoActividad, fecha: LocalDate)\n      : List<Actividad>
+  +findByCursoIdAndEstadoAndFechaGreaterThanOrderByFechaAscHoraInicioAsc(cursoId: Long,\n      estado: EstadoActividad, fecha: LocalDate)\n      : List<Actividad>
+  +findByCursoIdAndEstadoAndFechaLessThanEqualOrderByFechaAscHoraInicioAsc(cursoId: Long,\n      estado: EstadoActividad, fecha: LocalDate)\n      : List<Actividad>
+}
+interface ReprogramacionActividadRepository <<repositorio>> {
+  +existsByActividadId(actividadId: Long): boolean
+  +findByActividadIdInOrderByIdAsc(actividadIds: Collection<Long>)\n      : List<ReprogramacionActividad>
+  +findByActividadIdOrderByIdAsc(actividadId: Long)\n      : List<ReprogramacionActividad>
+  +prepararContexto(motivo: String,\n      usuarioId: String): String
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class CursoRepository <<ARQ-04>>
+class ContenidoCatalogoRepository <<ARQ-06>>
+class AuditoriaService <<ARQ-10>>
+
+ActividadController --> ActividadService
+ActividadService --> ActividadRepository
+ActividadService --> ReprogramacionActividadRepository
+ActividadService --> ContenidoCatalogoRepository
+ActividadService --> ClubRepository
+ActividadService --> CursoRepository
+ActividadService --> DocenteRepository
+ActividadService --> InstitucionRepository
+ActividadService --> UsuarioRepository
+ActividadService --> AlcanceInstitucional
+ActividadService --> AuditoriaService
+CierreActividadesService --> ActividadRepository
+CierreActividadesService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

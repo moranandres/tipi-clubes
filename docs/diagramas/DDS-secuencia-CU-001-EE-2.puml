@@ -1,0 +1,36 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-001-EE-2 Iniciar sesión: credenciales no válidas
+
+actor "Usuario\ncon cuenta" as A
+participant "Portal web (ARQ-01)\n/login" as P
+participant AuthController
+participant AuthService
+participant BloqueoPorCuentaEIp
+participant UsuarioRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : escribe un usuario o una\ncontraseña incorrectos
+P -> AuthController : POST /api/auth/login
+AuthController -> AuthService : login(request, ip)
+group Transacción de AuthService.login
+AuthService -> UsuarioRepository : buscarPorIdentificador(\nusername)
+UsuarioRepository -> BD : SELECT en usuarios
+BD --> UsuarioRepository : cuenta o vacío
+AuthService -> BloqueoPorCuentaEIp : comprobar(cuenta, ip)
+note over AuthService : La cuenta no existe, está inactiva\no la contraseña no coincide.
+AuthService -> AuditoriaService : registrarComo(\n"LOGIN_FALLIDO", ...)
+AuthService -> BloqueoPorCuentaEIp : registrarFallo(cuenta,\nip, cuentaExistente)
+BloqueoPorCuentaEIp --> AuthService : aún no llega al límite
+end
+AuthService --> AuthController : CredencialesInvalidasException
+AuthController --> P : 401 Unauthorized
+P --> A : muestra el mismo\nmensaje en los tres casos
+
+legend
+LimitePorIp comprueba y cuenta los fallos de toda la conexión.
+La excepción no revierte la transacción (noRollbackFor): el intento fallido queda en la auditoría.
+end legend
+@enduml

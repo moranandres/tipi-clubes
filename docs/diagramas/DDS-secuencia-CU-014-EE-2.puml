@@ -1,0 +1,38 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-014-EE-2 Solicitar la inscripción: solicitud repetida
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/solicitudes/nueva" as P
+participant "Solicitud\nInscripcion\nController" as SolicitudInscripcionController
+participant "Solicitud\nInscripcionService" as SolicitudInscripcionService
+participant ClubRepository
+participant "Solicitud\nInscripcion\nRepository" as SolicitudInscripcionRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : repite una solicitud\nque sigue abierta
+P -> SolicitudInscripcionController : POST /api\n/solicitudes-inscripcion
+SolicitudInscripcionController -> SolicitudInscripcionService : crear(request, usuario)
+group Transacción de SolicitudInscripcionService.crear
+SolicitudInscripcionService -> ClubRepository : findById(clubId)
+SolicitudInscripcionService -> SolicitudInscripcionRepository : existsByEstudianteIdAndClubIdAndEstadoIn(...)
+SolicitudInscripcionRepository -> BD : SELECT en\nsolicitudes_inscripcion
+alt hay una solicitud pendiente o en revisión
+SolicitudInscripcionRepository --> SolicitudInscripcionService : existe
+SolicitudInscripcionService --> SolicitudInscripcionController : ApiException CONFLICT
+else otra persona la registra al mismo tiempo
+SolicitudInscripcionRepository --> SolicitudInscripcionService : no existe
+SolicitudInscripcionService -> SolicitudInscripcionRepository : saveAndFlush(solicitud)
+SolicitudInscripcionRepository -> BD : INSERT en\nsolicitudes_inscripcion
+BD --> SolicitudInscripcionRepository : rechaza ux_solinsc_abierta
+SolicitudInscripcionService --> SolicitudInscripcionController : DataIntegrityViolationException
+end
+end
+SolicitudInscripcionController --> P : 409 Conflict
+P --> A : muestra que ya hay\nuna solicitud abierta
+
+legend
+GlobalExceptionHandler convierte las dos excepciones en 409. No se guarda la solicitud.
+end legend
+@enduml

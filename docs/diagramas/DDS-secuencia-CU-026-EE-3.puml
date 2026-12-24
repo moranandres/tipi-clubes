@@ -1,0 +1,30 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-026-EE-3 Verificar un certificado: archivo alterado
+
+actor "Visitante\nsin cuenta" as A
+participant "Portal web (ARQ-01)\n/verificar" as P
+participant "Verificacion\nPublicaController" as VerificacionPublicaController
+participant CertificadoService
+participant "Certificado\nRepository" as CertificadoRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : escribe el código\ndel certificado
+P -> VerificacionPublicaController : GET /api/publico\n/certificados/{codigo}
+VerificacionPublicaController -> CertificadoService : verificarPublico(codigo)
+group Transacción de CertificadoService.verificarPublico
+CertificadoService -> CertificadoRepository : findByCodigoVerificacion(\ncodigo)
+CertificadoRepository -> BD : SELECT en certificados
+end
+CertificadoService --> VerificacionPublicaController : valido = true, con\nla huella del PDF
+VerificacionPublicaController --> P : 200 OK, sin caché
+A -> P : elige el PDF que recibió
+note over P : El navegador calcula la huella SHA-256\ndel archivo y la compara con la recibida.
+P --> A : avisa que el archivo\nno es el original
+
+legend
+El código es válido, pero el PDF fue modificado.
+El archivo no sale del dispositivo: la comparación no hace ninguna petición.
+end legend
+@enduml

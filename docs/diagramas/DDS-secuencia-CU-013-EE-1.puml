@@ -1,0 +1,38 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-013-EE-1 Registrar la autorización del representante: documento cargado y autorización otorgada
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/autorizaciones/{estudianteId}/{tipo}" as P
+participant "Autorizacion\nController" as AutorizacionController
+participant AutorizacionService
+participant AlcanceInstitucional
+participant "Autorizacion\nRepository" as AutorizacionRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige el documento firmado
+P -> AutorizacionController : POST /api/estudiantes/{estudianteId}\n/autorizaciones/{tipo}/documento
+AutorizacionController -> AutorizacionService : cargarDocumento(estudianteId,\ntipo, archivo, usuario)
+group Transacción de AutorizacionService.cargarDocumento
+AutorizacionService -> AlcanceInstitucional : verificar(usuario, institucionId)
+AutorizacionService -> AutorizacionRepository : findByEstudianteIdAndTipo(estudianteId, tipo)
+note over AutorizacionService : SaneamientoArchivos.preparar\nvalida el contenido y\nAlmacenamientoArchivos.guardarGenerado\nlo guarda fuera de la base.
+AutorizacionService -> AutorizacionRepository : saveAndFlush(autorizacion)
+AutorizacionRepository -> BD : UPDATE en autorizaciones_estudiante,\nruta y huella
+AutorizacionService -> AuditoriaService : registrar(\n"AUTORIZACION_DOCUMENTO_CARGADO", ...)
+end
+AutorizacionController --> P : 200 OK
+A -> P : registra al representante y elige OTORGADA
+P -> AutorizacionController : PUT /api/estudiantes/{estudianteId}\n/autorizaciones/{tipo}
+AutorizacionController -> AutorizacionService : actualizar(estudianteId,\ntipo, request, usuario)
+group Transacción de AutorizacionService.actualizar
+AutorizacionService -> AlcanceInstitucional : verificar(usuario, institucionId)
+AutorizacionService -> AutorizacionRepository : saveAndFlush(autorizacion)
+AutorizacionRepository -> BD : UPDATE en autorizaciones_estudiante,\nestado OTORGADA
+AutorizacionService -> AuditoriaService : registrar("AUTORIZACION_ACTUALIZADA", ...)
+end
+AutorizacionController --> P : 200 OK
+P --> A : muestra la autorización otorgada
+@enduml

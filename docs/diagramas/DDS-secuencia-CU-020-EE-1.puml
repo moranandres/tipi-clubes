@@ -1,0 +1,39 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-020-EE-1 Registrar la asistencia: planilla registrada
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/asistencia/{actividadId}" as P
+participant AsistenciaController
+participant AsistenciaService
+participant DocenteRepository
+participant AsistenciaRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : marca el estado\nde cada integrante
+P -> AsistenciaController : PUT /api/actividades\n/{id}/asistencia
+AsistenciaController -> AsistenciaService : registrar(id, request, usuario)
+group Transacción de AsistenciaService.registrar
+AsistenciaService -> AsistenciaRepository : bloquearActividad(actividadId)
+AsistenciaRepository -> BD : SELECT FOR NO KEY\nUPDATE en actividades
+AsistenciaService -> DocenteRepository : findByUsuarioId(usuarioId)
+DocenteRepository --> AsistenciaService : docente que coordina el club
+AsistenciaService -> AsistenciaRepository : findByActividadId(actividadId)
+AsistenciaService -> AsistenciaRepository : elegiblesDelClub(clubId, fecha)
+AsistenciaRepository --> AsistenciaService : integrantes a la\nfecha de la actividad
+AsistenciaService -> AsistenciaRepository : saveAll(nuevas)
+AsistenciaService -> AsistenciaRepository : flush()
+AsistenciaRepository -> BD : INSERT en asistencias
+note over BD : uq_asistencias_actividad_estudiante\ntrg_asistencias_validar
+AsistenciaService -> AuditoriaService : registrar(\n"ASISTENCIA_REGISTRADA", ...)
+end
+AsistenciaService --> AsistenciaController : PlanillaAsistenciaResponse
+AsistenciaController --> P : 200 OK
+P --> A : muestra la planilla con\nel porcentaje de asistencia
+
+legend
+Si la actividad es de un curso, usa elegiblesDelCurso en lugar de elegiblesDelClub.
+end legend
+@enduml

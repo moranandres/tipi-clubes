@@ -1,0 +1,42 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-003-EE-1 Recuperar la contraseña: enlace y contraseña nueva
+
+actor "Usuario\ncon cuenta" as A
+participant "Portal web (ARQ-01)\n/recuperar y /restablecer" as P
+participant "Recuperacion\nController" as RecuperacionController
+participant RecuperacionService
+participant UsuarioRepository
+participant "TokenRecuperacion\nRepository" as TokenRecuperacionRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : pide el enlace con su usuario o correo
+P -> RecuperacionController : POST /api/auth/recuperar
+RecuperacionController -> RecuperacionService : solicitar(identificador, ip)
+group Transacción de RecuperacionService.solicitar
+RecuperacionService -> UsuarioRepository : buscarPorIdentificador(identificador)
+RecuperacionService -> TokenRecuperacionRepository : invalidarOtrosVigentes(usuarioId, ...)
+RecuperacionService -> TokenRecuperacionRepository : save(token)
+TokenRecuperacionRepository -> BD : INSERT en tokens_recuperacion, solo el hash
+RecuperacionService -> AuditoriaService : registrarComo("RECUPERACION_SOLICITADA", ...)
+end
+RecuperacionController --> P : 202 Accepted
+A -> P : abre el enlace del correo y\nescribe la contraseña nueva
+P -> RecuperacionController : POST /api/auth/restablecer
+RecuperacionController -> RecuperacionService : restablecer(token, passwordNueva)
+group Transacción de RecuperacionService.restablecer
+RecuperacionService -> TokenRecuperacionRepository : buscarParaUso(hash)
+TokenRecuperacionRepository -> BD : SELECT FOR UPDATE en tokens_recuperacion
+RecuperacionService -> UsuarioRepository : findById(usuarioId)
+note over RecuperacionService : Guarda el hash de la contraseña nueva,\ncierra las sesiones y marca el token como usado.
+RecuperacionService -> AuditoriaService : registrarComo("PASSWORD_RECUPERADA", ...)
+end
+RecuperacionController --> P : 204 No Content
+P --> A : lo lleva a iniciar sesión
+
+legend
+Al confirmarse la primera transacción, NotificadorCorreo recibe el evento CorreoRecuperacion y envía el mensaje.
+end legend
+@enduml

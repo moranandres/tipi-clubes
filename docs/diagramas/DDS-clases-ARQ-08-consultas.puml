@@ -1,0 +1,73 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-08: panel, opciones y cifras públicas
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class PanelController <<controlador>> {
+  +resumen(usuario: UsuarioPrincipal)\n      : ResponseEntity<PanelResumenResponse>
+}
+class PanelService <<servicio>> {
+  +resumen(usuario: UsuarioPrincipal)\n      : PanelResumenResponse
+}
+class OpcionesController <<controlador>> {
+  +clubes(q: String, institucionId: Long,\n      periodoId: Integer, estado: EstadoClub,\n      limite: int, usuario: UsuarioPrincipal)\n      : ResponseEntity<OpcionesResponse<ClubOpcionResponse>>
+  +instituciones(q: String, limite: int,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<OpcionesResponse<OpcionResponse>>
+}
+class OpcionesService <<servicio>> {
+  +clubes(q: String, institucionId: Long,\n      periodoId: Integer, estado: EstadoClub,\n      limite: int, usuario: UsuarioPrincipal)\n      : OpcionesResponse<ClubOpcionResponse>
+  +instituciones(q: String, limite: int,\n      usuario: UsuarioPrincipal)\n      : OpcionesResponse<OpcionResponse>
+}
+class OpcionesRepository <<repositorio>> {
+  +clubes(patron: String, institucionId: Long,\n      docenteId: Long, periodoId: Integer,\n      estado: EstadoClub, maximo: int)\n      : List<ClubOpcionResponse>
+  +instituciones(patron: String,\n      institucionId: Long, maximo: int)\n      : List<OpcionResponse>
+}
+class EstadisticasPublicasController <<controlador>> {
+  +obtener(): ResponseEntity<EstadisticasPublicasResponse>
+}
+class EstadisticasPublicasService <<servicio>> {
+  +obtener(): EstadisticasPublicasResponse
+  +vigencia(): Duration
+}
+class EstadisticasPublicasRepository <<repositorio>> {
+  +agregados(): Object[]
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioService <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class DocenteService <<ARQ-03>>
+class InstitucionService <<ARQ-03>>
+class PeriodoRepository <<ARQ-03>>
+class ClubService <<ARQ-04>>
+class SolicitudInscripcionService <<ARQ-05>>
+class SolicitudRetiroService <<ARQ-05>>
+class ActividadService <<ARQ-06>>
+class SeguimientoService <<ARQ-06>>
+
+PanelController --> PanelService
+PanelService --> AlcanceInstitucional
+PanelService --> PeriodoRepository
+PanelService --> InstitucionService
+PanelService --> ClubService
+PanelService --> DocenteService
+PanelService --> UsuarioService
+PanelService --> ActividadService
+PanelService --> SolicitudInscripcionService
+PanelService --> SolicitudRetiroService
+PanelService --> SeguimientoService
+OpcionesController --> OpcionesService
+OpcionesService --> OpcionesRepository
+OpcionesService --> DocenteRepository
+OpcionesService --> AlcanceInstitucional
+EstadisticasPublicasController --> EstadisticasPublicasService
+EstadisticasPublicasService --> EstadisticasPublicasRepository
+
+legend bottom
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

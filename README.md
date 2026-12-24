@@ -14,7 +14,7 @@ Sistema web multiinstitucional para administrar, monitorear y evaluar los clubes
 | `web/` | Frontend oficial con Next.js 16 (App Router, Cache Components) y Tailwind CSS 4. Es el único frontend del sistema. |
 | `herramientas/tipos-api/` | Descarga el documento OpenAPI del backend y genera `web/src/lib/api/tipos-api.d.ts`. |
 | `herramientas/diagramas/` | Valida los diagramas de `docs/diagramas/` y los exporta a SVG y PNG con PlantUML. |
-| `docs/` | Diagnóstico inicial, diagramas de arquitectura en PlantUML (`docs/diagramas/`), scripts SQL de pruebas y los datos ficticios de demostración. |
+| `docs/` | Diagnóstico inicial, diagramas de arquitectura y de diseño detallado en PlantUML y catálogo de casos de uso (`docs/diagramas/`), scripts SQL de pruebas y los datos ficticios de demostración. |
 
 El antiguo frontend estático (`frontend/`, HTML + Bootstrap servido en el puerto 5500) se retiró en el Paso 4. Sus flujos de contraseña (cambio obligatorio de la clave temporal, recuperación y restablecimiento) viven ahora en `web/` en `/cambiar-clave`, `/recuperar` y `/restablecer`. Los enlaces antiguos `verificar-certificado.html` y `restablecer.html` redirigen a `/verificar` y `/restablecer`.
 
@@ -142,7 +142,7 @@ La regla de `main` depende de los nombres Backend, Web, Imágenes y Diagramas: s
 
 ### Diagramas
 
-`docs/diagramas/` contiene los diagramas del Documento de Arquitectura del Software en PlantUML. Las imágenes no se guardan en Git: se generan.
+`docs/diagramas/` contiene en PlantUML los diagramas del Documento de Arquitectura del Software (`DAS-`) y los del Diseño Detallado de Software (`DDS-`). Las imágenes no se guardan en Git: se generan.
 
 | Archivos | Qué muestran |
 | --- | --- |
@@ -154,6 +154,13 @@ La regla de `main` depende de los nombres Backend, Web, Imágenes y Diagramas: s
 | `DAS-estados-*.puml` | Estados y transiciones de diez entidades. |
 | `DAS-control-de-acceso.puml` | Recorrido de una petición y código HTTP de cada rechazo. |
 | `DAS-condiciones-frontera*.puml` | Arranque y apagado, sesión y manejo de errores. |
+| `DDS-casos-de-uso.csv` | Catálogo de los 30 casos de uso: requerimientos, actores, componentes, escenarios, resultado y diagrama de secuencia de cada uno. |
+| `DDS-casos-de-uso-ARQ-*.puml` | Casos de uso y actores de cada componente. |
+| `DDS-clases-ARQ-*-dominio*.puml` | Entidades y enum de cada componente, con sus atributos y relaciones. |
+| `DDS-clases-ARQ-*.puml` (los demás) | Controladores, servicios y repositorios, con sus métodos públicos y dependencias. |
+| `DDS-secuencia-CU-*-EE-*.puml` | Escenario principal de cada caso de uso y los de error de mayor riesgo. |
+
+El catálogo está en UTF-8 y separado por punto y coma, así que Excel lo abre directamente. Tiene una fila por escenario: `EE-1` es el éxito principal.
 
 El generador necesita Node.js y Java 17 o superior. La primera vez descarga PlantUML y comprueba su SHA-256; los diagramas no salen del equipo:
 
@@ -169,8 +176,11 @@ node herramientas/diagramas/generar.mjs --salida herramientas/diagramas/salida
 | Migración con tablas, columnas o claves | `DAS-er-*.puml` del área y, si cambia una tabla o una relación, `DAS-er-general.puml` | `DiagramaEntidadRelacionTest` |
 | Módulo nuevo o dependencia nueva entre componentes | `DAS-arquitectura-backend.puml` | `DiagramaDeArquitecturaTest` |
 | Estado nuevo, o transición nueva de un club o un curso | `DAS-estados-*.puml` | `DiagramasDeEstadosTest` |
+| Atributo de una entidad, valor de un enum, método público o dependencia entre clases | `DDS-clases-ARQ-*.puml` del componente | `DiagramasDeDisenoTest` |
+| Ruta, permiso, transacción o llamada que aparece en una secuencia | `DDS-secuencia-CU-*.puml` y, si cambian los actores, `DDS-casos-de-uso.csv` | `DiagramasDeDisenoTest` |
+| Requerimiento, caso de uso, actor o escenario | `DDS-casos-de-uso.csv` y `DDS-casos-de-uso-ARQ-*.puml` | `DiagramasDeDisenoTest` |
 
-Los demás diagramas no tienen prueba: revíselos al cambiar el despliegue, la seguridad, el manejo de errores, las transiciones de las otras entidades o las clases de un componente.
+`DiagramasDeDisenoTest` no comprueba las notas, las respuestas ni los mensajes hacia PostgreSQL de una secuencia, salvo el nombre de los disparadores y las restricciones. Los demás diagramas no tienen prueba: revíselos al cambiar el despliegue, la seguridad, el manejo de errores, las transiciones de las otras entidades o las clases de un componente.
 
 ### Deuda técnica conocida
 

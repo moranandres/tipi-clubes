@@ -1,0 +1,20 @@
+@startuml
+!include estilo.puml
+title DDS - Casos de uso de ARQ-09: Respaldos y avisos
+left to right direction
+
+actor "Administrador" as administrador
+actor "Sistema" as sistema
+
+rectangle "ARQ-09 Respaldos y avisos" {
+  usecase "**CU-028**\nGestionar respaldos" as CU028
+}
+
+administrador --> CU028
+sistema --> CU028
+
+legend bottom
+El Sistema genera el respaldo diario y revisa si hay atrasos
+con dos tareas programadas.
+end legend
+@enduml

@@ -1,0 +1,25 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-007-EE-1 Consultar instituciones: lista según el alcance
+
+actor "Usuario\ncon cuenta" as A
+participant "Portal web (ARQ-01)\n/portal/instituciones" as P
+participant "Institucion\nController" as InstitucionController
+participant InstitucionService
+participant "Institucion\nRepository" as InstitucionRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : busca por nombre,\nprovincia, cantón o estado
+P -> InstitucionController : GET /api/instituciones
+InstitucionController -> InstitucionService : listar(filtros,\npagina, tamano, usuario)
+group Transacción de InstitucionService.listar
+note over InstitucionService : Administrador, Coordinador y Consulta: todas.\nResponsable y Docente: solo la de su cuenta.
+InstitucionService -> InstitucionRepository : findAll(especificacion, pagina)
+InstitucionRepository -> BD : SELECT en instituciones
+BD --> InstitucionRepository : instituciones de su alcance
+end
+InstitucionService --> InstitucionController : PaginaResponse
+InstitucionController --> P : 200 OK
+P --> A : muestra la lista de instituciones
+@enduml

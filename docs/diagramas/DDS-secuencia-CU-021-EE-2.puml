@@ -1,0 +1,31 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-021-EE-2 Adjuntar evidencias: archivo no permitido
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/evidencias/nueva" as P
+participant EvidenciaController
+participant EvidenciaService
+participant EvidenciaRepository
+participant SaneamientoArchivos
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige un archivo que\nno es JPG, PNG ni PDF
+P -> EvidenciaController : POST /api/actividades\n/{id}/evidencias
+EvidenciaController -> EvidenciaService : registrar(id, request,\narchivo, usuario)
+group Transacción de EvidenciaService.registrar
+EvidenciaService -> EvidenciaRepository : bloquearActividad(\nactividadId)
+EvidenciaRepository -> BD : SELECT FOR NO KEY\nUPDATE en actividades
+EvidenciaService -> SaneamientoArchivos : preparar(archivo,\nformatos, tamanoMaximo)
+note over SaneamientoArchivos : TipoArchivo.detectar lee los primeros bytes:\nno confía en la extensión ni en el tipo declarado.
+SaneamientoArchivos --> EvidenciaService : ApiException\nUNSUPPORTED_MEDIA_TYPE
+end
+EvidenciaService --> EvidenciaController : ApiException\nUNSUPPORTED_MEDIA_TYPE
+EvidenciaController --> P : 415 Unsupported\nMedia Type
+P --> A : muestra los\nformatos permitidos
+
+legend
+El rechazo ocurre antes de AlmacenamientoArchivos: no se guarda el archivo ni la evidencia.
+end legend
+@enduml

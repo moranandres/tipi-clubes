@@ -1,0 +1,44 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-05: verificación de una solicitud
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class VerificacionSolicitudService <<servicio>> {
+  +verificar(id: Long, cursoId: Long,\n      nivelAsignado: NivelCurso,\n      usuario: UsuarioPrincipal): VerificacionResponse
+}
+class ReglasInscripcion <<componente>> {
+  +esIntegranteActivo(estudianteId: Long,\n      clubId: Long): boolean
+  +estaEnCurso(estudianteId: Long, cursoId: Long): boolean
+  +participacionOtorgada(estudianteId: Long): boolean
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class ClubRepository <<ARQ-04>>
+class CursoRepository <<ARQ-04>>
+class AutorizacionRepository <<ARQ-05>>
+class EstudianteRepository <<ARQ-05>>
+class InscripcionCursoRepository <<ARQ-05>>
+class InscripcionRepository <<ARQ-05>>
+class SolicitudInscripcionRepository <<ARQ-05>>
+
+VerificacionSolicitudService --> SolicitudInscripcionRepository
+VerificacionSolicitudService --> InscripcionRepository
+VerificacionSolicitudService --> InscripcionCursoRepository
+VerificacionSolicitudService --> EstudianteRepository
+VerificacionSolicitudService --> ClubRepository
+VerificacionSolicitudService --> CursoRepository
+VerificacionSolicitudService --> ReglasInscripcion
+VerificacionSolicitudService --> AlcanceInstitucional
+ReglasInscripcion --> InscripcionRepository
+ReglasInscripcion --> InscripcionCursoRepository
+ReglasInscripcion --> AutorizacionRepository
+
+legend bottom
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

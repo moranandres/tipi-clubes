@@ -1,0 +1,35 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-017-EE-1 Consultar integrantes e historial: integrantes de un club
+
+actor "Usuario\ncon cuenta" as A
+participant "Portal web (ARQ-01)\n/portal/clubes/{id}" as P
+participant "Inscripcion\nController" as InscripcionController
+participant InscripcionService
+participant AlcanceInstitucional
+participant "Inscripcion\nRepository" as InscripcionRepository
+participant "InscripcionCurso\nRepository" as InscripcionCursoRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : abre los integrantes\nde un club
+P -> InscripcionController : GET /api/inscripciones
+InscripcionController -> InscripcionService : listar(filtros,\npagina, tamano, usuario)
+group Transacción de InscripcionService.listar
+InscripcionService -> AlcanceInstitucional : esGlobal(usuario)
+InscripcionService -> AlcanceInstitucional : institucionPropia(\nusuario)
+note over InscripcionService : El Responsable ve su institución\ny el Docente, solo los clubes que coordina.
+InscripcionService -> InscripcionRepository : findAll(\nespecificacion, pagina)
+InscripcionRepository -> BD : SELECT en inscripciones
+InscripcionService -> InscripcionCursoRepository : findByClubIdInAndEstudianteIdIn(\nclubIds, estudianteIds)
+InscripcionCursoRepository -> BD : SELECT en\ninscripciones_curso
+InscripcionService -> AlcanceInstitucional : soloDatosMinimos(\nusuario)
+end
+InscripcionService --> InscripcionController : PaginaResponse
+InscripcionController --> P : 200 OK
+P --> A : muestra a los integrantes\ncon su nivel y sus cursos
+
+legend
+Con datos mínimos, la respuesta lleva el código interno del estudiante y no su nombre.
+end legend
+@enduml

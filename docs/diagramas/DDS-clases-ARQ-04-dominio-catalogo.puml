@@ -1,0 +1,100 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-04: dominio del catálogo
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class CatalogoInstitucion <<entidad>> {
+  -id: String
+  -institucionId: Long
+  -codigoAmie: String
+  -nombre: String
+  -provincia: String
+  -canton: String
+  -estadoAdhesion: EstadoAdhesion
+  -periodoId: Integer
+  -periodoNombre: String
+  -periodoActivo: boolean
+  -clubesTotal: long
+  -clubesPlanificados: long
+  -clubesActivos: long
+  -clubesSuspendidos: long
+  -clubesCerrados: long
+  -clubesAbiertos: long
+  -cuposDisponibles: long
+  -cursosAbiertos: long
+  -estudiantesActivos: long
+}
+class CatalogoClub <<entidad>> {
+  -id: Long
+  -institucionId: Long
+  -codigoAmie: String
+  -institucionNombre: String
+  -canton: String
+  -estadoAdhesion: EstadoAdhesion
+  -periodoId: Integer
+  -periodoNombre: String
+  -periodoActivo: boolean
+  -docenteId: Long
+  -docenteNombre: String
+  -nombre: String
+  -objetivo: String
+  -fechaCreacion: LocalDate
+  -diaSemana: Short
+  -horaInicio: LocalTime
+  -horaFin: LocalTime
+  -lugar: String
+  -cupoMaximo: Integer
+  -estado: EstadoClub
+  -integrantesActivos: long
+  -cuposDisponibles: long
+  -integrantesNuevos: long
+  -integrantesAntiguos: long
+  -integrantesHistoricos: long
+  -retiros: long
+  -cursosAbiertos: long
+  -cursosTotal: long
+  -participaciones: long
+  -certificadosVigentes: long
+  -admiteInscripciones: boolean
+}
+class CatalogoCurso <<entidad>> {
+  -id: Long
+  -clubId: Long
+  -institucionId: Long
+  -nombre: String
+  -descripcion: String
+  -nivel: NivelCurso
+  -modalidad: ModalidadCurso
+  -lugar: String
+  -fechaInicio: LocalDate
+  -fechaFin: LocalDate
+  -duracionHoras: Short
+  -cupoMaximo: Integer
+  -estado: EstadoCurso
+  -inscritosActivos: long
+  -finalizados: long
+  -aprobados: long
+  -cuposDisponibles: long
+  -admiteInscripciones: boolean
+}
+
+class Institucion <<ARQ-03>>
+class PeriodoAcademico <<ARQ-03>>
+class Docente <<ARQ-03>>
+class Club <<ARQ-04>>
+
+CatalogoInstitucion ..> Institucion : institucionId
+CatalogoInstitucion ..> PeriodoAcademico : periodoId
+CatalogoClub ..> Institucion : institucionId
+CatalogoClub ..> PeriodoAcademico : periodoId
+CatalogoClub ..> Docente : docenteId
+CatalogoCurso ..> Club : clubId
+CatalogoCurso ..> Institucion : institucionId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+Las tres clases son vistas de la base y solo se leen.
+end legend
+@enduml

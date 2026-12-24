@@ -1,0 +1,33 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-04: cierre de un club
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class CierreClubService <<servicio>> {
+  +preparar(club: Club, usuario: UsuarioPrincipal)\n      : ResultadoCierre
+  +previsualizar(id: Long, usuario: UsuarioPrincipal)\n      : CierreClubResponse
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class PeriodoRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class CierreActividadesService <<ARQ-06>>
+class CierreProyectosService <<ARQ-06>>
+class AuditoriaService <<ARQ-10>>
+
+CierreClubService --> ClubRepository
+CierreClubService --> PeriodoRepository
+CierreClubService --> AlcanceInstitucional
+CierreClubService --> CierreActividadesService
+CierreClubService --> CierreProyectosService
+CierreClubService --> AuditoriaService
+
+legend bottom
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

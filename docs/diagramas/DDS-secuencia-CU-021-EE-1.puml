@@ -1,0 +1,35 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-021-EE-1 Adjuntar evidencias: evidencia registrada
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/evidencias/nueva" as P
+participant EvidenciaController
+participant EvidenciaService
+participant EvidenciaRepository
+participant "Almacenamiento\nArchivos" as AlmacenamientoArchivos
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige la actividad, el archivo\ny a los estudiantes que aparecen
+P -> EvidenciaController : POST /api/actividades\n/{id}/evidencias
+EvidenciaController -> EvidenciaService : registrar(id, request,\narchivo, usuario)
+group Transacción de EvidenciaService.registrar
+EvidenciaService -> EvidenciaRepository : bloquearActividad(actividadId)
+EvidenciaRepository -> BD : SELECT FOR NO KEY\nUPDATE en actividades
+note over EvidenciaService : El docente coordina el club\ny la actividad admite evidencias.
+EvidenciaService -> EvidenciaRepository : integrantesEnFecha(clubId,\nestudianteIds, fecha)
+EvidenciaService -> EvidenciaRepository : conAutorizacionDeImagen(\nestudianteIds)
+note over EvidenciaService : SaneamientoArchivos.preparar valida el formato\npor su contenido y limpia los metadatos.
+EvidenciaService -> EvidenciaRepository : findFirstByActividadIdAndEstadoAndArchivoHash(...)
+EvidenciaService -> AlmacenamientoArchivos : guardarGenerado(contenido,\ntipo, carpeta, nombre)
+EvidenciaService -> EvidenciaRepository : saveAndFlush(evidencia)
+EvidenciaRepository -> BD : INSERT en evidencias,\nsolo ruta y huella
+note over BD : ux_evidencias_archivo_activo\ntrg_evidencias_validar\ntrg_evidencia_estudiantes_validar
+EvidenciaService -> AuditoriaService : registrar(\n"EVIDENCIA_REGISTRADA", ...)
+end
+EvidenciaService --> EvidenciaController : EvidenciaResponse
+EvidenciaController --> P : 201 Created con Location
+P --> A : muestra la evidencia\nen la actividad
+@enduml

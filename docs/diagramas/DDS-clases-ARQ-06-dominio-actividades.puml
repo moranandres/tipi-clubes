@@ -1,0 +1,123 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-06: dominio de actividades y asistencia
+skinparam classAttributeIconSize 0
+skinparam ranksep 75
+hide circle
+hide empty members
+
+class Actividad <<entidad>> {
+  -id: Long
+  -clubId: Long
+  -institucionId: Long
+  -cursoId: Long
+  -responsableId: Long
+  -fecha: LocalDate
+  -horaInicio: LocalTime
+  -horaFin: LocalTime
+  -tema: String
+  -objetivo: String
+  -descripcion: String
+  -lugar: String
+  -estado: EstadoActividad
+  -resumenEjecucion: String
+  -observaciones: String
+  -ejecutadaPor: Long
+  -fechaRegistroEjecucion: Instant
+  -motivoCancelacion: String
+  -canceladaPor: Long
+  -fechaCancelacion: Instant
+  -creadoPor: Long
+  -createdAt: Instant
+  -actualizadoEn: Instant
+  -contenidoIds: Set<Integer>
+}
+class ContenidoCatalogo <<entidad>> {
+  -id: Integer
+  -tipo: TipoContenido
+  -nombre: String
+  -descripcion: String
+  -activo: boolean
+  -createdAt: Instant
+}
+class ReprogramacionActividad <<entidad>> {
+  -id: Long
+  -actividadId: Long
+  -fechaAnterior: LocalDate
+  -horaInicioAnterior: LocalTime
+  -horaFinAnterior: LocalTime
+  -fechaNueva: LocalDate
+  -horaInicioNueva: LocalTime
+  -horaFinNueva: LocalTime
+  -motivo: String
+  -registradoPor: Long
+  -fechaRegistro: Instant
+}
+class Asistencia <<entidad>> {
+  -id: Long
+  -actividadId: Long
+  -actividad: Actividad
+  -clubId: Long
+  -estudianteId: Long
+  -inscripcionId: Long
+  -estado: EstadoAsistencia
+  -observacion: String
+  -registradoPor: Long
+  -fechaRegistro: Instant
+  -corregidoPor: Long
+  -fechaCorreccion: Instant
+  -motivoCorreccion: String
+}
+class CorreccionAsistencia <<entidad>> {
+  -id: Long
+  -asistenciaId: Long
+  -estadoAnterior: EstadoAsistencia
+  -estadoNuevo: EstadoAsistencia
+  -observacionAnterior: String
+  -observacionNueva: String
+  -motivo: String
+  -corregidoPor: Long
+  -fecha: Instant
+}
+enum EstadoActividad {
+  PLANIFICADA
+  EJECUTADA
+  CANCELADA
+}
+enum TipoContenido {
+  HERRAMIENTA
+  LENGUAJE
+  COMPONENTE
+  COMPETENCIA
+}
+enum EstadoAsistencia {
+  PRESENTE
+  AUSENTE
+  ATRASADO
+  JUSTIFICADO
+}
+
+class Club <<ARQ-04>>
+class Institucion <<ARQ-03>>
+class Curso <<ARQ-04>>
+class Docente <<ARQ-03>>
+class Estudiante <<ARQ-05>>
+class Inscripcion <<ARQ-05>>
+
+Actividad ..> Club : clubId
+Actividad ..> Institucion : institucionId
+Actividad ..> Curso : cursoId
+Actividad ..> Docente : responsableId
+Actividad "0..*   " ..> "0..*   " ContenidoCatalogo : contenidoIds
+ReprogramacionActividad ..> Actividad : actividadId
+Asistencia "0..*   " --> "1   " Actividad : actividad
+Asistencia ..> Club : clubId
+Asistencia ..> Estudiante : estudianteId
+Asistencia ..> Inscripcion : inscripcionId
+CorreccionAsistencia ..> Asistencia : asistenciaId
+
+legend bottom
+Línea continua: asociación de JPA. Línea punteada: relación por identificador.
+Los campos terminados en Por guardan el identificador de Usuario (ARQ-02).
+end legend
+@enduml

@@ -1,0 +1,30 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-018-EE-1 Planificar una actividad: actividad planificada
+
+actor "Docente\nCoordinador" as A
+participant "Portal web (ARQ-01)\n/portal/actividades/nueva" as P
+participant ActividadController
+participant ActividadService
+participant DocenteRepository
+participant ActividadRepository
+participant AuditoriaService
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige el club, la fecha,\nel tema y los contenidos
+P -> ActividadController : POST /api/actividades
+ActividadController -> ActividadService : crear(request, usuario)
+group Transacción de ActividadService.crear
+ActividadService -> DocenteRepository : findByUsuarioId(\nusuarioId)
+DocenteRepository --> ActividadService : docente que\ncoordina el club
+note over ActividadService : El club admite actividades.\nContenidoCatalogoRepository.findAllById\ncomprueba los contenidos.
+ActividadService -> ActividadRepository : saveAndFlush(actividad)
+ActividadRepository -> BD : INSERT en actividades,\nestado PLANIFICADA
+note over BD : trg_actividades_validar
+ActividadService -> AuditoriaService : registrar(\n"ACTIVIDAD_CREADA", ...)
+end
+ActividadService --> ActividadController : ActividadResponse
+ActividadController --> P : 201 Created con Location
+P --> A : muestra la\nactividad planificada
+@enduml
