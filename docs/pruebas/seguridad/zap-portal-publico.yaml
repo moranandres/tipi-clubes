@@ -1,0 +1,105 @@
+env:
+  contexts:
+    - name: portal-publico
+      urls:
+        - "${ZAP_PORTAL}"
+      includePaths:
+        - "${ZAP_PORTAL}.*"
+      excludePaths:
+        - "${ZAP_PORTAL}/portal/.*"
+        - "${ZAP_EXCLUIR_ADEMAS}"
+  vars:
+    ZAP_PORTAL: https://localhost:8443
+    ZAP_INFORME: portal-publico
+    ZAP_CODIGO: TIPI-0000-0000
+    ZAP_EXCLUIR_ADEMAS: "^$"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    continueOnFailure: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
+      maxAlertsPerRule: 0
+  - type: requestor
+    name: paginas-publicas
+    requests:
+      - url: "${ZAP_PORTAL}/"
+        responseCode: 200
+      - url: "${ZAP_PORTAL}/login"
+        responseCode: 200
+      - url: "${ZAP_PORTAL}/login?sesion=expirada"
+        responseCode: 200
+      - url: "${ZAP_PORTAL}/recuperar"
+        responseCode: 200
+      - url: "${ZAP_PORTAL}/restablecer"
+        responseCode: 200
+      - url: "${ZAP_PORTAL}/verificar"
+        responseCode: 200
+      - url: "${ZAP_PORTAL}/verificar?codigo=${ZAP_CODIGO}"
+        responseCode: 200
+      - url: "${ZAP_PORTAL}/privacidad"
+        responseCode: 200
+      - url: "${ZAP_PORTAL}/terminos"
+        responseCode: 200
+      - url: "${ZAP_PORTAL}/cambiar-clave"
+        responseCode: 307
+      - url: "${ZAP_PORTAL}/portal"
+        responseCode: 307
+      - url: "${ZAP_PORTAL}/robots.txt"
+        responseCode: 200
+      - url: "${ZAP_PORTAL}/pagina-que-no-existe"
+        responseCode: 404
+      - url: "${ZAP_PORTAL}/verificar-certificado.html?codigo=${ZAP_CODIGO}"
+      - url: "${ZAP_PORTAL}/api/auth/iniciar-sesion"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"identificador":"cuenta-inexistente","password":"Clave-Incorrecta-1"}'
+      - url: "${ZAP_PORTAL}/api/auth/cerrar-sesion"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: "{}"
+  - type: spider
+    parameters:
+      context: portal-publico
+      url: "${ZAP_PORTAL}"
+      maxDuration: 5
+      maxDepth: 10
+    tests:
+      - name: el rastreo encuentra las paginas publicas
+        type: stats
+        statistic: automation.spider.urls.added
+        operator: ">="
+        value: 8
+        onFail: error
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan
+    parameters:
+      context: portal-publico
+      policy: Default Policy
+      maxScanDurationInMins: 25
+      threadPerHost: 8
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: "${ZAP_INFORME}.html"
+      reportTitle: "TIPI 3.0 · ${ZAP_INFORME}"
+      displayReport: false
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: "${ZAP_INFORME}.json"
+      reportTitle: "TIPI 3.0 · ${ZAP_INFORME}"
+      displayReport: false

@@ -1,0 +1,438 @@
+env:
+  contexts:
+    - name: api
+      urls:
+        - "${ZAP_API}"
+      includePaths:
+        - "${ZAP_API}/api/.*"
+      excludePaths:
+        - "${ZAP_API}/api/auth/logout.*"
+        - "${ZAP_API}/api/auth/cerrar-sesiones.*"
+        - "${ZAP_API}/api/auth/cambiar-password.*"
+        - "${ZAP_API}/api/auth/restablecer.*"
+        - "${ZAP_API}/api/usuarios/[^/]+/restablecer-password.*"
+        - "${ZAP_API}/api/usuarios/(${ZAP_CUENTAS_PROTEGIDAS})([/?].*)?"
+        - "${ZAP_API}/api/estudiantes/[^/]+/anonimizar.*"
+        - "${ZAP_API}/api/respaldos/?([?].*)?"
+        - "${ZAP_EXCLUIR_ADEMAS}"
+      authentication:
+        method: json
+        parameters:
+          loginPageUrl: "${ZAP_API}/api/auth/login"
+          loginRequestUrl: "${ZAP_API}/api/auth/login"
+          loginRequestBody: '{"identificador":"{%username%}","password":"{%password%}"}'
+        verification:
+          method: poll
+          loggedInRegex: '"username"'
+          loggedOutRegex: 'HTTP/1.1 401'
+          pollFrequency: 100
+          pollUnits: requests
+          pollUrl: "http://backend:8080/api/auth/me"
+      sessionManagement:
+        method: headers
+        parameters:
+          Authorization: "Bearer {%json:accessToken%}"
+      users:
+        - name: cuenta-del-escaneo
+          credentials:
+            username: "${ZAP_USUARIO}"
+            password: "${ZAP_CLAVE}"
+  vars:
+    ZAP_API: http://backend:8080
+    ZAP_OPENAPI: /zap/api/openapi.json
+    ZAP_INFORME: api
+    ZAP_CUENTAS_PROTEGIDAS: "0"
+    ZAP_EXCLUIR_ADEMAS: "^$"
+    ZAP_FECHA: "2026-12-01"
+    ZAP_ACTIVIDAD: "1"
+    ZAP_AVANCE: "1"
+    ZAP_CATEGORIA: "1"
+    ZAP_CERTIFICADO: "1"
+    ZAP_CLUB: "1"
+    ZAP_COMPETENCIA: "1"
+    ZAP_CONTENIDO: "1"
+    ZAP_CURSO: "1"
+    ZAP_DOCENTE: "1"
+    ZAP_EDICION: "1"
+    ZAP_ESTUDIANTE: "1"
+    ZAP_EVIDENCIA: "1"
+    ZAP_INSCRIPCION: "1"
+    ZAP_INSCRIPCION_CURSO: "1"
+    ZAP_INSTITUCION: "1"
+    ZAP_OTRA_CUENTA: "1"
+    ZAP_PARTICIPACION: "1"
+    ZAP_PERIODO: "1"
+    ZAP_PROYECTO: "1"
+    ZAP_RESPALDO: "1"
+    ZAP_RETIRO: "1"
+    ZAP_SOLICITUD: "1"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    continueOnFailure: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
+      maxAlertsPerRule: 0
+  - type: requestor
+    name: sesion-al-empezar
+    parameters:
+      user: cuenta-del-escaneo
+    requests:
+      - url: "${ZAP_API}/api/auth/me?inicio=1"
+    tests:
+      - name: la cuenta esta dentro al empezar
+        type: url
+        url: "${ZAP_API}/api/auth/me?inicio=1"
+        operator: and
+        requestHeaderRegex: "GET"
+        requestBodyRegex: ""
+        responseHeaderRegex: "HTTP/1.1 200"
+        responseBodyRegex: '"username"'
+        onFail: error
+  - type: requestor
+    name: consultas-con-identificador
+    parameters:
+      user: cuenta-del-escaneo
+    requests:
+      - url: "${ZAP_API}/api/actividades"
+      - url: "${ZAP_API}/api/actividades/${ZAP_ACTIVIDAD}"
+      - url: "${ZAP_API}/api/actividades/${ZAP_ACTIVIDAD}/asistencia"
+      - url: "${ZAP_API}/api/actividades/${ZAP_ACTIVIDAD}/asistencia/correcciones"
+      - url: "${ZAP_API}/api/actividades/${ZAP_ACTIVIDAD}/evidencias"
+      - url: "${ZAP_API}/api/actividades/${ZAP_ACTIVIDAD}/reprogramaciones"
+      - url: "${ZAP_API}/api/asistencias"
+      - url: "${ZAP_API}/api/asistencias/resumen"
+      - url: "${ZAP_API}/api/auditoria"
+      - url: "${ZAP_API}/api/auth/me"
+      - url: "${ZAP_API}/api/autorizaciones"
+      - url: "${ZAP_API}/api/avances"
+      - url: "${ZAP_API}/api/avances/${ZAP_AVANCE}"
+      - url: "${ZAP_API}/api/catalogo/clubes"
+      - url: "${ZAP_API}/api/catalogo/clubes/${ZAP_CLUB}"
+      - url: "${ZAP_API}/api/catalogo/instituciones"
+      - url: "${ZAP_API}/api/certificados"
+      - url: "${ZAP_API}/api/certificados/${ZAP_CERTIFICADO}"
+      - url: "${ZAP_API}/api/certificados/${ZAP_CERTIFICADO}/pdf"
+      - url: "${ZAP_API}/api/clubes"
+      - url: "${ZAP_API}/api/clubes/${ZAP_CLUB}"
+      - url: "${ZAP_API}/api/clubes/${ZAP_CLUB}/cierre"
+      - url: "${ZAP_API}/api/clubes/${ZAP_CLUB}/historial-estado"
+      - url: "${ZAP_API}/api/competencias"
+      - url: "${ZAP_API}/api/competencias/${ZAP_COMPETENCIA}"
+      - url: "${ZAP_API}/api/competencias/${ZAP_COMPETENCIA}/categorias"
+      - url: "${ZAP_API}/api/competencias/${ZAP_COMPETENCIA}/ediciones"
+      - url: "${ZAP_API}/api/contenidos"
+      - url: "${ZAP_API}/api/contenidos/${ZAP_CONTENIDO}"
+      - url: "${ZAP_API}/api/correo/avisos"
+      - url: "${ZAP_API}/api/correo/estado"
+      - url: "${ZAP_API}/api/cursos"
+      - url: "${ZAP_API}/api/cursos/${ZAP_CURSO}"
+      - url: "${ZAP_API}/api/cursos/${ZAP_CURSO}/participantes"
+      - url: "${ZAP_API}/api/cursos/${ZAP_CURSO}/historial-estado"
+      - url: "${ZAP_API}/api/docentes"
+      - url: "${ZAP_API}/api/docentes/cuentas-disponibles"
+      - url: "${ZAP_API}/api/docentes/${ZAP_DOCENTE}"
+      - url: "${ZAP_API}/api/estudiantes"
+      - url: "${ZAP_API}/api/estudiantes/cursos"
+      - url: "${ZAP_API}/api/estudiantes/${ZAP_ESTUDIANTE}"
+      - url: "${ZAP_API}/api/estudiantes/${ZAP_ESTUDIANTE}/autorizaciones"
+      - url: "${ZAP_API}/api/estudiantes/${ZAP_ESTUDIANTE}/autorizaciones/PARTICIPACION/documento"
+      - url: "${ZAP_API}/api/estudiantes/${ZAP_ESTUDIANTE}/historial"
+      - url: "${ZAP_API}/api/estudiantes/${ZAP_ESTUDIANTE}/progreso"
+      - url: "${ZAP_API}/api/evidencias"
+      - url: "${ZAP_API}/api/evidencias/resumen"
+      - url: "${ZAP_API}/api/evidencias/${ZAP_EVIDENCIA}"
+      - url: "${ZAP_API}/api/evidencias/${ZAP_EVIDENCIA}/archivo"
+      - url: "${ZAP_API}/api/inscripciones"
+      - url: "${ZAP_API}/api/instituciones"
+      - url: "${ZAP_API}/api/instituciones/${ZAP_INSTITUCION}"
+      - url: "${ZAP_API}/api/opciones/clubes"
+      - url: "${ZAP_API}/api/opciones/instituciones"
+      - url: "${ZAP_API}/api/panel/resumen"
+      - url: "${ZAP_API}/api/participaciones-competencia"
+      - url: "${ZAP_API}/api/participaciones-competencia/${ZAP_PARTICIPACION}"
+      - url: "${ZAP_API}/api/periodos"
+      - url: "${ZAP_API}/api/proyectos"
+      - url: "${ZAP_API}/api/proyectos/${ZAP_PROYECTO}"
+      - url: "${ZAP_API}/api/reportes/asistencia"
+      - url: "${ZAP_API}/api/reportes/asistencia/clubes/${ZAP_CLUB}"
+      - url: "${ZAP_API}/api/reportes/certificados"
+      - url: "${ZAP_API}/api/reportes/matricula"
+      - url: "${ZAP_API}/api/reportes/matricula/clubes/${ZAP_CLUB}"
+      - url: "${ZAP_API}/api/reportes/seguimiento"
+      - url: "${ZAP_API}/api/reportes/seguimiento/clubes/${ZAP_CLUB}"
+      - url: "${ZAP_API}/api/respaldos/estado"
+      - url: "${ZAP_API}/api/respaldos/${ZAP_RESPALDO}"
+      - url: "${ZAP_API}/api/resultados/resumen"
+      - url: "${ZAP_API}/api/roles"
+      - url: "${ZAP_API}/api/seguimiento/clubes/${ZAP_CLUB}"
+      - url: "${ZAP_API}/api/seguimiento/parametros"
+      - url: "${ZAP_API}/api/seguimiento/resumen"
+      - url: "${ZAP_API}/api/solicitudes-inscripcion"
+      - url: "${ZAP_API}/api/solicitudes-inscripcion/${ZAP_SOLICITUD}"
+      - url: "${ZAP_API}/api/solicitudes-inscripcion/${ZAP_SOLICITUD}/verificacion"
+      - url: "${ZAP_API}/api/solicitudes-retiro"
+      - url: "${ZAP_API}/api/solicitudes-retiro/${ZAP_RETIRO}"
+      - url: "${ZAP_API}/api/solicitudes-retiro/${ZAP_RETIRO}/efectos"
+      - url: "${ZAP_API}/api/usuarios"
+      - url: "${ZAP_API}/api/usuarios/${ZAP_OTRA_CUENTA}"
+  - type: requestor
+    name: escrituras-con-datos-validos
+    parameters:
+      user: cuenta-del-escaneo
+    requests:
+      - url: "${ZAP_API}/api/actividades"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"clubId":${ZAP_CLUB},"cursoId":null,"fecha":"${ZAP_FECHA}","horaInicio":"08:00","horaFin":"09:00","lugar":"Laboratorio","tema":"Sensores","objetivo":"Reconocer sensores","descripcion":"Prueba","contenidoIds":[${ZAP_CONTENIDO}]}'
+      - url: "${ZAP_API}/api/actividades/${ZAP_ACTIVIDAD}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"fecha":"${ZAP_FECHA}","horaInicio":"10:00","horaFin":"11:00","lugar":"Laboratorio","tema":"Motores","objetivo":"Mover un robot","descripcion":"Prueba","motivoReprogramacion":"Cambio de horario","contenidoIds":[${ZAP_CONTENIDO}]}'
+      - url: "${ZAP_API}/api/actividades/${ZAP_ACTIVIDAD}/asistencia"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"registros":[{"estudianteId":${ZAP_ESTUDIANTE},"estado":"PRESENTE","observacion":"Prueba"}],"motivoCorreccion":"Correccion de prueba"}'
+      - url: "${ZAP_API}/api/actividades/${ZAP_ACTIVIDAD}/ejecucion"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"resumen":"Sesion realizada","observaciones":"Prueba","contenidoIds":[${ZAP_CONTENIDO}]}'
+      - url: "${ZAP_API}/api/avances"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"alcance":"CLUB","clubId":${ZAP_CLUB},"fecha":"${ZAP_FECHA}","resultados":"Resultado de prueba","logros":"Logro","dificultades":"Ninguna","proximosPasos":"Seguir","porcentajeAvance":50,"competencias":[]}'
+      - url: "${ZAP_API}/api/avances/${ZAP_AVANCE}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"fecha":"${ZAP_FECHA}","resultados":"Resultado de prueba","logros":"Logro","dificultades":"Ninguna","proximosPasos":"Seguir","porcentajeAvance":60,"competencias":[]}'
+      - url: "${ZAP_API}/api/certificados"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"tipo":"PARTICIPACION_CURSO","inscripcionCursoId":${ZAP_INSCRIPCION_CURSO}}'
+      - url: "${ZAP_API}/api/clubes"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"institucionId":${ZAP_INSTITUCION},"periodoId":${ZAP_PERIODO},"docenteId":${ZAP_DOCENTE},"nombre":"Club del escaneo","objetivo":"Probar","cupoMaximo":20,"lugar":"Aula","diaSemana":3,"horaInicio":"15:00","horaFin":"16:00"}'
+      - url: "${ZAP_API}/api/clubes/${ZAP_CLUB}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"docenteId":${ZAP_DOCENTE},"nombre":"Club del escaneo B","objetivo":"Probar","cupoMaximo":30,"lugar":"Aula","diaSemana":3,"horaInicio":"15:00","horaFin":"16:00"}'
+      - url: "${ZAP_API}/api/clubes/${ZAP_CLUB}/estado"
+        method: PATCH
+        headers:
+          - "Content-Type:application/json"
+        data: '{"estado":"ACTIVO","motivo":"Prueba del escaneo"}'
+      - url: "${ZAP_API}/api/competencias"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"nombre":"Competencia del escaneo","organizador":"Prueba","sitioWeb":"https://ejemplo.test"}'
+      - url: "${ZAP_API}/api/competencias/${ZAP_COMPETENCIA}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"nombre":"Competencia del escaneo B","organizador":"Prueba","sitioWeb":"https://ejemplo.test"}'
+      - url: "${ZAP_API}/api/competencias/${ZAP_COMPETENCIA}/categorias"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"nombre":"Categoria del escaneo","nivel":"BASICA","descripcion":"Prueba"}'
+      - url: "${ZAP_API}/api/competencias/${ZAP_COMPETENCIA}/ediciones"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"nombre":"Edicion del escaneo","anio":2026,"fechaInicio":"${ZAP_FECHA}","fechaFin":"${ZAP_FECHA}","sede":"Guayaquil"}'
+      - url: "${ZAP_API}/api/contenidos"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"nombre":"Contenido del escaneo","tipo":"HERRAMIENTA","descripcion":"Prueba"}'
+      - url: "${ZAP_API}/api/contenidos/${ZAP_CONTENIDO}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"nombre":"Contenido del escaneo B","tipo":"HERRAMIENTA","descripcion":"Prueba"}'
+      - url: "${ZAP_API}/api/cursos"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"clubId":${ZAP_CLUB},"nombre":"Curso del escaneo","descripcion":"Prueba","nivel":"PRINCIPIANTE","modalidad":"PRESENCIAL","lugar":"Aula","cupoMaximo":20,"duracionHoras":10,"fechaInicio":"${ZAP_FECHA}","fechaFin":"${ZAP_FECHA}"}'
+      - url: "${ZAP_API}/api/cursos/${ZAP_CURSO}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"nombre":"Curso del escaneo B","descripcion":"Prueba","nivel":"PRINCIPIANTE","modalidad":"PRESENCIAL","lugar":"Aula","cupoMaximo":30,"duracionHoras":10,"fechaInicio":"${ZAP_FECHA}","fechaFin":"${ZAP_FECHA}"}'
+      - url: "${ZAP_API}/api/cursos/${ZAP_CURSO}/horarios"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"diaSemana":5,"horaInicio":"16:00","horaFin":"17:00","tipoSesion":"PRESENCIAL"}'
+      - url: "${ZAP_API}/api/docentes"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"institucionId":${ZAP_INSTITUCION},"nombres":"Docente","apellidos":"Del Escaneo","correo":"docente.escaneo@tipi-ensayo.test","telefono":"0990000001"}'
+      - url: "${ZAP_API}/api/docentes/${ZAP_DOCENTE}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"nombres":"Docente","apellidos":"Del Escaneo B","correo":"docente.escaneo.b@tipi-ensayo.test","telefono":"0990000002"}'
+      - url: "${ZAP_API}/api/estudiantes"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"institucionId":${ZAP_INSTITUCION},"nombres":"Estudiante","apellidos":"Del Escaneo","curso":"BGU_1","confirmarHomonimo":true}'
+      - url: "${ZAP_API}/api/estudiantes/${ZAP_ESTUDIANTE}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"nombres":"Estudiante","apellidos":"Del Escaneo B","curso":"BGU_1","confirmarHomonimo":true}'
+      - url: "${ZAP_API}/api/estudiantes/${ZAP_ESTUDIANTE}/autorizaciones/PARTICIPACION"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"estado":"PENDIENTE","fechaRegistro":"${ZAP_FECHA}","observacion":"Prueba","representante":{"nombres":"Persona","apellidos":"De Prueba","parentesco":"MADRE","telefono":"0990000003","correo":"persona@tipi-ensayo.test"}}'
+      - url: "${ZAP_API}/api/evidencias/${ZAP_EVIDENCIA}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"titulo":"Evidencia del escaneo","descripcion":"Prueba","fechaEvidencia":"${ZAP_FECHA}","sinEstudiantesIdentificables":true,"estudianteIds":[]}'
+      - url: "${ZAP_API}/api/instituciones"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"codigoAmie":"09H88801","nombre":"Institucion del escaneo","zona":"Zona 8","circuito":"C01","provincia":"Guayas","canton":"Guayaquil","direccion":"Prueba","telefono":"042000001","correoContacto":"institucion@tipi-ensayo.test","autoridadNombre":"Autoridad","autoridadCargo":"Rectorado","estadoAdhesion":"PENDIENTE"}'
+      - url: "${ZAP_API}/api/instituciones/${ZAP_INSTITUCION}/contacto"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"direccion":"Prueba","telefono":"042000002","correoContacto":"institucion.b@tipi-ensayo.test","autoridadNombre":"Autoridad","autoridadCargo":"Rectorado"}'
+      - url: "${ZAP_API}/api/participaciones-competencia"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"edicionId":${ZAP_EDICION},"categoriaId":${ZAP_CATEGORIA},"inscripcionId":${ZAP_INSCRIPCION},"equipoNombre":"Equipo del escaneo","puesto":1,"reconocimiento":"Mencion","observaciones":"Prueba"}'
+      - url: "${ZAP_API}/api/participaciones-competencia/${ZAP_PARTICIPACION}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"equipoNombre":"Equipo del escaneo B","puesto":2,"reconocimiento":"Mencion","observaciones":"Prueba"}'
+      - url: "${ZAP_API}/api/periodos"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"nombre":"Periodo del escaneo","fechaInicio":"2030-05-01","fechaFin":"2031-02-28"}'
+      - url: "${ZAP_API}/api/proyectos"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"clubId":${ZAP_CLUB},"docenteId":${ZAP_DOCENTE},"tipo":"PROTOTIPO","titulo":"Proyecto del escaneo","objetivo":"Probar","descripcion":"Prueba","fechaInicio":"${ZAP_FECHA}","estudianteIds":[${ZAP_ESTUDIANTE}]}'
+      - url: "${ZAP_API}/api/proyectos/${ZAP_PROYECTO}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"docenteId":${ZAP_DOCENTE},"tipo":"PROTOTIPO","titulo":"Proyecto del escaneo B","objetivo":"Probar","descripcion":"Prueba","fechaInicio":"${ZAP_FECHA}","estudianteIds":[${ZAP_ESTUDIANTE}]}'
+      - url: "${ZAP_API}/api/seguimiento/parametros"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"umbralAdecuado":80,"umbralMinimo":60,"diasGraciaRegistro":3}'
+      - url: "${ZAP_API}/api/solicitudes-inscripcion"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"clubId":${ZAP_CLUB},"estudianteId":${ZAP_ESTUDIANTE},"nivel":"PRINCIPIANTE","motivacion":"Aprender","conocimientos":"Ninguno","experienciaPrevia":"Ninguna"}'
+      - url: "${ZAP_API}/api/solicitudes-inscripcion/${ZAP_SOLICITUD}/rechazo"
+        method: PATCH
+        headers:
+          - "Content-Type:application/json"
+        data: '{"motivo":"Prueba del escaneo"}'
+      - url: "${ZAP_API}/api/solicitudes-retiro"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"inscripcionId":${ZAP_INSCRIPCION},"motivo":"Prueba del escaneo"}'
+      - url: "${ZAP_API}/api/solicitudes-retiro/${ZAP_RETIRO}/rechazo"
+        method: PATCH
+        headers:
+          - "Content-Type:application/json"
+        data: '{"motivo":"Prueba del escaneo"}'
+      - url: "${ZAP_API}/api/usuarios"
+        method: POST
+        headers:
+          - "Content-Type:application/json"
+        data: '{"username":"cuenta.escaneo","email":"cuenta.escaneo@tipi-ensayo.test","nombres":"Cuenta","apellidos":"Del Escaneo","rolCodigo":"CONSULTA","passwordTemporal":"${ZAP_CLAVE_DE_ALTA}"}'
+      - url: "${ZAP_API}/api/usuarios/${ZAP_OTRA_CUENTA}"
+        method: PUT
+        headers:
+          - "Content-Type:application/json"
+        data: '{"email":"otra.cuenta@tipi-ensayo.test","nombres":"Otra","apellidos":"Cuenta","rolCodigo":"CONSULTA"}'
+  - type: openapi
+    parameters:
+      apiFile: "${ZAP_OPENAPI}"
+      targetUrl: "${ZAP_API}"
+      context: api
+      user: cuenta-del-escaneo
+    tests:
+      - name: el contrato se importa completo
+        type: stats
+        statistic: openapi.urls.added
+        operator: ">="
+        value: 150
+        onFail: error
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+  - type: activeScan
+    parameters:
+      context: api
+      user: cuenta-del-escaneo
+      policy: API
+      maxScanDurationInMins: 25
+      threadPerHost: 8
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: "${ZAP_INFORME}.html"
+      reportTitle: "TIPI 3.0 · ${ZAP_INFORME}"
+      displayReport: false
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: "${ZAP_INFORME}.json"
+      reportTitle: "TIPI 3.0 · ${ZAP_INFORME}"
+      displayReport: false
+  - type: requestor
+    name: sesion-al-terminar
+    parameters:
+      user: cuenta-del-escaneo
+    requests:
+      - url: "${ZAP_API}/api/auth/me?fin=1"
+    tests:
+      - name: la cuenta sigue dentro al terminar
+        type: url
+        url: "${ZAP_API}/api/auth/me?fin=1"
+        operator: and
+        requestHeaderRegex: "GET"
+        requestBodyRegex: ""
+        responseHeaderRegex: "HTTP/1.1 200"
+        responseBodyRegex: '"username"'
+        onFail: error
