@@ -69,5 +69,14 @@ http:// {
 		}
 	}
 
+	@metodo_no_permitido_en_estaticos {
+		path /_next/static/*
+		not method GET HEAD
+	}
+	handle @metodo_no_permitido_en_estaticos {
+		header Allow "GET, HEAD"
+		respond 405
+	}
+
 	reverse_proxy web:3000
 }
