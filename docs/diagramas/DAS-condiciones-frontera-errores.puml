@@ -14,6 +14,9 @@ else (Controlador, servicio o base)
       if (¿SQLSTATE 23TP1?) then (sí)
         :409 con el mensaje
         del disparador;
+      elseif (¿SQLSTATE 22021?) then (sí)
+        :400: la entrada trae un
+        carácter no admitido;
       else (no)
         :Registra WARN solo con el nombre
         de la restricción y el SQLSTATE;
@@ -36,7 +39,7 @@ stop
 
 legend bottom
 |= Código |= Causa |= Excepción |
-| 400 | Datos inválidos, parámetro faltante o cuerpo ilegible | MethodArgumentNotValid, MissingServletRequestPart y similares |
+| 400 | Datos inválidos, parámetro faltante, cuerpo ilegible o carácter no admitido | MethodArgumentNotValid, MissingServletRequestPart, DataIntegrityViolation (22021) y similares |
 | 401 | Credenciales incorrectas | CredencialesInvalidasException |
 | 403 | Rol o institución sin permiso | AccessDeniedException, ApiException |
 | 404 | El registro no existe | ApiException |

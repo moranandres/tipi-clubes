@@ -30,9 +30,12 @@ import java.util.regex.Pattern;
 public class GlobalExceptionHandler {
 
     private static final String CODIGO_REGLA_NEGOCIO = "23TP1";
+    private static final String CODIGO_CARACTER_NO_ADMITIDO = "22021";
     private static final Pattern NOMBRE_DE_RESTRICCION = Pattern.compile("[«\"]([A-Za-z0-9_]+)[»\"]");
     private static final String MENSAJE_INTEGRIDAD =
             "La operación viola una restricción de integridad de datos (por ejemplo, un valor duplicado).";
+    private static final String MENSAJE_CARACTER_NO_ADMITIDO =
+            "La solicitud contiene un carácter que no se puede guardar. Quítelo e intente de nuevo.";
 
     @ExceptionHandler(CredencialesInvalidasException.class)
     public ProblemDetail credencialesInvalidas(CredencialesInvalidasException ex) {
@@ -117,6 +120,9 @@ public class GlobalExceptionHandler {
         Throwable causa = ex.getMostSpecificCause();
         if (causa instanceof SQLException sql && CODIGO_REGLA_NEGOCIO.equals(sql.getSQLState())) {
             return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, mensajeDeRegla(sql.getMessage()));
+        }
+        if (CODIGO_CARACTER_NO_ADMITIDO.equals(sqlStateDe(causa))) {
+            return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, MENSAJE_CARACTER_NO_ADMITIDO);
         }
         log.warn("Violación de integridad de datos: restricción={}, sqlstate={}", restriccionDe(ex), sqlStateDe(causa));
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, MENSAJE_INTEGRIDAD);
