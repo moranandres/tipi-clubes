@@ -8,3 +8,5 @@ node_modules/
 .idea/
 .vscode/
 *.log
+herramientas/diagramas/cache/
+herramientas/diagramas/salida/

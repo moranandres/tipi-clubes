@@ -1,0 +1,52 @@
+@startuml
+!include estilo.puml
+title DAS - Condiciones de frontera: arranque y apagado del backend
+skinparam ConditionEndStyle hline
+
+partition "Arranque" {
+  start
+  :Docker inicia el backend cuando la base responde pg_isready;
+  if (¿Flyway aplica las migraciones y Hibernate valida el esquema?) then (sí)
+  else (no)
+    :No arranca. La base queda en la última
+    migración que terminó bien;
+    stop
+  endif
+  if (¿Es válida la configuración de producción?\nValidacionConfiguracionProduccion) then (sí)
+  else (no)
+    :No arranca y lista todos los problemas
+    en el registro (IllegalStateException);
+    stop
+  endif
+  if (¿Hay usuarios registrados?\nDataInitializer) then (sí)
+  else (no)
+    if (¿Está definida ADMIN_INITIAL_PASSWORD?) then (sí)
+      :Crea el usuario admin con
+      contraseña temporal obligatoria de cambiar;
+    else (no)
+      :No arranca (IllegalStateException);
+      stop
+    endif
+  endif
+  if (¿El cerrojo de respaldos está libre?\nRespaldoService.limpiarAlArrancar) then (sí)
+    :Pasa a FALLIDO los respaldos EN_CURSO,
+    borra los archivos parciales y avisa por correo;
+  else (no)
+    :Omite la limpieza: otro proceso respalda o restaura;
+  endif
+  :Atiende peticiones y tareas programadas;
+}
+partition "Apagado" {
+  :Recibe la orden de detenerse;
+  :server.shutdown graceful: deja de aceptar peticiones
+  y termina las que están en curso;
+  :Detiene el ejecutor de respaldos (@PreDestroy);
+  :Cierra las conexiones con PostgreSQL;
+  stop
+}
+floating note right
+  La validación solo existe en el perfil prod. Revisa: secreto JWT, dirección pública,
+  CORS, clave y carpetas de respaldo, correo y contraseñas de ejemplo.
+  Docker reinicia el contenedor si termina (restart: unless-stopped).
+end note
+@enduml

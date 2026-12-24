@@ -1,0 +1,172 @@
+@startuml
+!include estilo.puml
+title DAS - Entidad-relación: Estudiantes y matrícula
+skinparam ranksep 35
+skinparam nodesep 20
+hide circle
+hide empty members
+
+entity "estudiantes" as estudiantes {
+  * id : bigint <<PK>>
+  --
+  * codigo_interno : varchar(20) <<UK>>
+  * nombres : varchar(100)
+  * apellidos : varchar(100)
+  * institucion_id : bigint <<FK>>
+  * curso : varchar(50)
+  * estado : varchar(15)
+  * created_at : timestamptz
+  * anonimizado : boolean
+  fecha_anonimizacion : timestamptz
+  motivo_anonimizacion : varchar(300)
+  anonimizado_por : bigint <<FK usuarios>>
+}
+
+entity "autorizaciones_estudiante" as autorizaciones_estudiante {
+  * id : bigint <<PK>>
+  --
+  * estudiante_id : bigint <<FK>>
+  * tipo : varchar(20)
+  * estado : varchar(15)
+  fecha_registro : date
+  documento_ruta : varchar(500)
+  observacion : varchar(255)
+  registrado_por : bigint <<FK usuarios>>
+  documento_nombre : varchar(150)
+  documento_tipo : varchar(50)
+  documento_tamano : bigint
+  documento_hash : varchar(64)
+  documento_subido_en : timestamptz
+  documento_subido_por : bigint <<FK usuarios>>
+  revocado_en : timestamptz
+  * actualizado_en : timestamptz
+  representante_nombres : varchar(100)
+  representante_apellidos : varchar(100)
+  representante_cedula : varchar(10)
+  representante_parentesco : varchar(20)
+  representante_telefono : varchar(10)
+  representante_correo : varchar(150)
+  anonimizada_en : timestamptz
+  --
+  {field} UK (estudiante_id, tipo)
+}
+
+entity "solicitudes_inscripcion" as solicitudes_inscripcion {
+  * id : bigint <<PK>>
+  --
+  * estudiante_id : bigint <<FK>>
+  * institucion_id : bigint <<FK>>
+  * club_id : bigint <<FK>>
+  curso_id : bigint <<FK>>
+  * nivel : varchar(15)
+  experiencia_previa : text
+  conocimientos : text
+  * motivacion : text
+  * estado : varchar(15)
+  * solicitado_por : bigint <<FK usuarios>>
+  * fecha_solicitud : timestamptz
+  revisado_por : bigint <<FK usuarios>>
+  fecha_revision : timestamptz
+  resuelto_por : bigint <<FK usuarios>>
+  fecha_resolucion : timestamptz
+  nivel_asignado : varchar(15)
+  observacion_resolucion : varchar(500)
+  * created_at : timestamptz
+  curso_asignado_id : bigint <<FK>>
+  inscripcion_id : bigint <<FK>>
+  inscripcion_curso_id : bigint <<FK>>
+  * sobrecupo_autorizado : boolean
+  --
+  {field} UK parcial (estudiante_id, club_id)
+}
+
+entity "inscripciones" as inscripciones {
+  * id : bigint <<PK>>
+  --
+  * estudiante_id : bigint <<FK>>
+  * club_id : bigint <<FK>>
+  * institucion_id : bigint <<FK>>
+  * periodo_id : integer <<FK>>
+  * fecha_ingreso : date
+  fecha_retiro : date
+  * estado : varchar(15)
+  * created_at : timestamptz
+  * sobrecupo_autorizado : boolean
+  --
+  {field} UK (estudiante_id, club_id, periodo_id)
+  {field} UK (estudiante_id, club_id)
+}
+
+entity "inscripciones_curso" as inscripciones_curso {
+  * id : bigint <<PK>>
+  --
+  * estudiante_id : bigint <<FK>>
+  * curso_id : bigint <<FK>>
+  * club_id : bigint <<FK>>
+  * fecha_ingreso : date
+  fecha_fin : date
+  * estado : varchar(15)
+  resultado : varchar(15)
+  * created_at : timestamptz
+  --
+  {field} UK (estudiante_id, curso_id)
+}
+
+entity "solicitudes_retiro" as solicitudes_retiro {
+  * id : bigint <<PK>>
+  --
+  * inscripcion_id : bigint <<FK>>
+  * institucion_id : bigint <<FK>>
+  * motivo : varchar(500)
+  * estado : varchar(15)
+  * solicitado_por : bigint <<FK usuarios>>
+  * fecha_solicitud : timestamptz
+  resuelto_por : bigint <<FK usuarios>>
+  fecha_resolucion : timestamptz
+  observacion_resolucion : varchar(500)
+  * created_at : timestamptz
+  fecha_retiro : date
+  --
+  {field} UK parcial (inscripcion_id)
+}
+
+entity "solicitudes_retiro_cursos" as solicitudes_retiro_cursos {
+  * id : bigint <<PK>>
+  --
+  * solicitud_retiro_id : bigint <<FK>>
+  * inscripcion_curso_id : bigint <<FK>>
+  * fecha_fin : date
+  * created_at : timestamptz
+  --
+  {field} UK (solicitud_retiro_id, inscripcion_curso_id)
+}
+
+entity "clubes" as clubes #line.dashed
+entity "cursos" as cursos #line.dashed
+entity "instituciones" as instituciones #line.dashed
+
+instituciones ||--o{ estudiantes : institucion_id
+estudiantes ||--o{ autorizaciones_estudiante : estudiante_id
+clubes ||--o{ solicitudes_inscripcion : club_id,\ninstitucion_id
+cursos |o--o{ solicitudes_inscripcion : curso_id,\nclub_id
+cursos |o--o{ solicitudes_inscripcion : curso_asignado_id,\nclub_id
+estudiantes ||--o{ solicitudes_inscripcion : estudiante_id,\ninstitucion_id
+inscripciones |o--o{ solicitudes_inscripcion : inscripcion_id,\nestudiante_id,\nclub_id
+inscripciones_curso |o--o{ solicitudes_inscripcion : inscripcion_curso_id,\nestudiante_id,\ncurso_asignado_id
+clubes ||--o{ inscripciones : club_id,\ninstitucion_id
+clubes ||--o{ inscripciones : club_id,\nperiodo_id
+estudiantes ||--o{ inscripciones : estudiante_id,\ninstitucion_id
+cursos ||--o{ inscripciones_curso : curso_id,\nclub_id
+inscripciones ||--o{ inscripciones_curso : estudiante_id,\nclub_id
+inscripciones ||--o{ solicitudes_retiro : inscripcion_id,\ninstitucion_id
+inscripciones_curso ||--o{ solicitudes_retiro_cursos : inscripcion_curso_id
+solicitudes_retiro ||--o{ solicitudes_retiro_cursos : solicitud_retiro_id
+
+note as aclaraciones
+  El punto negro marca las columnas obligatorias.
+  Borde punteado: tabla de otra área.
+  FK usuarios: quién hizo la acción. Apunta a
+  usuarios y se omite su línea.
+  UK parcial: única solo para algunos estados o filas.
+end note
+@enduml

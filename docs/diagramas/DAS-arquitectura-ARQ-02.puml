@@ -1,0 +1,71 @@
+@startuml
+!include estilo.puml
+title DAS - ARQ-02 Seguridad y cuentas: controladores, servicios, repositorios y tablas
+left to right direction
+skinparam ranksep 45
+skinparam nodesep 12
+
+component "AuthController\n/api/auth" as AuthController
+component "RecuperacionController\n/api/auth" as RecuperacionController
+component "UsuarioController\n/api/usuarios" as UsuarioController
+component "RolController\n/api/roles" as RolController
+
+component "JwtAuthFilter" as JwtAuthFilter
+component "AuthService" as AuthService
+component "RecuperacionService" as RecuperacionService
+component "UsuarioService" as UsuarioService
+component "RolService" as RolService
+component "JwtService" as JwtService
+component "AlcanceInstitucional" as AlcanceInstitucional
+component "LimitePorIp" as LimitePorIp
+component "BloqueoPorCuentaEIp" as BloqueoPorCuentaEIp
+component "NotificadorCorreo" as NotificadorCorreo
+component "LimpiezaTokensRevocados" as LimpiezaTokensRevocados
+component "LimpiezaTokensRecuperacion" as LimpiezaTokensRecuperacion
+
+component "TokenRevocadoRepository" as TokenRevocadoRepository
+component "UsuarioRepository" as UsuarioRepository
+component "TokenRecuperacionRepository" as TokenRecuperacionRepository
+component "RolRepository" as RolRepository
+
+database "tokens_revocados" as tabla_TokenRevocadoRepository
+database "usuarios" as tabla_UsuarioRepository
+database "tokens_recuperacion" as tabla_TokenRecuperacionRepository
+database "roles" as tabla_RolRepository
+
+AuthController --> AuthService
+RecuperacionController --> RecuperacionService
+UsuarioController --> UsuarioService
+RolController --> RolService
+JwtAuthFilter --> JwtService
+JwtAuthFilter --> TokenRevocadoRepository
+JwtAuthFilter --> UsuarioRepository
+AuthService --> JwtService
+AuthService --> LimitePorIp
+AuthService --> BloqueoPorCuentaEIp
+AuthService --> TokenRevocadoRepository
+AuthService --> UsuarioRepository
+RecuperacionService --> UsuarioRepository
+RecuperacionService --> TokenRecuperacionRepository
+UsuarioService --> UsuarioRepository
+UsuarioService --> RolRepository
+RolService --> RolRepository
+LimpiezaTokensRevocados --> TokenRevocadoRepository
+LimpiezaTokensRecuperacion --> TokenRecuperacionRepository
+TokenRevocadoRepository --> tabla_TokenRevocadoRepository
+UsuarioRepository --> tabla_UsuarioRepository
+TokenRecuperacionRepository --> tabla_TokenRecuperacionRepository
+RolRepository --> tabla_RolRepository
+RecuperacionService ..> NotificadorCorreo : evento
+
+legend bottom
+|= Usa de otros componentes |= Quién lo usa |
+| ARQ-03 InstitucionRepository | UsuarioService |
+| ARQ-09 ServicioCorreo | NotificadorCorreo |
+| ARQ-10 AuditoriaRepository | RecuperacionService |
+| ARQ-10 AuditoriaService | AuthService, RecuperacionService, UsuarioService |
+JwtAuthFilter actúa antes que los controladores en cada petición.
+LimpiezaTokensRevocados y LimpiezaTokensRecuperacion son tareas diarias.
+AlcanceInstitucional lo usan los servicios de ARQ-03 a ARQ-08 para filtrar por institución.
+endlegend
+@enduml

@@ -1,0 +1,19 @@
+@startuml
+!include estilo.puml
+title DAS - Estados: Certificado
+hide empty description
+
+state "EMITIDO" as EMITIDO
+state "ANULADO" as ANULADO
+
+[*] --> EMITIDO : 1. emitir
+EMITIDO --> ANULADO : 2. anular
+
+legend bottom
+|= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
+| 1 | emitir | ADMIN, RESP_INSTITUCIONAL | Curso finalizado o participación en una\n edición iniciada, según el tipo; sin otro\n vigente igual; estudiante no anonimizado | CertificadoService.emitir,\n fn_validar_certificado,\n ux_cert_curso_vigente,\n ux_cert_competencia_vigente |
+| 2 | anular | ADMIN, RESP_INSTITUCIONAL | Motivo | CertificadoService.anular,\n fn_validar_certificado |
+ANULADO es final. Un certificado no se borra.
+Al anonimizar al estudiante se elimina el PDF sin cambiar el estado.
+endlegend
+@enduml

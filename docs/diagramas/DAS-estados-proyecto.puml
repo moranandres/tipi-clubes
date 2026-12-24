@@ -1,0 +1,23 @@
+@startuml
+!include estilo.puml
+title DAS - Estados: Proyecto
+hide empty description
+
+state "EN_DESARROLLO" as EN_DESARROLLO
+state "FINALIZADO" as FINALIZADO
+state "CANCELADO" as CANCELADO
+
+[*] --> EN_DESARROLLO : 1. crear
+EN_DESARROLLO --> FINALIZADO : 2. finalizar
+EN_DESARROLLO --> CANCELADO : 3. cancelar
+
+legend bottom
+|= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
+| 1 | crear | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Club ACTIVO; título único en el club | ProyectoService.crear, fn_validar_proyecto |
+| 2 | finalizar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Al menos un integrante, resultado final,\n fecha entre el inicio y hoy, y club no\n CERRADO | ProyectoService.finalizar,\n fn_validar_proyecto |
+| 3 | cancelar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Motivo y club no CERRADO | ProyectoService.cancelar,\n fn_validar_proyecto |
+FINALIZADO y CANCELADO son finales.
+El DOCENTE actúa si coordina el club o es tutor del proyecto.
+Un proyecto EN_DESARROLLO impide cerrar el club.
+endlegend
+@enduml

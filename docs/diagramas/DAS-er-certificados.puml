@@ -1,0 +1,160 @@
+@startuml
+!include estilo.puml
+title DAS - Entidad-relación: Competencias, certificados, respaldos y avisos
+skinparam ranksep 30
+skinparam nodesep 25
+hide circle
+hide empty members
+
+entity "competencias" as competencias {
+  * id : integer <<PK>>
+  --
+  * nombre : varchar(100) <<UK>>
+  organizador : varchar(200)
+  sitio_web : varchar(200)
+  * activa : boolean
+}
+
+entity "ediciones_competencia" as ediciones_competencia {
+  * id : integer <<PK>>
+  --
+  * competencia_id : integer <<FK>>
+  * nombre : varchar(100)
+  * anio : smallint
+  fecha_inicio : date
+  fecha_fin : date
+  sede : varchar(150)
+  * activa : boolean
+  --
+  {field} UK (competencia_id, nombre)
+}
+
+entity "categorias_competencia" as categorias_competencia {
+  * id : integer <<PK>>
+  --
+  * competencia_id : integer <<FK>>
+  * nivel : varchar(10)
+  * nombre : varchar(150)
+  descripcion : varchar(500)
+  * activa : boolean
+  --
+  {field} UK (competencia_id, nivel, nombre)
+}
+
+entity "participaciones_competencia" as participaciones_competencia {
+  * id : bigint <<PK>>
+  --
+  * estudiante_id : bigint <<FK>>
+  * institucion_id : bigint <<FK>>
+  * club_id : bigint <<FK>>
+  * competencia_id : integer <<FK>>
+  * edicion_id : integer <<FK>>
+  * categoria_id : integer <<FK>>
+  equipo_nombre : varchar(150)
+  puesto : smallint
+  reconocimiento : varchar(100)
+  observaciones : text
+  * registrado_por : bigint <<FK usuarios>>
+  * created_at : timestamptz
+  * inscripcion_id : bigint <<FK>>
+  actualizado_por : bigint <<FK usuarios>>
+  updated_at : timestamptz
+  --
+  {field} UK (estudiante_id, edicion_id, categoria_id)
+}
+
+entity "certificados" as certificados {
+  * id : bigint <<PK>>
+  --
+  * codigo_verificacion : varchar(24) <<UK>>
+  * estudiante_id : bigint <<FK>>
+  * institucion_id : bigint <<FK>>
+  * tipo : varchar(30)
+  inscripcion_curso_id : bigint <<FK>>
+  participacion_id : bigint <<FK>>
+  * titulo : varchar(200)
+  * fecha_emision : date
+  * emitido_por : bigint <<FK usuarios>>
+  * estado : varchar(10)
+  anulado_por : bigint <<FK usuarios>>
+  fecha_anulacion : timestamptz
+  motivo_anulacion : varchar(500)
+  * archivo_ruta : varchar(500) <<UK>>
+  * archivo_hash : varchar(64)
+  * created_at : timestamptz
+  * club_id : bigint <<FK>>
+  * archivo_tamano : bigint
+  archivo_eliminado_en : timestamptz
+  --
+  {field} UK parcial (tipo, participacion_id)
+  {field} UK parcial (tipo, inscripcion_curso_id)
+}
+
+entity "respaldos" as respaldos {
+  * id : bigint <<PK>>
+  --
+  * nombre_archivo : varchar(60) <<UK>>
+  * origen : varchar(12)
+  * estado : varchar(12)
+  usuario_id : bigint <<FK usuarios>>
+  * inicio : timestamptz
+  fin : timestamptz
+  tamano_bytes : bigint
+  sha256 : varchar(64)
+  version_esquema : varchar(50)
+  cantidad_archivos : integer
+  * huella_clave : varchar(16)
+  mensaje_error : varchar(300)
+  verificado_en : timestamptz
+  verificacion : varchar(10)
+  verificacion_mensaje : varchar(300)
+  --
+  {field} UK parcial (estado)
+}
+
+entity "avisos_correo" as avisos_correo {
+  * id : bigint <<PK>>
+  --
+  * tipo : varchar(25)
+  respaldo_id : bigint <<FK>>
+  * estado : varchar(20)
+  * destinatarios : integer
+  * enviados : integer
+  mensaje_error : varchar(300)
+  solicitado_por : bigint <<FK usuarios>>
+  * fecha : timestamptz
+  certificado_id : bigint <<FK>>
+  --
+  {field} UK parcial (tipo, respaldo_id)
+  {field} UK parcial (tipo, certificado_id)
+}
+
+entity "clubes" as clubes #line.dashed
+entity "estudiantes" as estudiantes #line.dashed
+entity "inscripciones" as inscripciones #line.dashed
+entity "inscripciones_curso" as inscripciones_curso #line.dashed
+
+competencias ||--o{ ediciones_competencia : "   competencia_id"
+competencias ||--o{ categorias_competencia : competencia_id
+categorias_competencia ||--o{ participaciones_competencia : categoria_id,\ncompetencia_id
+clubes ||--o{ participaciones_competencia : club_id,\ninstitucion_id
+ediciones_competencia ||--o{ participaciones_competencia : edicion_id,\ncompetencia_id
+estudiantes ||--o{ participaciones_competencia : estudiante_id,\ninstitucion_id
+inscripciones ||--o{ participaciones_competencia : inscripcion_id,\nestudiante_id,\nclub_id
+clubes ||--o{ certificados : club_id,\ninstitucion_id
+estudiantes ||--o{ certificados : estudiante_id,\ninstitucion_id
+inscripciones_curso |o--o{ certificados : inscripcion_curso_id,\nestudiante_id
+participaciones_competencia |o--o{ certificados : participacion_id,\nestudiante_id
+certificados |o--o{ avisos_correo : certificado_id
+respaldos |o--o{ avisos_correo : respaldo_id
+
+estudiantes -[hidden]right- inscripciones
+
+note as aclaraciones
+  El punto negro marca las columnas obligatorias.
+  Borde punteado: tabla de otra área.
+  FK usuarios: quién hizo la acción. Apunta a
+  usuarios y se omite su línea.
+  UK parcial: única solo para algunos estados o filas.
+end note
+@enduml

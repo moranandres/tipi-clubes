@@ -1,0 +1,36 @@
+@startuml
+!include estilo.puml
+title DAS - Estados: Club
+hide empty description
+
+state "PLANIFICADO" as PLANIFICADO
+state "ACTIVO" as ACTIVO
+state "SUSPENDIDO" as SUSPENDIDO
+state "CERRADO" as CERRADO
+
+[*] --> PLANIFICADO : 1. crear
+PLANIFICADO --> ACTIVO : 2. activar
+PLANIFICADO --> CERRADO : 3. cerrar
+ACTIVO --> SUSPENDIDO : 4. suspender
+SUSPENDIDO --> ACTIVO : 5. reanudar
+ACTIVO --> CERRADO : 6. cerrar
+SUSPENDIDO --> CERRADO : 7. cerrar
+CERRADO --> ACTIVO : 8. reabrir
+
+legend bottom
+|= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
+| 1 | crear | ADMIN, RESP_INSTITUCIONAL | Docente activo de la misma institución;\n nombre único por institución y período | ClubService.crear, clubes UK |
+| 2 | activar | ADMIN, RESP_INSTITUCIONAL | Docente responsable activo | ClubService.cambiarEstado |
+| 3 | cerrar | ADMIN, RESP_INSTITUCIONAL | Motivo y sin pendientes (ver nota) | ClubService, trg_clubes_cursos,\n trg_clubes_actividades_planificadas |
+| 4 | suspender | ADMIN, RESP_INSTITUCIONAL | Motivo | ClubService, trg_clubes_cambio_estado |
+| 5 | reanudar | ADMIN, RESP_INSTITUCIONAL | Docente responsable activo | ClubService.cambiarEstado |
+| 6 | cerrar | ADMIN, RESP_INSTITUCIONAL | Motivo y sin pendientes (ver nota) | ClubService,\n trg_clubes_proyectos_en_desarrollo,\n trg_clubes_cierre_integrantes |
+| 7 | cerrar | ADMIN, RESP_INSTITUCIONAL | Motivo y sin pendientes (ver nota) | ClubService y los mismos disparadores |
+| 8 | reabrir | ADMIN | Motivo y docente responsable activo | ClubService.cambiarEstado |
+Sin pendientes: sin cursos PLANIFICADO o EN_CURSO, sin actividades PLANIFICADA
+de hoy o anteriores y sin proyectos EN_DESARROLLO.
+Al cerrar se cancelan las solicitudes abiertas y las actividades futuras,
+y las inscripciones activas pasan a FINALIZADA.
+Cada cambio queda en club_cambios_estado. Un club no se borra.
+endlegend
+@enduml

@@ -1,0 +1,79 @@
+@startuml
+!include estilo.puml
+title DAS - Entidad-relación: Seguridad y cuentas
+hide circle
+hide empty members
+
+entity "roles" as roles {
+  * id : integer <<PK>>
+  --
+  * codigo : varchar(30) <<UK>>
+  * nombre : varchar(80)
+  descripcion : varchar(255)
+}
+
+entity "usuarios" as usuarios {
+  * id : bigint <<PK>>
+  --
+  * username : varchar(50) <<UK>>
+  * email : varchar(150) <<UK>>
+  * password_hash : varchar(100)
+  * nombres : varchar(100)
+  * apellidos : varchar(100)
+  * rol_id : integer <<FK>>
+  institucion_id : bigint <<FK>>
+  * activo : boolean
+  * intentos_fallidos : integer
+  bloqueado_hasta : timestamptz
+  ultimo_acceso : timestamptz
+  * created_at : timestamptz
+  * debe_cambiar_password : boolean
+  * version_token : integer
+}
+
+entity "tokens_revocados" as tokens_revocados {
+  * jti : uuid <<PK>>
+  --
+  * usuario_id : bigint <<FK>>
+  * expira_en : timestamptz
+  * revocado_en : timestamptz
+}
+
+entity "tokens_recuperacion" as tokens_recuperacion {
+  * id : bigint <<PK>>
+  --
+  * usuario_id : bigint <<FK>>
+  * token_hash : varchar(64) <<UK>>
+  * expira_en : timestamptz
+  usado_en : timestamptz
+  invalidado_en : timestamptz
+  solicitado_ip : varchar(45)
+  * created_at : timestamptz
+}
+
+entity "auditoria" as auditoria {
+  * id : bigint <<PK>>
+  --
+  usuario_id : bigint <<FK>>
+  identificador : varchar(150)
+  * accion : varchar(50)
+  entidad : varchar(50)
+  entidad_id : bigint
+  detalle : text
+  ip : varchar(45)
+  * fecha : timestamptz
+}
+
+entity "instituciones" as instituciones #line.dashed
+
+instituciones |o--o{ usuarios : institucion_id
+roles ||--o{ usuarios : rol_id
+usuarios ||--o{ tokens_revocados : usuario_id
+usuarios ||--o{ tokens_recuperacion : usuario_id
+usuarios |o--o{ auditoria : usuario_id
+
+note as aclaraciones
+  El punto negro marca las columnas obligatorias.
+  Borde punteado: tabla de otra área.
+end note
+@enduml

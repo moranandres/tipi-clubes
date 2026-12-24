@@ -1,0 +1,73 @@
+@startuml
+!include estilo.puml
+title DAS - ARQ-09 Respaldos y avisos: controladores, servicios, repositorios y tablas
+left to right direction
+skinparam ranksep 45
+skinparam nodesep 12
+
+component "RespaldoController\n/api/respaldos" as RespaldoController
+component "CorreoController\n/api/correo" as CorreoController
+
+component "TareaRespaldoDiario" as TareaRespaldoDiario
+component "TareaAvisoRespaldos" as TareaAvisoRespaldos
+component "RespaldoService" as RespaldoService
+component "CerrojoRespaldos" as CerrojoRespaldos
+component "GeneradorRespaldo" as GeneradorRespaldo
+component "EjecutorPgDump" as EjecutorPgDump
+component "LectorRespaldo" as LectorRespaldo
+component "PoliticaRetencion" as PoliticaRetencion
+component "AvisosRespaldos" as AvisosRespaldos
+component "AvisosCorreo" as AvisosCorreo
+component "CorreoService" as CorreoService
+component "DestinatariosAvisos" as DestinatariosAvisos
+component "ServicioCorreo" as ServicioCorreo
+component "RestauradorRespaldo" as RestauradorRespaldo
+component "EjecutorPgRestoreLocal" as EjecutorPgRestoreLocal
+component "BaseDestinoJdbc" as BaseDestinoJdbc
+component "CierreRespaldoRestaurado" as CierreRespaldoRestaurado
+
+component "RespaldoRepository" as RespaldoRepository
+component "AvisoCorreoRepository" as AvisoCorreoRepository
+
+database "respaldos" as tabla_RespaldoRepository
+database "avisos_correo" as tabla_AvisoCorreoRepository
+
+RespaldoController --> RespaldoService
+CorreoController --> CorreoService
+TareaRespaldoDiario --> RespaldoService
+TareaAvisoRespaldos --> AvisosRespaldos
+RespaldoService --> CerrojoRespaldos
+RespaldoService --> GeneradorRespaldo
+RespaldoService --> EjecutorPgDump
+RespaldoService --> PoliticaRetencion
+RespaldoService --> RespaldoRepository
+GeneradorRespaldo --> EjecutorPgDump
+GeneradorRespaldo --> LectorRespaldo
+PoliticaRetencion --> GeneradorRespaldo
+AvisosRespaldos --> AvisosCorreo
+AvisosRespaldos --> RespaldoRepository
+AvisosRespaldos --> AvisoCorreoRepository
+AvisosCorreo --> DestinatariosAvisos
+AvisosCorreo --> ServicioCorreo
+AvisosCorreo --> AvisoCorreoRepository
+CorreoService --> DestinatariosAvisos
+CorreoService --> ServicioCorreo
+CorreoService --> AvisoCorreoRepository
+RestauradorRespaldo --> EjecutorPgDump
+RestauradorRespaldo --> LectorRespaldo
+RestauradorRespaldo --> EjecutorPgRestoreLocal
+RestauradorRespaldo --> BaseDestinoJdbc
+RestauradorRespaldo --> CierreRespaldoRestaurado
+EjecutorPgRestoreLocal --> EjecutorPgDump
+BaseDestinoJdbc --> CierreRespaldoRestaurado
+RespaldoRepository --> tabla_RespaldoRepository
+AvisoCorreoRepository --> tabla_AvisoCorreoRepository
+RespaldoService ..> AvisosRespaldos : evento
+
+legend bottom
+|= Usa de otros componentes |= Quién lo usa |
+| ARQ-02 UsuarioRepository | RespaldoService, CorreoService, DestinatariosAvisos |
+| ARQ-10 AuditoriaService | RespaldoService, AvisosCorreo, CorreoService |
+RestauradorRespaldo se ejecuta aparte, desde la línea de órdenes.
+endlegend
+@enduml

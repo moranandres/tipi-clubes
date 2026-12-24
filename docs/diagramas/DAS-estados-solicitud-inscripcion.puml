@@ -1,0 +1,31 @@
+@startuml
+!include estilo.puml
+title DAS - Estados: Solicitud de inscripción
+hide empty description
+
+state "PENDIENTE" as PENDIENTE
+state "EN_REVISION" as EN_REVISION
+state "APROBADA" as APROBADA
+state "RECHAZADA" as RECHAZADA
+state "CANCELADA" as CANCELADA
+
+[*] --> PENDIENTE : 1. registrar
+PENDIENTE --> EN_REVISION : 2. tomar en revisión
+EN_REVISION --> APROBADA : 3. aprobar
+EN_REVISION --> RECHAZADA : 4. rechazar
+PENDIENTE --> CANCELADA : 5. cancelar
+EN_REVISION --> CANCELADA : 6. cancelar
+
+legend bottom
+|= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
+| 1 | registrar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Estudiante ACTIVO; club PLANIFICADO o\n ACTIVO; una abierta por estudiante y club | SolicitudInscripcionService,\n fn_validar_solicitud_inscripcion |
+| 2 | tomar en revisión | ADMIN, RESP_INSTITUCIONAL | No la registró la misma persona | SolicitudInscripcionService.tomarEnRevision |
+| 3 | aprobar | ADMIN, RESP_INSTITUCIONAL | No la registró la misma persona;\n autorización de participación, cupo, nivel\n y horarios. Sobrecupo solo ADMIN, con\n observación | SolicitudInscripcionService.aprobar y\n disparadores de inscripciones |
+| 4 | rechazar | ADMIN, RESP_INSTITUCIONAL | Motivo; no la registró la misma persona | SolicitudInscripcionService.rechazar |
+| 5 | cancelar | ADMIN, RESP_INSTITUCIONAL;\n el DOCENTE que la\n registró; Sistema | Motivo; el sistema, al cerrar el club o\n aprobar el retiro | SolicitudInscripcionService.cancelar,\n CierreClubService, SolicitudRetiroService |
+| 6 | cancelar | ADMIN, RESP_INSTITUCIONAL;\n el DOCENTE que la\n registró; Sistema | Motivo; el sistema, al cerrar el club o\n aprobar el retiro | SolicitudInscripcionService.cancelar,\n CierreClubService, SolicitudRetiroService |
+APROBADA, RECHAZADA y CANCELADA son finales.
+El DOCENTE registra solo para los clubes que coordina.
+Al aprobar se crea o reactiva la inscripción del club y del curso.
+endlegend
+@enduml

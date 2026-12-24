@@ -1,0 +1,43 @@
+@startuml
+!include estilo.puml
+title DAS - ARQ-01 Portal web: de la página al backend
+skinparam ranksep 45
+skinparam nodesep 30
+
+actor "Navegador\ncookie httpOnly tipi_sesion" as navegador
+
+rectangle "ARQ-01 Portal web (Next.js)" as ARQ01 {
+  component "src/proxy.ts\nsin cookie envía a /login" as proxy
+  component "Páginas\nsrc/app/portal, login, recuperar,\nrestablecer, cambiar-clave, verificar" as paginas
+  component "Componentes de cliente\nsrc/components\nformularios y filtros" as componentes
+  component "Rutas intermedias\nsrc/app/api/auth: iniciar y cerrar sesión\nportal/**/route.ts: PDF, archivos y reportes" as rutas
+  component "Acciones del servidor\nsrc/lib/acciones\nvalidan, llaman y revalidan" as acciones
+  component "Sesión\nsrc/lib/sesion\ncookie, usuario y descargas" as sesion
+  component "Reglas y filtros del portal\nsrc/lib/portal" as reglas
+  component "Lecturas y cliente de la API\nsrc/lib/api con tipos-api.d.ts\nBearer, IP del cliente y espera máxima" as cliente
+}
+
+component "ARQ-02 a ARQ-10 Backend\nAPI REST en /api" as BACKEND
+
+navegador --> proxy : /portal, /login\ny /cambiar-clave
+navegador --> paginas : páginas\npúblicas
+proxy --> paginas
+proxy --> rutas : descargas\nde /portal
+paginas --> componentes : datos iniciales
+componentes --> acciones : guardar
+componentes --> rutas : iniciar y\ncerrar sesión
+paginas --> cliente : lecturas
+paginas --> sesion : exigirSesion
+acciones --> reglas : validación
+acciones --> sesion : token
+acciones --> cliente : cambios
+rutas --> sesion : cookie
+rutas --> cliente
+sesion --> cliente : /api/auth
+cliente --> BACKEND : HTTP 8080, JSON\nAuthorization: Bearer
+
+note bottom of BACKEND
+  El navegador nunca llama a la API ni lee el JWT.
+  Un 401 de la API devuelve al usuario a /login.
+end note
+@enduml

@@ -1,0 +1,27 @@
+@startuml
+!include estilo.puml
+title DAS - Estados: Actividad
+hide empty description
+
+state "PLANIFICADA" as PLANIFICADA
+state "EJECUTADA" as EJECUTADA
+state "CANCELADA" as CANCELADA
+
+[*] --> PLANIFICADA : 1. planificar
+PLANIFICADA --> PLANIFICADA : 2. reprogramar
+PLANIFICADA --> EJECUTADA : 3. registrar ejecución
+EJECUTADA --> EJECUTADA : 4. corregir ejecución
+PLANIFICADA --> CANCELADA : 5. cancelar
+
+legend bottom
+|= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
+| 1 | planificar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Club PLANIFICADO o ACTIVO; fecha dentro\n del período; sin cruce de horario | ActividadService.crear, fn_validar_actividad |
+| 2 | reprogramar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Motivo; sin cruce de horario | ActividadService.reprogramar,\n fn_validar_actividad |
+| 3 | registrar ejecución | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Club ACTIVO; fecha no futura; curso\n EN_CURSO si lo tiene | ActividadService.registrarEjecucion,\n fn_validar_actividad |
+| 4 | corregir ejecución | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Los mismos datos de la ejecución | ActividadService.registrarEjecucion |
+| 5 | cancelar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE; Sistema | Motivo; el sistema, si es futura y se\n cierra el club o termina el curso | ActividadService.cancelar,\n CierreActividadesService |
+CANCELADA es final.
+El DOCENTE actúa si coordina el club o es responsable de la actividad.
+Una actividad PLANIFICADA, futura y nunca reprogramada se puede eliminar.
+endlegend
+@enduml

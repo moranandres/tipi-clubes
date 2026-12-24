@@ -1,0 +1,111 @@
+@startuml
+!include estilo.puml
+title DAS - ARQ-05 Estudiantes y matrícula: controladores, servicios, repositorios y tablas
+left to right direction
+skinparam ranksep 45
+skinparam nodesep 12
+
+component "EstudianteController\n/api/estudiantes" as EstudianteController
+component "AutorizacionController\n/api/estudiantes/{estudianteId}/autorizaciones" as AutorizacionController
+component "AutorizacionConsultaController\n/api/autorizaciones" as AutorizacionConsultaController
+component "HistorialController\n/api/estudiantes" as HistorialController
+component "InscripcionController\n/api/inscripciones" as InscripcionController
+component "SolicitudInscripcionController\n/api/solicitudes-inscripcion" as SolicitudInscripcionController
+component "SolicitudRetiroController\n/api/solicitudes-retiro" as SolicitudRetiroController
+
+component "EstudianteService" as EstudianteService
+component "AnonimizacionDeRegistros" as AnonimizacionDeRegistros
+component "AutorizacionService" as AutorizacionService
+component "AutorizacionConsultaService" as AutorizacionConsultaService
+component "HistorialService" as HistorialService
+component "InscripcionService" as InscripcionService
+component "SolicitudInscripcionService" as SolicitudInscripcionService
+component "VerificacionSolicitudService" as VerificacionSolicitudService
+component "ReglasInscripcion" as ReglasInscripcion
+component "SolicitudRetiroService" as SolicitudRetiroService
+
+component "EstudianteRepository" as EstudianteRepository
+component "AutorizacionRepository" as AutorizacionRepository
+component "EventoHistorialRepository" as EventoHistorialRepository
+component "InscripcionRepository" as InscripcionRepository
+component "InscripcionCursoRepository" as InscripcionCursoRepository
+component "SolicitudInscripcionRepository" as SolicitudInscripcionRepository
+component "SolicitudRetiroRepository" as SolicitudRetiroRepository
+component "RetiroCursoRepository" as RetiroCursoRepository
+
+database "estudiantes" as tabla_EstudianteRepository
+database "autorizaciones_estudiante" as tabla_AutorizacionRepository
+database "vista vw_historial_estudiante" as tabla_EventoHistorialRepository
+database "inscripciones" as tabla_InscripcionRepository
+database "inscripciones_curso" as tabla_InscripcionCursoRepository
+database "solicitudes_inscripcion" as tabla_SolicitudInscripcionRepository
+database "solicitudes_retiro" as tabla_SolicitudRetiroRepository
+database "solicitudes_retiro_cursos" as tabla_RetiroCursoRepository
+
+EstudianteController --> EstudianteService
+AutorizacionController --> AutorizacionService
+AutorizacionConsultaController --> AutorizacionConsultaService
+HistorialController --> HistorialService
+InscripcionController --> InscripcionService
+SolicitudInscripcionController --> SolicitudInscripcionService
+SolicitudInscripcionController --> VerificacionSolicitudService
+SolicitudRetiroController --> SolicitudRetiroService
+EstudianteService --> AnonimizacionDeRegistros
+EstudianteService --> EstudianteRepository
+EstudianteService --> AutorizacionRepository
+AutorizacionService --> EstudianteRepository
+AutorizacionService --> AutorizacionRepository
+AutorizacionConsultaService --> EstudianteRepository
+AutorizacionConsultaService --> AutorizacionRepository
+HistorialService --> EstudianteService
+HistorialService --> InscripcionService
+HistorialService --> EventoHistorialRepository
+InscripcionService --> EstudianteRepository
+InscripcionService --> InscripcionRepository
+InscripcionService --> InscripcionCursoRepository
+SolicitudInscripcionService --> ReglasInscripcion
+SolicitudInscripcionService --> EstudianteRepository
+SolicitudInscripcionService --> InscripcionRepository
+SolicitudInscripcionService --> InscripcionCursoRepository
+SolicitudInscripcionService --> SolicitudInscripcionRepository
+VerificacionSolicitudService --> ReglasInscripcion
+VerificacionSolicitudService --> EstudianteRepository
+VerificacionSolicitudService --> InscripcionRepository
+VerificacionSolicitudService --> InscripcionCursoRepository
+VerificacionSolicitudService --> SolicitudInscripcionRepository
+ReglasInscripcion --> AutorizacionRepository
+ReglasInscripcion --> InscripcionRepository
+ReglasInscripcion --> InscripcionCursoRepository
+SolicitudRetiroService --> EstudianteRepository
+SolicitudRetiroService --> InscripcionRepository
+SolicitudRetiroService --> InscripcionCursoRepository
+SolicitudRetiroService --> SolicitudInscripcionRepository
+SolicitudRetiroService --> SolicitudRetiroRepository
+SolicitudRetiroService --> RetiroCursoRepository
+EstudianteRepository --> tabla_EstudianteRepository
+AutorizacionRepository --> tabla_AutorizacionRepository
+EventoHistorialRepository --> tabla_EventoHistorialRepository
+InscripcionRepository --> tabla_InscripcionRepository
+InscripcionCursoRepository --> tabla_InscripcionCursoRepository
+SolicitudInscripcionRepository --> tabla_SolicitudInscripcionRepository
+SolicitudRetiroRepository --> tabla_SolicitudRetiroRepository
+RetiroCursoRepository --> tabla_RetiroCursoRepository
+
+legend bottom
+|= Usa de otros componentes |= Quién lo usa |
+| ARQ-02 AlcanceInstitucional | EstudianteService, AutorizacionService, AutorizacionConsultaService, HistorialService, InscripcionService, SolicitudInscripcionService,\n VerificacionSolicitudService, SolicitudRetiroService |
+| ARQ-02 UsuarioRepository | SolicitudInscripcionService, SolicitudRetiroService |
+| ARQ-03 DocenteRepository | HistorialService, InscripcionService, SolicitudInscripcionService, SolicitudRetiroService |
+| ARQ-03 InstitucionRepository | EstudianteService, AutorizacionConsultaService, InscripcionService, SolicitudInscripcionService, SolicitudRetiroService |
+| ARQ-03 PeriodoRepository | InscripcionService |
+| ARQ-04 ClubRepository | InscripcionService, SolicitudInscripcionService, VerificacionSolicitudService, SolicitudRetiroService |
+| ARQ-04 CursoRepository | InscripcionService, SolicitudInscripcionService, VerificacionSolicitudService, SolicitudRetiroService |
+| ARQ-06 SaneamientoArchivos | AutorizacionService |
+| ARQ-07 CertificadoRepository | EstudianteService |
+| ARQ-07 CertificadoService | HistorialService |
+| ARQ-07 ParticipacionCompetenciaService | HistorialService |
+| ARQ-10 AlmacenamientoArchivos | EstudianteService, AnonimizacionDeRegistros, AutorizacionService |
+| ARQ-10 AuditoriaService | EstudianteService, AutorizacionService, SolicitudInscripcionService, SolicitudRetiroService |
+AnonimizacionDeRegistros actualiza por SQL las tablas de todas las áreas que guardan textos o archivos del estudiante.
+endlegend
+@enduml

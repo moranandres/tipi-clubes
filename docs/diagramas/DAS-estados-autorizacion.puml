@@ -1,0 +1,36 @@
+@startuml
+!include estilo.puml
+title DAS - Estados: Autorización del estudiante
+hide empty description
+
+state "PENDIENTE" as PENDIENTE
+state "OTORGADA" as OTORGADA
+state "NO_OTORGADA" as NO_OTORGADA
+state "REVOCADA" as REVOCADA
+
+[*] --> PENDIENTE : 1. preparar
+PENDIENTE --> OTORGADA : 2. otorgar
+PENDIENTE --> NO_OTORGADA : 3. negar
+NO_OTORGADA --> PENDIENTE : 4. reabrir
+NO_OTORGADA --> OTORGADA : 5. otorgar
+OTORGADA --> REVOCADA : 6. revocar
+REVOCADA --> OTORGADA : 7. otorgar de nuevo
+REVOCADA --> PENDIENTE : 8. reabrir
+REVOCADA --> NO_OTORGADA : 9. negar
+
+legend bottom
+|= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
+| 1 | preparar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Una por estudiante y tipo (UK) | AutorizacionService.asegurar |
+| 2 | otorgar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Documento firmado cargado y fecha | AutorizacionService.validarTransicion,\n ck_autorizacion_otorgada_documento |
+| 3 | negar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Datos del representante | AutorizacionService.actualizar |
+| 4 | reabrir | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Datos del representante | AutorizacionService.actualizar |
+| 5 | otorgar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Documento firmado cargado y fecha | AutorizacionService.validarTransicion,\n ck_autorizacion_otorgada_documento |
+| 6 | revocar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Motivo en la observación | AutorizacionService.validarTransicion,\n ck_autorizacion_revocada |
+| 7 | otorgar de nuevo | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Documento firmado posterior a la\n revocación, y fecha | AutorizacionService.validarTransicion |
+| 8 | reabrir | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Ninguna adicional | AutorizacionService.actualizar |
+| 9 | negar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Ninguna adicional | AutorizacionService.actualizar |
+El DOCENTE solo actúa sobre estudiantes de su institución.
+Al anonimizar al estudiante, la autorización queda congelada
+(trg_autorizaciones_anonimizadas).
+endlegend
+@enduml

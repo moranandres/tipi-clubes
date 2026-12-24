@@ -1,0 +1,108 @@
+@startuml
+!include estilo.puml
+title DAS - ARQ-06 Actividades y seguimiento: controladores, servicios, repositorios y tablas
+left to right direction
+skinparam ranksep 45
+skinparam nodesep 12
+
+component "ContenidoCatalogoController\n/api/contenidos" as ContenidoCatalogoController
+component "ActividadController\n/api/actividades" as ActividadController
+component "AsistenciaController\n/api" as AsistenciaController
+component "EvidenciaController\n/api" as EvidenciaController
+component "ProyectoController\n/api/proyectos" as ProyectoController
+component "AvanceController\n/api" as AvanceController
+component "SeguimientoController\n/api/seguimiento" as SeguimientoController
+
+component "ContenidoCatalogoService" as ContenidoCatalogoService
+component "ActividadService" as ActividadService
+component "CierreActividadesService" as CierreActividadesService
+component "AsistenciaService" as AsistenciaService
+component "EvidenciaService" as EvidenciaService
+component "SaneamientoArchivos" as SaneamientoArchivos
+component "ProyectoService" as ProyectoService
+component "CierreProyectosService" as CierreProyectosService
+component "AvanceService" as AvanceService
+component "ResultadosService" as ResultadosService
+component "SeguimientoService" as SeguimientoService
+component "ParametrosSeguimientoService" as ParametrosSeguimientoService
+
+component "ContenidoCatalogoRepository" as ContenidoCatalogoRepository
+component "ReprogramacionActividadRepository" as ReprogramacionActividadRepository
+component "ActividadRepository" as ActividadRepository
+component "AsistenciaRepository" as AsistenciaRepository
+component "CorreccionAsistenciaRepository" as CorreccionAsistenciaRepository
+component "EvidenciaRepository" as EvidenciaRepository
+component "ProyectoRepository" as ProyectoRepository
+component "AvanceRepository" as AvanceRepository
+component "SeguimientoRepository" as SeguimientoRepository
+component "ParametrosSeguimientoRepository" as ParametrosSeguimientoRepository
+
+database "catalogo_contenidos" as tabla_ContenidoCatalogoRepository
+database "actividad_reprogramaciones" as tabla_ReprogramacionActividadRepository
+database "actividades\nactividad_contenidos" as tabla_ActividadRepository
+database "asistencias" as tabla_AsistenciaRepository
+database "asistencia_correcciones" as tabla_CorreccionAsistenciaRepository
+database "evidencias\nevidencia_estudiantes" as tabla_EvidenciaRepository
+database "proyectos, proyecto_integrantes\nproyecto_evidencias" as tabla_ProyectoRepository
+database "avances\navance_competencias" as tabla_AvanceRepository
+database "consulta clubes, actividades\ny tablas relacionadas" as tabla_SeguimientoRepository
+database "parametros_seguimiento" as tabla_ParametrosSeguimientoRepository
+
+ContenidoCatalogoController --> ContenidoCatalogoService
+ActividadController --> ActividadService
+AsistenciaController --> AsistenciaService
+EvidenciaController --> EvidenciaService
+ProyectoController --> ProyectoService
+AvanceController --> AvanceService
+AvanceController --> ResultadosService
+SeguimientoController --> SeguimientoService
+SeguimientoController --> ParametrosSeguimientoService
+ContenidoCatalogoService --> ContenidoCatalogoRepository
+ActividadService --> ContenidoCatalogoRepository
+ActividadService --> ReprogramacionActividadRepository
+ActividadService --> ActividadRepository
+CierreActividadesService --> ActividadRepository
+AsistenciaService --> ActividadRepository
+AsistenciaService --> AsistenciaRepository
+AsistenciaService --> CorreccionAsistenciaRepository
+EvidenciaService --> SaneamientoArchivos
+EvidenciaService --> ActividadRepository
+EvidenciaService --> EvidenciaRepository
+ProyectoService --> EvidenciaRepository
+ProyectoService --> ProyectoRepository
+CierreProyectosService --> ProyectoRepository
+AvanceService --> ContenidoCatalogoRepository
+AvanceService --> ActividadRepository
+AvanceService --> ProyectoRepository
+AvanceService --> AvanceRepository
+ResultadosService --> AvanceRepository
+SeguimientoService --> ParametrosSeguimientoService
+SeguimientoService --> SeguimientoRepository
+ParametrosSeguimientoService --> ParametrosSeguimientoRepository
+ContenidoCatalogoRepository --> tabla_ContenidoCatalogoRepository
+ReprogramacionActividadRepository --> tabla_ReprogramacionActividadRepository
+ActividadRepository --> tabla_ActividadRepository
+AsistenciaRepository --> tabla_AsistenciaRepository
+CorreccionAsistenciaRepository --> tabla_CorreccionAsistenciaRepository
+EvidenciaRepository --> tabla_EvidenciaRepository
+ProyectoRepository --> tabla_ProyectoRepository
+AvanceRepository --> tabla_AvanceRepository
+SeguimientoRepository --> tabla_SeguimientoRepository
+ParametrosSeguimientoRepository --> tabla_ParametrosSeguimientoRepository
+
+legend bottom
+|= Usa de otros componentes |= Quién lo usa |
+| ARQ-02 AlcanceInstitucional | ActividadService, AsistenciaService, EvidenciaService, ProyectoService, AvanceService, ResultadosService, SeguimientoService |
+| ARQ-02 UsuarioRepository | ActividadService, AsistenciaService, EvidenciaService, ProyectoService, AvanceService, ParametrosSeguimientoService |
+| ARQ-03 DocenteRepository | ActividadService, AsistenciaService, EvidenciaService, ProyectoService, AvanceService, ResultadosService, SeguimientoService |
+| ARQ-03 InstitucionRepository | ActividadService, AsistenciaService, EvidenciaService, ProyectoService, AvanceService, SeguimientoService |
+| ARQ-03 PeriodoRepository | AsistenciaService, EvidenciaService, ProyectoService, AvanceService, ResultadosService, SeguimientoService |
+| ARQ-04 ClubRepository | ActividadService, AsistenciaService, EvidenciaService, ProyectoService, AvanceService, SeguimientoService |
+| ARQ-04 CursoRepository | ActividadService, AsistenciaService |
+| ARQ-05 EstudianteRepository | AsistenciaService, EvidenciaService, ProyectoService, AvanceService |
+| ARQ-10 AlmacenamientoArchivos | EvidenciaService |
+| ARQ-10 AuditoriaService | ContenidoCatalogoService, ActividadService, CierreActividadesService, AsistenciaService, EvidenciaService, ProyectoService, AvanceService,\n ParametrosSeguimientoService |
+CierreActividadesService y CierreProyectosService los usa ARQ-04 al cerrar clubes y cursos.
+SaneamientoArchivos lo usa también ARQ-05.
+endlegend
+@enduml
