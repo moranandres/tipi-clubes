@@ -31,6 +31,6 @@ AvanceController --> P : 201 Created con Location
 P --> A : muestra el avance\ndel proyecto
 
 legend
-El proyecto se crea antes con POST /api/proyectos, que atiende ProyectoService.crear.
+El proyecto se crea antes con POST /api/proyectos, que atiende ProyectoService.registrar.
 end legend
 @enduml

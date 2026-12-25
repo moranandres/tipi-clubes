@@ -16,7 +16,7 @@ PLANIFICADA --> CANCELADA : 5. cancelar
 legend bottom
 |= N.º |= Qué la provoca |= Quién |= Condición |= Dónde se aplica |
 | 1 | planificar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Club PLANIFICADO o ACTIVO; fecha dentro\n del período; sin cruce de horario | ActividadService.crear, fn_validar_actividad |
-| 2 | reprogramar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Motivo; sin cruce de horario | ActividadService.reprogramar,\n fn_validar_actividad |
+| 2 | reprogramar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Motivo; sin cruce de horario | ActividadService.actualizar,\n fn_validar_actividad |
 | 3 | registrar ejecución | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Club ACTIVO; fecha no futura; curso\n EN_CURSO si lo tiene | ActividadService.registrarEjecucion,\n fn_validar_actividad |
 | 4 | corregir ejecución | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE | Los mismos datos de la ejecución | ActividadService.registrarEjecucion |
 | 5 | cancelar | ADMIN, RESP_INSTITUCIONAL,\n DOCENTE; Sistema | Motivo; el sistema, si es futura y se\n cierra el club o termina el curso | ActividadService.cancelar,\n CierreActividadesService |
