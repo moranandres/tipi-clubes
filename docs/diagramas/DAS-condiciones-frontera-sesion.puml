@@ -8,9 +8,7 @@ partition "Inicio de sesión (AuthService.login)" {
   if (¿La IP superó los intentos fallidos?\nLimitePorIp) then (sí)
     :429 con Retry-After;
     stop
-  else (no)
-  endif
-  if (¿La cuenta está bloqueada desde esa IP?\nBloqueoPorCuentaEIp) then (sí)
+  (no<U+00A0><U+00A0><U+00A0><U+00A0>) elseif (¿La cuenta está bloqueada desde esa IP?\nBloqueoPorCuentaEIp) then (sí)
     :429 con Retry-After;
     stop
   else (no)
@@ -19,8 +17,17 @@ partition "Inicio de sesión (AuthService.login)" {
   else (no)
     :Suma el fallo a la IP y a la cuenta
     y registra LOGIN_FALLIDO;
-    :401 con el mismo mensaje en todos los casos;
-    stop
+    if (¿Es el quinto fallo de la\ncuenta desde esa IP?) then (sí)
+      :Bloquea la cuenta para esa IP durante
+      15 minutos y, si la cuenta existe,
+      registra CUENTA_BLOQUEADA;
+      :429 con Retry-After;
+      stop
+    else (no)
+      :401 con el mismo mensaje
+      en todos los casos;
+      stop
+    endif
   endif
   :Registra LOGIN_EXITOSO y emite un JWT de 30 minutos;
   :El portal guarda el JWT en la cookie tipi_sesion
@@ -33,17 +40,34 @@ partition "Inicio de sesión (AuthService.login)" {
 }
 partition "Fin de la sesión" {
   switch (¿Qué la termina?)
-  case (Cerrar sesión)
+  case (<U+00A0>Cerrar sesión)
     :Guarda el jti en
     tokens_revocados;
-  case (Cerrar todas\no cambiar la clave)
+  case (<U+00A0>Cambiar la\n<U+00A0>contraseña)
     :Sube la versión de token
-    de la cuenta;
-  case (30 minutos)
+    y entrega un JWT nuevo
+    al equipo actual, que
+    sigue con la sesión
+    abierta. Los demás
+    equipos la pierden;
+  case (<U+00A0>Cerrar todas)
+    :Operación de la API
+    (POST /api/auth/cerrar-sesiones):
+    sube la versión de token
+    y termina todas las sesiones;
+  case (<U+00A0>Cambios en\n<U+00A0>la cuenta)
+    :Restablecer la contraseña
+    (por enlace o por el
+    Administrador), desactivar
+    la cuenta o cambiar su rol
+    o institución: sube la versión
+    de token y termina todas
+    las sesiones;
+  case (<U+00A0>30 minutos<U+00A0><U+00A0>)
     :El JWT vence;
   endswitch
-  :La siguiente petición con ese JWT recibe 401
-  y el portal vuelve a /login;
+  :La siguiente petición con un JWT que dejó de servir
+  recibe 401 y el portal vuelve a /login;
   stop
 }
 floating note right

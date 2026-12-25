@@ -185,7 +185,7 @@ node herramientas/diagramas/generar.mjs --salida herramientas/diagramas/salida
 
 ### Deuda técnica conocida
 
-Medido el 23 de diciembre de 2026 con `./mvnw verify` (Java 17, PostgreSQL 16.16 y una base de pruebas recién creada): 726 pruebas, 84,6 % de instrucciones, 84,6 % de líneas y 67,0 % de ramas.
+Medido el 24 de diciembre de 2026, en la versión 1.3.0, con `./mvnw verify` (Java 17, PostgreSQL 16.16 y una base de pruebas recién creada): 786 pruebas, 84,42 % de instrucciones, 83,99 % de líneas y 67,42 % de ramas. Los ciclos entre módulos y los avisos de SpotBugs que siguen se midieron el 23 de diciembre de 2026.
 
 **Ciclos entre módulos.** ArchUnit encuentra 68 ciclos entre los 30 módulos de `ec.edu.ups.tipi`. Los que participan en más ciclos son `clubes` (59), `proyectos` (54), `estudiantes` (51), `certificados` (44) y `evidencias` (33). Solo están medidos: ninguna regla los prohíbe todavía.
 
