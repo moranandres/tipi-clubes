@@ -172,6 +172,7 @@ jobs:
           cache-dependency-path: |
             web/package-lock.json
             herramientas/tipos-api/package-lock.json
+            docs/pruebas/sistema/package-lock.json
 
       - name: Comprobar los tipos generados de la API
         working-directory: herramientas/tipos-api
@@ -200,6 +201,14 @@ jobs:
       - name: Build
         working-directory: web
         run: npm run build
+
+      - name: Comprobar los guiones de prueba de sistema
+        working-directory: docs/pruebas/sistema
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run tipos
+          npm run listar
 
   imagenes:
     name: Imágenes

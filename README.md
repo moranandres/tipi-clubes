@@ -14,7 +14,7 @@ Sistema web multiinstitucional para administrar, monitorear y evaluar los clubes
 | `web/` | Frontend oficial con Next.js 16 (App Router, Cache Components) y Tailwind CSS 4. Es el único frontend del sistema. |
 | `herramientas/tipos-api/` | Descarga el documento OpenAPI del backend y genera `web/src/lib/api/tipos-api.d.ts`. |
 | `herramientas/diagramas/` | Valida los diagramas de `docs/diagramas/` y los exporta a SVG y PNG con PlantUML. |
-| `docs/` | Diagnóstico inicial, diagramas de arquitectura y de diseño detallado en PlantUML y catálogo de casos de uso (`docs/diagramas/`), scripts SQL de pruebas, el plan de carga (`docs/pruebas/carga/`), los planes de escaneo de seguridad (`docs/pruebas/seguridad/`) y los datos ficticios de demostración. |
+| `docs/` | Diagnóstico inicial, diagramas de arquitectura y de diseño detallado en PlantUML y catálogo de casos de uso (`docs/diagramas/`), scripts SQL de pruebas, el plan de carga (`docs/pruebas/carga/`), los planes de escaneo de seguridad (`docs/pruebas/seguridad/`), los guiones de prueba de sistema (`docs/pruebas/sistema/`) y los datos ficticios de demostración. |
 
 El antiguo frontend estático (`frontend/`, HTML + Bootstrap servido en el puerto 5500) se retiró en el Paso 4. Sus flujos de contraseña (cambio obligatorio de la clave temporal, recuperación y restablecimiento) viven ahora en `web/` en `/cambiar-clave`, `/recuperar` y `/restablecer`. Los enlaces antiguos `verificar-certificado.html` y `restablecer.html` redirigen a `/verificar` y `/restablecer`.
 
@@ -92,7 +92,7 @@ Los umbrales se comprueban solo en `verify`. Para el trabajo diario siguen dispo
 
 `./mvnw test` corre las pruebas (incluidas las reglas de capas) y genera el reporte de cobertura sin exigir el umbral. `./mvnw -DskipTests package` produce el `.jar` sin ejecutar ningún control; es lo que usa `backend/Dockerfile`.
 
-- 35 archivos de prueba levantan el contexto de Spring Boot con `@SpringBootTest`. Todos usan `@ActiveProfiles("test")`, salvo `ArranqueProduccionTest`, que comprueba el arranque con el perfil `prod` sobre la misma base `tipi_clubes_test`. `OrdenDelArranqueProduccionTest` arranca la aplicación por su cuenta con una configuración de producción no válida y comprueba que no llega a crear su esquema temporal en esa base. Las demás pruebas no necesitan la base de datos.
+- 37 archivos de prueba levantan el contexto de Spring Boot con `@SpringBootTest`. Todos usan `@ActiveProfiles("test")`, salvo `ArranqueProduccionTest`, que comprueba el arranque con el perfil `prod` sobre la misma base `tipi_clubes_test`. `OrdenDelArranqueProduccionTest` arranca la aplicación por su cuenta con una configuración de producción no válida y comprueba que no llega a crear su esquema temporal en esa base. Las demás pruebas no necesitan la base de datos.
 - Si SpotBugs no consigue analizar una clase, la construcción no falla: queda anotado en la línea `<Errors ... errors='0'>` de `spotbugsXml.xml`, que debe seguir en 0.
 - El perfil `test` fija la URL `jdbc:postgresql://localhost:5432/tipi_clubes_test`. El usuario y la clave toman `postgres` y la clave local por defecto, ajustables con `TIPI_TEST_DB_USERNAME` y `TIPI_TEST_DB_PASSWORD`.
 - `ProteccionBaseDePruebas` detiene cualquier contexto de prueba cuya base no termine en `_test`, incluso si alguien define `SPRING_DATASOURCE_URL` en la consola, antes de abrir la conexión.
@@ -135,7 +135,7 @@ Los defectos se registran con el formulario «Defecto» de GitHub. El repositori
 | Control | Qué comprueba | Equivalente en el equipo local |
 | --- | --- | --- |
 | Backend | `./mvnw verify` con Java 17 y una base PostgreSQL 16.16 nueva, sin pruebas omitidas y con `errors='0'` en `spotbugsXml.xml`. | `./mvnw verify` en `backend/` |
-| Web | Que `tipos-api.d.ts` corresponda a `openapi.json`, lint, tipos y build, con la versión de Node de `web/Dockerfile`. | `npm run generar` en `herramientas/tipos-api/` y los cuatro comandos de `web/` de la sección anterior |
+| Web | Que `tipos-api.d.ts` corresponda a `openapi.json`, lint, tipos y build, con la versión de Node de `web/Dockerfile`. También los tipos y la lista de los guiones de prueba de sistema, sin ejecutarlos. | `npm run generar` en `herramientas/tipos-api/`, los cuatro comandos de `web/` de la sección anterior y `npm run tipos` y `npm run listar` en `docs/pruebas/sistema/` |
 | Imágenes | Que `backend/Dockerfile` y `web/Dockerfile` se construyan desde cero. | `docker build backend` y `docker build web` |
 | Diagramas | Que los `.puml` no tengan errores de sintaxis y se puedan exportar a SVG y PNG. | `node herramientas/diagramas/generar.mjs --comprobar` |
 
@@ -258,6 +258,20 @@ Requisitos mínimos del servidor, medidos en un ensayo completo con `docker-comp
 
 La prueba de carga con JMeter está en `docs/pruebas/carga/tipi-carga.jmx` y los datos sintéticos en `docs/pruebas/datos_prueba_carga.sql`, que como todos los `docs/pruebas/datos_prueba_*.sql` solo se carga con `psql -v base_confirmada=<nombre de la base de ensayo>` y se niega a ejecutarse sobre `tipi_clubes` y `tipi_clubes_test` (la única excepción son los datos ficticios de demostración de la sección siguiente, que aceptan `tipi_clubes` solo con una confirmación explícita); el CSV de credenciales se genera con `docs/pruebas/carga/generar_credenciales.sql` y el plan se ejecuta en modo CLI (`jmeter -n -t tipi-carga.jmx -Jescenario=portal|api -Jcsv.dir=<carpeta del CSV> -l resultados.jtl -e -o informe`), siempre contra un proyecto de Compose de ensayo y nunca contra la base de producción.
 
+Los guiones de prueba de sistema están en `docs/pruebas/sistema/`: son casos del Plan de Pruebas escritos con Playwright, uno por caso, que llaman a la API y no abren ningún navegador. Se ejecutan contra un ensayo desechable de la versión 1.3.0 que monta `preparar-ensayo.ps1` con Docker y sus propios puertos (8443, 8088, 18080 y 18025), y se niegan a correr si la dirección no es local: nunca se usan contra producción. Las claves del ensayo se generan al azar y quedan solo en su carpeta, fuera del repositorio.
+
+```powershell
+cd docs/pruebas/sistema
+npm ci
+powershell -NoProfile -ExecutionPolicy Bypass -File .\preparar-ensayo.ps1 montar
+npm run casos
+npm run exclusivos
+npm run esperas
+powershell -NoProfile -ExecutionPolicy Bypass -File .\preparar-ensayo.ps1 retirar
+```
+
+`npm run casos` ejecuta los casos que pueden ir seguidos; `npx playwright test --grep "@ARQ-05"` o `--grep "CU-009-EE-1-PP-1"` elige un componente o un caso. `npm run exclusivos` cambia datos comunes, como el período vigente, y los restaura: va al final y sin otra corrida en marcha. `npm run esperas` espera de verdad los 15 minutos del bloqueo de una cuenta y puede ir en otra terminal junto a `npm run casos`. Cada caso deja su evidencia en JSON y la corrida, un `resultados.csv`, en `Documents\TIPI-evidencias-abet\pp\<fecha y hora>`; `TIPI_EVIDENCIAS` cambia esa carpeta y permite que los tres comandos compartan la misma. No se ejecutan entre las 23:30 y las 00:30, porque las fechas se calculan desde el día actual.
+
 El escaneo de seguridad con OWASP ZAP está en `docs/pruebas/seguridad/`: `zap-portal-publico.yaml` recorre el portal sin sesión, `zap-portal.yaml` el portal con la cuenta de un rol y `zap-api.yaml` la API con el contrato de `herramientas/tipos-api/openapi.json`. La cuenta, la clave, los destinos y los identificadores de ejemplo llegan en un archivo de variables guardado fuera del repositorio (`ZAP_USUARIO`, `ZAP_CLAVE`, `ZAP_PORTAL`, `ZAP_API`, `ZAP_CUENTAS_PROTEGIDAS` y los demás de la sección `vars` de cada plan); para escanear con otro rol solo cambia ese archivo. La dirección con la que ZAP comprueba la sesión (`pollUrl`) está escrita en el plan, porque ese campo no admite variables. El Caddyfile del ensayo añade `default_sni localhost`, ya que Java no envía el nombre del servidor cuando es `localhost`. ZAP entra en la red del contenedor `proxy` del ensayo, así que ve `https://localhost:8443` y `http://backend:8080` sin publicar más puertos:
 
 ```powershell
@@ -358,6 +372,7 @@ Todas las imágenes tienen versión y digest fijos: no cambian hasta que alguien
 | Acciones de GitHub | SHA de cada `uses` en `.github/workflows/integracion-continua.yml`, con la versión en el nombre del paso | Las versiones publicadas de cada acción y `git ls-remote --tags` |
 | Java 17 | `IMAGEN_JDK` e `IMAGEN_JRE` en `backend/Dockerfile` | Docker Hub (`eclipse-temurin`) |
 | PlantUML | `VERSION` y `SUMA_ESPERADA` en `herramientas/diagramas/generar.mjs` | Las versiones publicadas de PlantUML en GitHub |
+| Playwright y Mailpit de los guiones de prueba | `docs/pruebas/sistema/package.json` y `$ImagenCorreo` en `docs/pruebas/sistema/preparar-ensayo.ps1` | Las versiones publicadas de cada uno en GitHub y `npm audit` en `docs/pruebas/sistema/` |
 | OWASP ZAP | Versión y digest del comando de escaneo en este README | Las versiones publicadas de ZAP en GitHub; se actualiza antes de cada escaneo, no cada mes |
 | `pg_dump` 16 | `PG_DUMP_MINIMO` en `backend/Dockerfile` | La misma versión que `db` |
 | Next.js y React | `web/package.json` | `npm audit` y `npm outdated` en `web/` y `herramientas/tipos-api/` |
