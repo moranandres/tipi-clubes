@@ -1,0 +1,4292 @@
+[
+  {
+    "id": "CU-001-EE-2-PP-3",
+    "nombre": "La cuenta está inactiva",
+    "requerimientos": [
+      "GP-RF-02"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      401
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Ingresar con la contraseña correcta de la cuenta inactiva: POST /api/auth/login.",
+        "cuenta": "propia",
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 401
+      },
+      {
+        "numero": 2,
+        "texto": "Marina busca la acción LOGIN_FALLIDO del usuario iarboleda.cp001-2-3: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 401 y el mensaje «Usuario o contraseña incorrectos, o cuenta temporalmente no disponible.»: el mismo mensaje, sin decir que la cuenta está inactiva.",
+      "El paso 2 responde con el código 200 y un registro con el detalle «Cuenta inactiva»."
+    ]
+  },
+  {
+    "id": "CU-001-EE-2-PP-4",
+    "nombre": "Usuario o contraseña vacíos o con solo espacios, e identificador de 151 caracteres",
+    "requerimientos": [
+      "GP-RF-02"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Enviar el usuario vacío: POST /api/auth/login.",
+        "cuenta": null,
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Usuario con espacios: POST /api/auth/login.",
+        "cuenta": null,
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 400
+      },
+      {
+        "numero": 3,
+        "texto": "Enviar la contraseña vacía: POST /api/auth/login.",
+        "cuenta": null,
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 400
+      },
+      {
+        "numero": 4,
+        "texto": "Contraseña con espacios: POST /api/auth/login.",
+        "cuenta": null,
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 400
+      },
+      {
+        "numero": 5,
+        "texto": "Usuario de 151 caracteres: POST /api/auth/login.",
+        "cuenta": null,
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 400
+      }
+    ],
+    "resultadoEsperado": [
+      "Los pasos 1 y 2 responden con el código 400, el detalle «Datos inválidos.» y, en el campo identificador, «El usuario o correo es obligatorio».",
+      "Los pasos 3 y 4 responden con el código 400, el detalle «Datos inválidos.» y, en el campo password, «La contraseña es obligatoria».",
+      "El paso 5 responde con el código 400, el detalle «Datos inválidos.» y, en el campo identificador, «Máximo 150 caracteres».",
+      "Ninguna respuesta trae accessToken."
+    ]
+  },
+  {
+    "id": "CU-001-EE-2-PP-5",
+    "nombre": "Textos de inyección SQL en el usuario y en la contraseña",
+    "requerimientos": [
+      "GP-RF-02"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      401
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Enviar la inyección en el usuario: POST /api/auth/login.",
+        "cuenta": "nadia",
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 401
+      },
+      {
+        "numero": 2,
+        "texto": "Enviar la inyección que intenta borrar la tabla: POST /api/auth/login.",
+        "cuenta": "nadia",
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 401
+      },
+      {
+        "numero": 3,
+        "texto": "Enviar la inyección en la contraseña: POST /api/auth/login.",
+        "cuenta": "nadia",
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 401
+      },
+      {
+        "numero": 4,
+        "texto": "Marina vuelve a contar las cuentas: GET /api/usuarios.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/usuarios",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "Los pasos 1 a 3 responden con el código 401 y el mensaje «Usuario o contraseña incorrectos, o cuenta temporalmente no disponible.», el mismo de una credencial incorrecta.",
+      "El paso 4 responde con el código 200 y el mismo totalElementos que antes: los datos no cambian."
+    ]
+  },
+  {
+    "id": "CU-001-EE-3-PP-2",
+    "nombre": "Contraseña correcta después de cuatro fallos",
+    "requerimientos": [
+      "GP-RF-02"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Enviar cuatro veces seguidas la contraseña incorrecta: POST /api/auth/login.",
+        "cuenta": "propia",
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 401
+      },
+      {
+        "numero": 2,
+        "texto": "Ingresar con la contraseña correcta: POST /api/auth/login.",
+        "cuenta": "propia",
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Enviar otras cuatro veces la contraseña incorrecta: POST /api/auth/login.",
+        "cuenta": "propia",
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 401
+      },
+      {
+        "numero": 4,
+        "texto": "Ingresar de nuevo con la contraseña correcta: POST /api/auth/login.",
+        "cuenta": "propia",
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 401 en los cuatro intentos.",
+      "El paso 2 responde con el código 200 y la cuenta de fallos empieza de cero.",
+      "El paso 3 responde con el código 401 en los cuatro intentos y no 429, lo que confirma que los fallos anteriores ya no cuentan.",
+      "El paso 4 responde con el código 200 y abre la sesión."
+    ]
+  },
+  {
+    "id": "CU-001-EE-3-PP-3",
+    "nombre": "Contraseña correcta cuando pasan los 15 minutos del bloqueo",
+    "requerimientos": [
+      "GP-RF-02"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      429,
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 15,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Cuando han pasado 14 minutos del quinto intento, ingresar con la contraseña correcta: POST /api/auth/login.",
+        "cuenta": "propia",
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 429
+      },
+      {
+        "numero": 2,
+        "texto": "Esperar hasta que pasen 15 minutos y 5 segundos del quinto intento.",
+        "cuenta": null,
+        "metodo": null,
+        "ruta": null,
+        "http": null
+      },
+      {
+        "numero": 3,
+        "texto": "Ingresar otra vez con la contraseña correcta: POST /api/auth/login.",
+        "cuenta": "propia",
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 429 y el mensaje «Demasiados intentos con este usuario desde esta conexión. Espera [minutos que faltan]», que en este momento es 1 minuto.",
+      "El paso 3 responde con el código 200 y abre la sesión."
+    ]
+  },
+  {
+    "id": "CU-002-EE-3-PP-1",
+    "nombre": "Cambio rechazado por contraseña repetida",
+    "requerimientos": [
+      "GP-RF-06"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía pide cambiar su contraseña por la misma: POST /api/auth/cambiar-password.",
+        "cuenta": "propia",
+        "metodo": "POST",
+        "ruta": "/api/auth/cambiar-password",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta su cuenta con la sesión que ya tenía: GET /api/auth/me.",
+        "cuenta": "propia",
+        "metodo": "GET",
+        "ruta": "/api/auth/me",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «La contraseña nueva debe ser distinta de la actual.».",
+      "El paso 2 responde con el código 200: la sesión sigue abierta."
+    ]
+  },
+  {
+    "id": "CU-004-EE-1-PP-1",
+    "nombre": "Creación de la cuenta de un docente",
+    "requerimientos": [
+      "GP-RF-04",
+      "GP-RF-05"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina crea la cuenta de Iván: POST /api/usuarios.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/usuarios",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Busca la cuenta por el usuario iarboleda.cp004-1-1: GET /api/usuarios.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/usuarios",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Iván ingresa con la contraseña temporal: POST /api/auth/login.",
+        "cuenta": null,
+        "metodo": "POST",
+        "ruta": "/api/auth/login",
+        "http": 200
+      },
+      {
+        "numero": 4,
+        "texto": "Marina busca la acción USUARIO_CREADO con el número de la cuenta nueva: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la dirección de la cuenta nueva en la cabecera Location.",
+      "El paso 2 responde con el código 200 y una cuenta, activa, con el rol DOCENTE y la Práctica 01.",
+      "El paso 3 responde con el código 200 y debeCambiarPassword es true.",
+      "El paso 4 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-004-EE-2-PP-1",
+    "nombre": "Cuenta rechazada por usuario repetido",
+    "requerimientos": [
+      "GP-RF-05"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina crea una cuenta con el usuario de Lucía: POST /api/usuarios.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/usuarios",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Busca las cuentas por el correo repetido.004-2-1@practica.tipi.test: GET /api/usuarios.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/usuarios",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El nombre de usuario ya está en uso.».",
+      "El paso 2 responde con el código 200 y 0 cuentas."
+    ]
+  },
+  {
+    "id": "CU-004-EE-2-PP-2",
+    "nombre": "El correo electrónico pertenece a otra cuenta",
+    "requerimientos": [
+      "GP-RF-05"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina crea una cuenta con el correo que ya tiene otra: POST /api/usuarios.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/usuarios",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Busca las cuentas por el usuario otra.004-2-2: GET /api/usuarios.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/usuarios",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El correo electrónico ya está registrado.».",
+      "El paso 2 responde con el código 200 y 0 cuentas."
+    ]
+  },
+  {
+    "id": "CU-004-EE-2-PP-3",
+    "nombre": "El usuario solo cambia en mayúsculas o minúsculas",
+    "requerimientos": [
+      "GP-RF-05"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina crea una cuenta con el usuario LCordero: POST /api/usuarios.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/usuarios",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Busca las cuentas por el correo mayusculas.004-2-3@practica.tipi.test: GET /api/usuarios.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/usuarios",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El nombre de usuario ya está en uso.», porque la comparación no distingue mayúsculas de minúsculas.",
+      "El paso 2 responde con el código 200 y 0 cuentas. (Supuesto S-2)"
+    ]
+  },
+  {
+    "id": "CU-004-EE-3-PP-3",
+    "nombre": "Elige un rol que exige institución y no la indica",
+    "requerimientos": [
+      "GP-RF-04"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina cambia el rol sin indicar la institución: PUT /api/usuarios/{id}.",
+        "cuenta": "marina",
+        "metodo": "PUT",
+        "ruta": "/api/usuarios/{id}",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la cuenta: GET /api/usuarios/{id}.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/usuarios/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «El rol DOCENTE requiere una institución.».",
+      "El paso 2 responde con el código 200 y la cuenta conserva el rol CONSULTA."
+    ]
+  },
+  {
+    "id": "CU-004-EE-4-PP-1",
+    "nombre": "Desactivación rechazada del último administrador",
+    "requerimientos": [
+      "GP-RF-04",
+      "GP-RF-05"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      409
+    ],
+    "exclusivo": true,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Contar las cuentas activas con el rol ADMIN: GET /api/usuarios.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/usuarios",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Marina intenta desactivar su propia cuenta: PATCH /api/usuarios/{id}/estado.",
+        "cuenta": "marina",
+        "metodo": "PATCH",
+        "ruta": "/api/usuarios/{id}/estado",
+        "http": 409
+      },
+      {
+        "numero": 3,
+        "texto": "Consulta su cuenta: GET /api/auth/me.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auth/me",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y totalElementos es 1.",
+      "El paso 2 responde con el código 409 y el mensaje «Debe existir al menos un administrador activo.».",
+      "El paso 3 responde con el código 200: la cuenta sigue activa y Marina conserva su acceso."
+    ]
+  },
+  {
+    "id": "CU-004-EE-4-PP-2",
+    "nombre": "Marina intenta asignarle otro rol",
+    "requerimientos": [
+      "GP-RF-04"
+    ],
+    "componente": "ARQ-02",
+    "codigos": [
+      409
+    ],
+    "exclusivo": true,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina intenta asignarse otro rol: PUT /api/usuarios/{id}.",
+        "cuenta": "marina",
+        "metodo": "PUT",
+        "ruta": "/api/usuarios/{id}",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre su propia cuenta: GET /api/usuarios/{id}.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/usuarios/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Debe existir al menos un administrador activo.».",
+      "El paso 2 responde con el código 200 y el rol sigue siendo ADMIN."
+    ]
+  },
+  {
+    "id": "CU-005-EE-1-PP-1",
+    "nombre": "Consulta filtrada con detalle completo",
+    "requerimientos": [
+      "GP-RF-07"
+    ],
+    "componente": "ARQ-10",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina busca los cambios de la institución con todos los filtros: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Repite la búsqueda con desde y hasta en el día de ayer: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y la primera página, de la fecha más reciente a la más antigua: dos registros. El primero muestra el cambio de 042000002 a 042000003, la persona (mferrer) y la fecha.",
+      "El paso 2 responde con el código 200 y 0 registros."
+    ]
+  },
+  {
+    "id": "CU-005-EE-3-PP-2",
+    "nombre": "Consulta de la auditoría sin iniciar sesión",
+    "requerimientos": [
+      "GP-RF-07"
+    ],
+    "componente": "ARQ-10",
+    "codigos": [
+      401
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Pedir la auditoría sin iniciar sesión: GET /api/auditoria.",
+        "cuenta": "nadia",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 401
+      },
+      {
+        "numero": 2,
+        "texto": "Abrir /portal/auditoria en el navegador.",
+        "cuenta": "nadia",
+        "metodo": null,
+        "ruta": null,
+        "http": null
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 401, sin contenido: no hay datos de la auditoría.",
+      "El portal abre la página de ingreso."
+    ]
+  },
+  {
+    "id": "CU-006-EE-1-PP-1",
+    "nombre": "Registro de una institución adherida",
+    "requerimientos": [
+      "GP-RF-08",
+      "GP-RF-09"
+    ],
+    "componente": "ARQ-03",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina registra la institución: POST /api/instituciones.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/instituciones",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "La busca por su nombre: GET /api/instituciones.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/instituciones",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Busca la acción INSTITUCION_CREADA con el número de la institución: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la dirección de la institución nueva en la cabecera Location.",
+      "El paso 2 responde con el código 200 y una institución, con el estado ADHERIDA y la fecha de ayer.",
+      "El paso 3 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-006-EE-1-PP-2",
+    "nombre": "Código AMIE con menos o más caracteres, o sin la letra",
+    "requerimientos": [
+      "GP-RF-08"
+    ],
+    "componente": "ARQ-03",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina registra la institución con el AMIE de siete caracteres: POST /api/instituciones.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/instituciones",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Repite el registro con el de nueve: POST /api/instituciones.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/instituciones",
+        "http": 400
+      },
+      {
+        "numero": 3,
+        "texto": "Repite el registro con el que no tiene letra: POST /api/instituciones.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/instituciones",
+        "http": 400
+      },
+      {
+        "numero": 4,
+        "texto": "Busca la institución por su nombre: GET /api/instituciones.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/instituciones",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "Los pasos 1 a 3 responden con el código 400, el detalle «Datos inválidos.» y, en el campo codigoAmie, «Formato de AMIE inválido (ejemplo: 09H00001)».",
+      "El paso 4 responde con el código 200 y 0 instituciones."
+    ]
+  },
+  {
+    "id": "CU-006-EE-2-PP-1",
+    "nombre": "Registro rechazado por código AMIE repetido",
+    "requerimientos": [
+      "GP-RF-08"
+    ],
+    "componente": "ARQ-03",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina registra otra institución con el código de la Práctica 01: POST /api/instituciones.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/instituciones",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Busca la institución por el nombre Unidad Educativa de Ensayo CP 006-2-1: GET /api/instituciones.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/instituciones",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Busca el código 09H99801: GET /api/instituciones.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/instituciones",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Ya existe una institución con el código AMIE 09H99801.».",
+      "El paso 2 responde con el código 200 y 0 instituciones.",
+      "El paso 3 responde con el código 200 y solo la Práctica 01, sin cambios."
+    ]
+  },
+  {
+    "id": "CU-008-EE-1-PP-1",
+    "nombre": "Registro de un docente con su cuenta",
+    "requerimientos": [
+      "GP-RF-26"
+    ],
+    "componente": "ARQ-03",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena consulta las cuentas que se pueden vincular en su institución: GET /api/docentes/cuentas-disponibles.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/docentes/cuentas-disponibles",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Registra al docente con esa cuenta: POST /api/docentes.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/docentes",
+        "http": 201
+      },
+      {
+        "numero": 3,
+        "texto": "Busca al docente por Arboleda 008-1-1: GET /api/docentes.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/docentes",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y la lista incluye iarboleda.cp008-1-1.",
+      "El paso 2 responde con el código 201 y la dirección del docente nuevo en la cabecera Location.",
+      "El paso 3 responde con el código 200 y un docente activo, vinculado con esa cuenta."
+    ]
+  },
+  {
+    "id": "CU-008-EE-2-PP-1",
+    "nombre": "Vínculo rechazado por cuenta ocupada",
+    "requerimientos": [
+      "GP-RF-26"
+    ],
+    "componente": "ARQ-03",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena vincula al docente 008-2-1 con la cuenta de Lucía: PUT /api/docentes/{id}.",
+        "cuenta": "elena",
+        "metodo": "PUT",
+        "ruta": "/api/docentes/{id}",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el registro del docente 008-2-1: GET /api/docentes/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/docentes/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El usuario ya está vinculado a otro docente.».",
+      "El paso 2 responde con el código 200 y sigue sin cuenta. El registro de Lucía conserva la suya."
+    ]
+  },
+  {
+    "id": "CU-008-EE-3-PP-1",
+    "nombre": "Desactivación rechazada de un docente con clubes",
+    "requerimientos": [
+      "GP-RF-26"
+    ],
+    "componente": "ARQ-03",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena desactiva al docente: PATCH /api/docentes/{id}/estado.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/docentes/{id}/estado",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre su registro: GET /api/docentes/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/docentes/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El docente es responsable de clubes que no están cerrados. Reasigne o cierre esos clubes primero.».",
+      "El paso 2 responde con el código 200 y el docente sigue activo; su club lo conserva como coordinador."
+    ]
+  },
+  {
+    "id": "CU-008-EE-4-PP-1",
+    "nombre": "Cambio del período académico vigente",
+    "requerimientos": [
+      "GP-RF-26"
+    ],
+    "componente": "ARQ-03",
+    "codigos": [
+      200
+    ],
+    "exclusivo": true,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina activa el período nuevo: PATCH /api/periodos/{id}/activar.",
+        "cuenta": "marina",
+        "metodo": "PATCH",
+        "ruta": "/api/periodos/{id}/activar",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta la lista de períodos: GET /api/periodos.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/periodos",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Busca la acción PERIODO_ACTIVADO con el número del período: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y activo es true.",
+      "El paso 2 responde con el código 200 y la lista muestra un solo período activo, «Período de ensayo CP 008-4-1». El Período de práctica SUS está inactivo.",
+      "El paso 3 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-008-EE-5-PP-1",
+    "nombre": "Período rechazado por nombre repetido",
+    "requerimientos": [
+      "GP-RF-26"
+    ],
+    "componente": "ARQ-03",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina registra un período con el mismo nombre: POST /api/periodos.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/periodos",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Repite el registro con el nombre en mayúsculas: POST /api/periodos.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/periodos",
+        "http": 409
+      },
+      {
+        "numero": 3,
+        "texto": "Cuenta los períodos: GET /api/periodos.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/periodos",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "Los pasos 1 y 2 responden con el código 409 y el mensaje «Ya existe un período con ese nombre.».",
+      "El paso 3 responde con el código 200 y hay los mismos períodos que antes. (Supuesto S-2)"
+    ]
+  },
+  {
+    "id": "CU-008-EE-5-PP-2",
+    "nombre": "La fecha de fin no es posterior a la de inicio",
+    "requerimientos": [
+      "GP-RF-26"
+    ],
+    "componente": "ARQ-03",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina registra el período que termina el día en que empieza: POST /api/periodos.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/periodos",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Repite el registro con el fin anterior al inicio: POST /api/periodos.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/periodos",
+        "http": 400
+      },
+      {
+        "numero": 3,
+        "texto": "Busca el nombre en la lista: GET /api/periodos.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/periodos",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "Los pasos 1 y 2 responden con el código 400 y el mensaje «La fecha de fin debe ser posterior a la fecha de inicio.».",
+      "El paso 3 responde con el código 200 y el período no aparece."
+    ]
+  },
+  {
+    "id": "CU-009-EE-1-PP-1",
+    "nombre": "Creación del club de robótica",
+    "requerimientos": [
+      "GP-RF-13",
+      "GP-RF-14"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena crea el club: POST /api/clubes.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/clubes",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el club: GET /api/clubes/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción CLUB_CREADO con el número del club: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la dirección del club nuevo en la cabecera Location.",
+      "El paso 2 responde con el código 200, en estado PLANIFICADO, coordinado por Lucía, con 25 cupos y sin integrantes.",
+      "El paso 3 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-009-EE-1-PP-2",
+    "nombre": "Cupo del club de 0, 1, 500 y 501",
+    "requerimientos": [
+      "GP-RF-13"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      201,
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena crea el club a: POST /api/clubes.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/clubes",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Crea el club b: POST /api/clubes.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/clubes",
+        "http": 201
+      },
+      {
+        "numero": 3,
+        "texto": "Crea el club c: POST /api/clubes.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/clubes",
+        "http": 201
+      },
+      {
+        "numero": 4,
+        "texto": "Crea el club d: POST /api/clubes.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/clubes",
+        "http": 400
+      },
+      {
+        "numero": 5,
+        "texto": "Busca por Club de ensayo CP 009-1-2: GET /api/clubes.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400, el detalle «Datos inválidos.» y, en el campo cupoMaximo, «El cupo mínimo es 1».",
+      "Los pasos 2 y 3 responden con el código 201.",
+      "El paso 4 responde con el código 400, el detalle «Datos inválidos.» y, en el campo cupoMaximo, «El cupo máximo permitido es 500».",
+      "El paso 5 responde con el código 200 y dos clubes: b y c."
+    ]
+  },
+  {
+    "id": "CU-009-EE-2-PP-1",
+    "nombre": "Creación rechazada por nombre repetido",
+    "requerimientos": [
+      "GP-RF-13"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena crea otro club con el nombre en mayúsculas: POST /api/clubes.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/clubes",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Busca los clubes por Club de ensayo CP 009-2-1: GET /api/clubes.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Ya existe un club con ese nombre en la institución y el período indicados.».",
+      "El paso 2 responde con el código 200 y un solo club, el que ya existía. (Supuesto S-2)"
+    ]
+  },
+  {
+    "id": "CU-009-EE-4-PP-1",
+    "nombre": "Cambio del cupo de un club",
+    "requerimientos": [
+      "GP-RF-14"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena cambia el cupo del club: PUT /api/clubes/{id}.",
+        "cuenta": "elena",
+        "metodo": "PUT",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Vuelve a abrir el club: GET /api/clubes/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción CLUB_ACTUALIZADO con el número del club: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y el cupo es 7.",
+      "El paso 2 responde con el código 200 y el club muestra un cupo disponible, con 6 integrantes.",
+      "El paso 3 responde con el código 200 y un registro con el cupo anterior, 25, y el nuevo, 7."
+    ]
+  },
+  {
+    "id": "CU-009-EE-5-PP-1",
+    "nombre": "Cupo rechazado por ser menor que los integrantes",
+    "requerimientos": [
+      "GP-RF-14"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena baja el cupo a 5: PUT /api/clubes/{id}.",
+        "cuenta": "elena",
+        "metodo": "PUT",
+        "ruta": "/api/clubes/{id}",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Vuelve a abrir el club: GET /api/clubes/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El cupo máximo no puede ser menor que los integrantes activos actuales (6).».",
+      "El paso 2 responde con el código 200 y el cupo sigue siendo 25."
+    ]
+  },
+  {
+    "id": "CU-009-EE-5-PP-2",
+    "nombre": "El club está cerrado",
+    "requerimientos": [
+      "GP-RF-14"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena cambia el cupo del club cerrado: PUT /api/clubes/{id}.",
+        "cuenta": "elena",
+        "metodo": "PUT",
+        "ruta": "/api/clubes/{id}",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Vuelve a abrir el club: GET /api/clubes/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El club está cerrado; un administrador debe reabrirlo para modificarlo.».",
+      "El paso 2 responde con el código 200, en estado CERRADO y con 25 cupos."
+    ]
+  },
+  {
+    "id": "CU-010-EE-1-PP-1",
+    "nombre": "Activación de un club planificado",
+    "requerimientos": [
+      "GP-RF-17"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena activa el club: PATCH /api/clubes/{id}/estado.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/clubes/{id}/estado",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta el historial de estados: GET /api/clubes/{id}/historial-estado.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}/historial-estado",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción CLUB_ESTADO_CAMBIADO con el número del club: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y el estado es ACTIVO.",
+      "El paso 2 responde con el código 200 y el último cambio va de PLANIFICADO a ACTIVO, con la fecha de hoy y el nombre de Elena.",
+      "El paso 3 responde con el código 200 y un registro: el sistema registra CLUB_ESTADO_CAMBIADO en la auditoría."
+    ]
+  },
+  {
+    "id": "CU-010-EE-2-PP-1",
+    "nombre": "Cambio de estado no permitido",
+    "requerimientos": [
+      "GP-RF-17"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena pide devolver el club a Planificado: PATCH /api/clubes/{id}/estado.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/clubes/{id}/estado",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta el historial de estados: GET /api/clubes/{id}/historial-estado.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}/historial-estado",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Transición de estado no permitida: ACTIVO -> PLANIFICADO.».",
+      "El paso 2 responde con el código 200 y hay los mismos cambios que antes."
+    ]
+  },
+  {
+    "id": "CU-010-EE-2-PP-2",
+    "nombre": "Se pide el estado que el club ya tiene",
+    "requerimientos": [
+      "GP-RF-17"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena pide el estado que el club ya tiene: PATCH /api/clubes/{id}/estado.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/clubes/{id}/estado",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el club: GET /api/clubes/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El club ya se encuentra en el estado indicado.».",
+      "El paso 2 responde con el código 200 y el estado sigue siendo ACTIVO."
+    ]
+  },
+  {
+    "id": "CU-010-EE-3-PP-2",
+    "nombre": "Cierra el club sin escribir el motivo",
+    "requerimientos": [
+      "GP-RF-17"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena cierra el club con solo espacios en el motivo: PATCH /api/clubes/{id}/estado.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/clubes/{id}/estado",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el club: GET /api/clubes/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «Debe indicar el motivo del cambio de estado.».",
+      "El paso 2 responde con el código 200 y el estado sigue siendo ACTIVO."
+    ]
+  },
+  {
+    "id": "CU-010-EE-5-PP-1",
+    "nombre": "Reapertura rechazada al responsable institucional",
+    "requerimientos": [
+      "GP-RF-17"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      403
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena intenta reabrir el club: PATCH /api/clubes/{id}/estado.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/clubes/{id}/estado",
+        "http": 403
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el club: GET /api/clubes/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 403 y el mensaje «Solo un administrador puede reabrir un club cerrado.».",
+      "El paso 2 responde con el código 200 y el estado sigue siendo CERRADO."
+    ]
+  },
+  {
+    "id": "CU-011-EE-1-PP-1",
+    "nombre": "Creación de un curso presencial",
+    "requerimientos": [
+      "GP-RF-27"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena crea el curso: POST /api/cursos.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/cursos",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el curso: GET /api/cursos/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/cursos/{id}",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción CURSO_CREADO con el número del curso: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la dirección del curso nuevo en la cabecera Location.",
+      "El paso 2 responde con el código 200, en estado PLANIFICADO, con 15 cupos y sin horarios.",
+      "El paso 3 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-011-EE-2-PP-1",
+    "nombre": "Curso rechazado por nombre repetido",
+    "requerimientos": [
+      "GP-RF-27"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena crea otro curso con el mismo nombre: POST /api/cursos.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/cursos",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta los cursos del club: GET /api/cursos.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/cursos",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Ya existe un curso con ese nombre en el club.».",
+      "El paso 2 responde con el código 200 y un solo curso."
+    ]
+  },
+  {
+    "id": "CU-011-EE-3-PP-1",
+    "nombre": "Horario agregado con advertencia de coincidencia",
+    "requerimientos": [
+      "GP-RF-27"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena agrega el horario al curso B: POST /api/cursos/{cursoId}/horarios.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/cursos/{cursoId}/horarios",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el curso B: GET /api/cursos/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/cursos/{id}",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción HORARIO_CREADO de hoy: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la advertencia «Se cruza con el curso «Curso de ensayo CP 011-3-1 A» del mismo club (Viernes 14:00–15:30).».",
+      "El paso 2 responde con el código 200 y el curso tiene el horario del viernes de 15:00 a 16:30.",
+      "El paso 3 responde con el código 200 y aparece el registro del horario nuevo."
+    ]
+  },
+  {
+    "id": "CU-011-EE-3-PP-2",
+    "nombre": "Horario con la hora de fin igual a la de inicio, y de 14, 15, 360 y 361 minutos",
+    "requerimientos": [
+      "GP-RF-27"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      201,
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena agrega el horario de 0 minutos: POST /api/cursos/{cursoId}/horarios.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/cursos/{cursoId}/horarios",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Agrega el de 14 minutos: POST /api/cursos/{cursoId}/horarios.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/cursos/{cursoId}/horarios",
+        "http": 400
+      },
+      {
+        "numero": 3,
+        "texto": "Agrega el de 15 minutos: POST /api/cursos/{cursoId}/horarios.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/cursos/{cursoId}/horarios",
+        "http": 201
+      },
+      {
+        "numero": 4,
+        "texto": "Agrega el de 360 minutos: POST /api/cursos/{cursoId}/horarios.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/cursos/{cursoId}/horarios",
+        "http": 201
+      },
+      {
+        "numero": 5,
+        "texto": "Agrega el de 361 minutos: POST /api/cursos/{cursoId}/horarios.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/cursos/{cursoId}/horarios",
+        "http": 400
+      },
+      {
+        "numero": 6,
+        "texto": "Abre el curso: GET /api/cursos/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/cursos/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «La hora de fin debe ser posterior a la hora de inicio.».",
+      "Los pasos 2 y 5 responden con el código 400 y el mensaje «Cada sesión debe durar entre 15 minutos y 6 horas.».",
+      "Los pasos 3 y 4 responden con el código 201 y el horario se guarda.",
+      "El paso 6 responde con el código 200 y dos horarios, el del miércoles y el del jueves."
+    ]
+  },
+  {
+    "id": "CU-011-EE-4-PP-1",
+    "nombre": "Horario rechazado por cruce en el mismo curso",
+    "requerimientos": [
+      "GP-RF-27"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena agrega otra sesión el viernes: POST /api/cursos/{cursoId}/horarios.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/cursos/{cursoId}/horarios",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el curso: GET /api/cursos/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/cursos/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El horario se cruza con otro horario del mismo curso.».",
+      "El paso 2 responde con el código 200 y conserva solo el horario de 14:00 a 15:30."
+    ]
+  },
+  {
+    "id": "CU-011-EE-4-PP-2",
+    "nombre": "El horario se cruza con otro curso en el que ya está inscrito uno de sus estudiantes",
+    "requerimientos": [
+      "GP-RF-27"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena agrega el horario del martes al curso B: POST /api/cursos/{cursoId}/horarios.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/cursos/{cursoId}/horarios",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el curso B: GET /api/cursos/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/cursos/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y un mensaje que empieza con «El cambio produce un cruce de horario para el estudiante [código interno], que también está inscrito en el curso [curso]» y nombra a «Curso de ensayo CP 011-4-2 A».",
+      "El paso 2 responde con el código 200 y conserva solo el horario del jueves."
+    ]
+  },
+  {
+    "id": "CU-011-EE-5-PP-1",
+    "nombre": "Eliminación rechazada de un curso en marcha",
+    "requerimientos": [
+      "GP-RF-27"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena elimina el curso: DELETE /api/cursos/{id}.",
+        "cuenta": "elena",
+        "metodo": "DELETE",
+        "ruta": "/api/cursos/{id}",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta los participantes: GET /api/cursos/{cursoId}/participantes.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/cursos/{cursoId}/participantes",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Solo se pueden eliminar cursos planificados. Si el curso ya inició, cancélelo.».",
+      "El paso 2 responde con el código 200 y los dos estudiantes siguen inscritos."
+    ]
+  },
+  {
+    "id": "CU-011-EE-5-PP-2",
+    "nombre": "El curso está planificado, pero tiene una inscripción o una solicitud",
+    "requerimientos": [
+      "GP-RF-27"
+    ],
+    "componente": "ARQ-04",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena elimina el curso: DELETE /api/cursos/{id}.",
+        "cuenta": "elena",
+        "metodo": "DELETE",
+        "ruta": "/api/cursos/{id}",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el curso: GET /api/cursos/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/cursos/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El curso tiene inscripciones o solicitudes registradas y no se puede eliminar. Cancélelo.».",
+      "El paso 2 responde con el código 200 y el curso sigue PLANIFICADO."
+    ]
+  },
+  {
+    "id": "CU-012-EE-1-PP-1",
+    "nombre": "Registro de una estudiante nueva",
+    "requerimientos": [
+      "GP-RF-25"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra a la estudiante: POST /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/estudiantes",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "La busca por sus apellidos: GET /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/estudiantes",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Consulta sus autorizaciones: GET /api/estudiantes/{estudianteId}/autorizaciones.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/estudiantes/{estudianteId}/autorizaciones",
+        "http": 200
+      },
+      {
+        "numero": 4,
+        "texto": "Marina busca la acción ESTUDIANTE_CREADO con el número de la estudiante: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la dirección de la ficha nueva en la cabecera Location. La respuesta trae el código interno.",
+      "El paso 2 responde con el código 200 y una estudiante, en 8.º EGB y en estado ACTIVO.",
+      "El paso 3 responde con el código 200 y dos autorizaciones PENDIENTE: PARTICIPACION y USO_IMAGEN.",
+      "El paso 4 responde con el código 200 y un registro con el código interno, sin nombres ni apellidos."
+    ]
+  },
+  {
+    "id": "CU-012-EE-1-PP-2",
+    "nombre": "Nombres vacíos, con números o etiquetas HTML, y de 100 y 101 caracteres",
+    "requerimientos": [
+      "GP-RF-25"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      201,
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra los nombres vacíos: POST /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/estudiantes",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Registra los nombres con números: POST /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/estudiantes",
+        "http": 400
+      },
+      {
+        "numero": 3,
+        "texto": "Registra los nombres con etiquetas HTML: POST /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/estudiantes",
+        "http": 400
+      },
+      {
+        "numero": 4,
+        "texto": "Registra los nombres de 100 caracteres: POST /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/estudiantes",
+        "http": 201
+      },
+      {
+        "numero": 5,
+        "texto": "Registra los nombres de 101 caracteres: POST /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/estudiantes",
+        "http": 400
+      },
+      {
+        "numero": 6,
+        "texto": "Busca por los apellidos Erazo Jácome: GET /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/estudiantes",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400, el detalle «Datos inválidos.» y, en el campo nombres, «Los nombres son obligatorios».",
+      "Los pasos 2 y 3 responden con el código 400, el detalle «Datos inválidos.» y, en el campo nombres, «Solo se admiten letras, tildes, espacios, apóstrofo, punto y guion».",
+      "El paso 4 responde con el código 201 y el estudiante se guarda.",
+      "El paso 5 responde con el código 400, el detalle «Datos inválidos.» y, en el campo nombres, «Máximo 100 caracteres».",
+      "El paso 6 responde con el código 200 y un solo estudiante, el de 100 caracteres."
+    ]
+  },
+  {
+    "id": "CU-012-EE-3-PP-1",
+    "nombre": "Aviso por estudiante con el mismo nombre",
+    "requerimientos": [
+      "GP-RF-25"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra a otro estudiante con el mismo nombre: POST /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/estudiantes",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Busca por los apellidos Freire Ordóñez: GET /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/estudiantes",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Ya existe un estudiante con los mismos nombres y apellidos en esta institución. Verifique que no sea la misma persona; si se trata de otro estudiante, confirme el registro.».",
+      "El paso 2 responde con el código 200 y un solo estudiante."
+    ]
+  },
+  {
+    "id": "CU-012-EE-3-PP-2",
+    "nombre": "Es otra persona y Lucía confirma el registro",
+    "requerimientos": [
+      "GP-RF-25"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía confirma que es otra persona y la registra: POST /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/estudiantes",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Busca por los apellidos Loor Bermeo: GET /api/estudiantes.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/estudiantes",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y un código interno distinto del anotado.",
+      "El paso 2 responde con el código 200 y dos estudiantes."
+    ]
+  },
+  {
+    "id": "CU-012-EE-4-PP-1",
+    "nombre": "Eliminación rechazada de una estudiante con historial",
+    "requerimientos": [
+      "GP-RF-25"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena elimina el registro de la estudiante: DELETE /api/estudiantes/{id}.",
+        "cuenta": "elena",
+        "metodo": "DELETE",
+        "ruta": "/api/estudiantes/{id}",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las inscripciones de la estudiante: GET /api/inscripciones.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/inscripciones",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El estudiante tiene registros vinculados (inscripciones, solicitudes, participaciones o certificados). No se puede eliminar; cambie su estado a Retirado o Egresado, o anonimice sus datos personales.».",
+      "El paso 2 responde con el código 200 y su inscripción sigue ACTIVA."
+    ]
+  },
+  {
+    "id": "CU-013-EE-4-PP-2",
+    "nombre": "El documento pesa más de 5 MB",
+    "requerimientos": [
+      "GP-RF-25"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      413
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía carga el archivo: POST /api/estudiantes/{estudianteId}/autorizaciones/{tipo}/documento.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/estudiantes/{estudianteId}/autorizaciones/{tipo}/documento",
+        "http": 413
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las autorizaciones: GET /api/estudiantes/{estudianteId}/autorizaciones.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/estudiantes/{estudianteId}/autorizaciones",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 413 y el mensaje «El archivo supera el tamaño máximo permitido de 5 MB.».",
+      "El paso 2 responde con el código 200 y la autorización sigue PENDIENTE y sin documento."
+    ]
+  },
+  {
+    "id": "CU-013-EE-5-PP-1",
+    "nombre": "Revocación con aviso de inscripción activa",
+    "requerimientos": [
+      "GP-RF-25"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía revoca la autorización: PUT /api/estudiantes/{estudianteId}/autorizaciones/{tipo}.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/estudiantes/{estudianteId}/autorizaciones/{tipo}",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las inscripciones del estudiante: GET /api/inscripciones.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/inscripciones",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y el aviso «La autorización quedó revocada. El estudiante tiene 1 inscripción(es) activa(s) en clubes que deben tramitarse como retiro.».",
+      "El paso 2 responde con el código 200 y su inscripción sigue ACTIVA: la revocación no lo retira del club."
+    ]
+  },
+  {
+    "id": "CU-013-EE-5-PP-2",
+    "nombre": "Revoca sin escribir la observación",
+    "requerimientos": [
+      "GP-RF-25"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía revoca sin escribir la observación: PUT /api/estudiantes/{estudianteId}/autorizaciones/{tipo}.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/estudiantes/{estudianteId}/autorizaciones/{tipo}",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las autorizaciones: GET /api/estudiantes/{estudianteId}/autorizaciones.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/estudiantes/{estudianteId}/autorizaciones",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «Indique en la observación el motivo de la revocación.».",
+      "El paso 2 responde con el código 200 y el estado sigue siendo OTORGADA."
+    ]
+  },
+  {
+    "id": "CU-014-EE-1-PP-1",
+    "nombre": "Solicitud registrada para club y curso",
+    "requerimientos": [
+      "GP-RF-15"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra la solicitud: POST /api/solicitudes-inscripcion.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/solicitudes-inscripcion",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el club: GET /api/clubes/{id}.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción SOLICITUD_INSCRIPCION_CREADA con el número de la solicitud: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la dirección de la solicitud en la cabecera Location. El estado es PENDIENTE y no hay advertencias.",
+      "El paso 2 responde con el código 200 y el club sigue sin integrantes.",
+      "El paso 3 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-014-EE-2-PP-1",
+    "nombre": "Solicitud rechazada por repetida",
+    "requerimientos": [
+      "GP-RF-15"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra otra solicitud igual: POST /api/solicitudes-inscripcion.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/solicitudes-inscripcion",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las solicitudes del estudiante: GET /api/solicitudes-inscripcion.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/solicitudes-inscripcion",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El estudiante ya tiene una solicitud pendiente o en revisión para este club.».",
+      "El paso 2 responde con el código 200 y una sola solicitud, PENDIENTE."
+    ]
+  },
+  {
+    "id": "CU-014-EE-4-PP-1",
+    "nombre": "Solicitud guardada con advertencia",
+    "requerimientos": [
+      "GP-RF-15"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Ismael registra la solicitud: POST /api/solicitudes-inscripcion.",
+        "cuenta": "ismael",
+        "metodo": "POST",
+        "ruta": "/api/solicitudes-inscripcion",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la solicitud: GET /api/solicitudes-inscripcion/{id}.",
+        "cuenta": "ismael",
+        "metodo": "GET",
+        "ruta": "/api/solicitudes-inscripcion/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la advertencia «El estudiante aún no tiene la autorización de participación otorgada; sin ella la solicitud no podrá aprobarse.».",
+      "El paso 2 responde con el código 200 y el estado es PENDIENTE."
+    ]
+  },
+  {
+    "id": "CU-014-EE-4-PP-2",
+    "nombre": "El club no tiene cupos",
+    "requerimientos": [
+      "GP-RF-15"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra la solicitud para el club lleno: POST /api/solicitudes-inscripcion.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/solicitudes-inscripcion",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el club: GET /api/clubes/{id}.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la advertencia «El club no tiene cupos disponibles en este momento.».",
+      "El paso 2 responde con el código 200 y el club sigue con 1 integrante."
+    ]
+  },
+  {
+    "id": "CU-014-EE-4-PP-3",
+    "nombre": "El horario del curso se cruza con otro del estudiante",
+    "requerimientos": [
+      "GP-RF-15"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra la solicitud para el curso B: POST /api/solicitudes-inscripcion.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/solicitudes-inscripcion",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la solicitud: GET /api/solicitudes-inscripcion/{id}.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/solicitudes-inscripcion/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y una advertencia que nombra el otro curso: «El horario del curso se cruza con el curso [curso y horario] en el que el estudiante ya está inscrito.». La parte variable incluye «Curso de ensayo CP 014-4-3 A».",
+      "El paso 2 responde con el código 200 y el estado es PENDIENTE."
+    ]
+  },
+  {
+    "id": "CU-015-EE-1-PP-1",
+    "nombre": "Aprobación con cupo disponible",
+    "requerimientos": [
+      "GP-RF-15",
+      "GP-RF-16"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena toma la solicitud en revisión: PATCH /api/solicitudes-inscripcion/{id}/revision.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/solicitudes-inscripcion/{id}/revision",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Revisa los controles: GET /api/solicitudes-inscripcion/{id}/verificacion.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/solicitudes-inscripcion/{id}/verificacion",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Aprueba la solicitud: PATCH /api/solicitudes-inscripcion/{id}/aprobacion.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/solicitudes-inscripcion/{id}/aprobacion",
+        "http": 200
+      },
+      {
+        "numero": 4,
+        "texto": "Abre el club: GET /api/clubes/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      },
+      {
+        "numero": 5,
+        "texto": "Marina busca la acción SOLICITUD_INSCRIPCION_APROBADA de hoy: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y el estado es EN_REVISION.",
+      "El paso 2 responde con el código 200, aprobable es true y el control del club dice «Quedan 13 de 25 cupos.».",
+      "El paso 3 responde con el código 200 y el estado es APROBADA.",
+      "El paso 4 responde con el código 200 y el club pasa de 12 a 13 integrantes activos.",
+      "El paso 5 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-015-EE-3-PP-1",
+    "nombre": "Resolución rechazada a quien registró la solicitud",
+    "requerimientos": [
+      "GP-RF-15"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena aprueba la solicitud que ella registró: PATCH /api/solicitudes-inscripcion/{id}/aprobacion.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/solicitudes-inscripcion/{id}/aprobacion",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la solicitud: GET /api/solicitudes-inscripcion/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/solicitudes-inscripcion/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Quien registró la solicitud no puede aprobarla ni rechazarla.».",
+      "El paso 2 responde con el código 200 y el estado sigue siendo EN_REVISION."
+    ]
+  },
+  {
+    "id": "CU-015-EE-3-PP-2",
+    "nombre": "Elena intenta tomar en revisión su propia solicitud",
+    "requerimientos": [
+      "GP-RF-15"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena toma en revisión su propia solicitud: PATCH /api/solicitudes-inscripcion/{id}/revision.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/solicitudes-inscripcion/{id}/revision",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la solicitud: GET /api/solicitudes-inscripcion/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/solicitudes-inscripcion/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Quien registró la solicitud no puede tomarla en revisión.».",
+      "El paso 2 responde con el código 200 y el estado sigue siendo PENDIENTE."
+    ]
+  },
+  {
+    "id": "CU-015-EE-4-PP-1",
+    "nombre": "Rechazo de una solicitud con su motivo",
+    "requerimientos": [
+      "GP-RF-15"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena rechaza la solicitud: PATCH /api/solicitudes-inscripcion/{id}/rechazo.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/solicitudes-inscripcion/{id}/rechazo",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las inscripciones del estudiante: GET /api/inscripciones.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/inscripciones",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción SOLICITUD_INSCRIPCION_RECHAZADA con el número de la solicitud: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200, el estado es RECHAZADA y se ven el motivo y Elena como quien resolvió.",
+      "El paso 2 responde con el código 200 y 0 inscripciones.",
+      "El paso 3 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-016-EE-2-PP-1",
+    "nombre": "Solicitud de retiro repetida",
+    "requerimientos": [
+      "GP-RF-16"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra otra solicitud de retiro: POST /api/solicitudes-retiro.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/solicitudes-retiro",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las solicitudes de esa inscripción: GET /api/solicitudes-retiro.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/solicitudes-retiro",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Ya existe una solicitud de retiro pendiente para esta inscripción.».",
+      "El paso 2 responde con el código 200 y una sola solicitud, PENDIENTE."
+    ]
+  },
+  {
+    "id": "CU-016-EE-2-PP-2",
+    "nombre": "La inscripción ya está Retirada",
+    "requerimientos": [
+      "GP-RF-16"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía pide el retiro de la inscripción ya retirada: POST /api/solicitudes-retiro.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/solicitudes-retiro",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las solicitudes de esa inscripción: GET /api/solicitudes-retiro.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/solicitudes-retiro",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje indica su estado actual: «El estudiante no es integrante activo del club; su inscripción está en estado RETIRADA.».",
+      "El paso 2 responde con el código 200 y solo la solicitud anterior, APROBADA."
+    ]
+  },
+  {
+    "id": "CU-016-EE-3-PP-1",
+    "nombre": "Resolución rechazada a quien solicitó el retiro",
+    "requerimientos": [
+      "GP-RF-16"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena aprueba la solicitud que ella registró: PATCH /api/solicitudes-retiro/{id}/aprobacion.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/solicitudes-retiro/{id}/aprobacion",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta la inscripción del estudiante: GET /api/inscripciones.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/inscripciones",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Quien registró la solicitud de retiro no puede aprobarla ni rechazarla.».",
+      "El paso 2 responde con el código 200 y la inscripción sigue ACTIVA."
+    ]
+  },
+  {
+    "id": "CU-016-EE-3-PP-2",
+    "nombre": "Intenta rechazarla en lugar de aprobarla",
+    "requerimientos": [
+      "GP-RF-16"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena rechaza la solicitud que ella registró: PATCH /api/solicitudes-retiro/{id}/rechazo.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/solicitudes-retiro/{id}/rechazo",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la solicitud: GET /api/solicitudes-retiro/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/solicitudes-retiro/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Quien registró la solicitud de retiro no puede aprobarla ni rechazarla.», el mismo mensaje que al aprobar.",
+      "El paso 2 responde con el código 200 y el estado sigue siendo PENDIENTE."
+    ]
+  },
+  {
+    "id": "CU-016-EE-4-PP-1",
+    "nombre": "Rechazo de un retiro",
+    "requerimientos": [
+      "GP-RF-16"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina rechaza la solicitud: PATCH /api/solicitudes-retiro/{id}/rechazo.",
+        "cuenta": "marina",
+        "metodo": "PATCH",
+        "ruta": "/api/solicitudes-retiro/{id}/rechazo",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Abre el club: GET /api/clubes/{id}.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/clubes/{id}",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Consulta la inscripción del estudiante: GET /api/inscripciones.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/inscripciones",
+        "http": 200
+      },
+      {
+        "numero": 4,
+        "texto": "Busca la acción SOLICITUD_RETIRO_RECHAZADA con el número de la solicitud: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y el estado es RECHAZADA.",
+      "El paso 2 responde con el código 200 y el cupo no cambia: 1 integrante de 25.",
+      "El paso 3 responde con el código 200 y la inscripción sigue ACTIVA.",
+      "El paso 4 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-018-EE-1-PP-1",
+    "nombre": "Actividad planificada para el viernes",
+    "requerimientos": [
+      "GP-RF-19"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía programa la actividad: POST /api/actividades.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la actividad: GET /api/actividades/{id}.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción ACTIVIDAD_CREADA con el número de la actividad: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la dirección de la actividad en la cabecera Location.",
+      "El paso 2 responde con el código 200, en estado PLANIFICADA, con los tres contenidos y con «Laboratorio», el lugar del club.",
+      "El paso 3 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-018-EE-1-PP-2",
+    "nombre": "Actividad con la hora de fin igual a la de inicio, de 8 horas, y de 8 horas y 1 minuto",
+    "requerimientos": [
+      "GP-RF-19"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      201,
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía programa la de fin igual al inicio: POST /api/actividades.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Programa la de 8 horas: POST /api/actividades.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades",
+        "http": 201
+      },
+      {
+        "numero": 3,
+        "texto": "Programa la de 8 horas y 1 minuto: POST /api/actividades.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades",
+        "http": 400
+      },
+      {
+        "numero": 4,
+        "texto": "Consulta las actividades: GET /api/actividades.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «La hora de fin debe ser posterior a la hora de inicio.».",
+      "El paso 2 responde con el código 201 y se guarda.",
+      "El paso 3 responde con el código 400 y el mensaje «Una actividad puede durar como máximo 8 horas.».",
+      "El paso 4 responde con el código 200 y solo la de 8 horas."
+    ]
+  },
+  {
+    "id": "CU-018-EE-3-PP-1",
+    "nombre": "Actividad rechazada en un club suspendido",
+    "requerimientos": [
+      "GP-RF-19"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía programa una sesión para la semana siguiente: POST /api/actividades.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las actividades del club: GET /api/actividades.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El club está en estado SUSPENDIDO y no admite programar ni modificar actividades.».",
+      "El paso 2 responde con el código 200 y 0 actividades."
+    ]
+  },
+  {
+    "id": "CU-018-EE-3-PP-2",
+    "nombre": "El club está cerrado",
+    "requerimientos": [
+      "GP-RF-19"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía programa una sesión en el club cerrado: POST /api/actividades.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las actividades del club: GET /api/actividades.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El club está en estado CERRADO y no admite programar ni modificar actividades.», el mismo mensaje con el estado CERRADO.",
+      "El paso 2 responde con el código 200 y 0 actividades."
+    ]
+  },
+  {
+    "id": "CU-018-EE-4-PP-1",
+    "nombre": "Actividad reprogramada con su motivo",
+    "requerimientos": [
+      "GP-RF-19"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía cambia la fecha y escribe el motivo: PUT /api/actividades/{id}.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las reprogramaciones: GET /api/actividades/{id}/reprogramaciones.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/reprogramaciones",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción ACTIVIDAD_REPROGRAMADA con el número de la actividad: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y la fecha nueva.",
+      "El paso 2 responde con el código 200 y una reprogramación, con la fecha original, la nueva y el motivo.",
+      "El paso 3 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-018-EE-4-PP-2",
+    "nombre": "Cambia la fecha sin escribir el motivo",
+    "requerimientos": [
+      "GP-RF-19"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía cambia la fecha sin escribir el motivo: PUT /api/actividades/{id}.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la actividad: GET /api/actividades/{id}.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «Cambiar la fecha o el horario de una actividad planificada es una reprogramación; indique el motivo en «motivoReprogramacion».».",
+      "El paso 2 responde con el código 200 y la fecha no cambia."
+    ]
+  },
+  {
+    "id": "CU-018-EE-5-PP-1",
+    "nombre": "Contenido agregado al catálogo",
+    "requerimientos": [
+      "GP-RF-21"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina agrega el contenido: POST /api/contenidos.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/contenidos",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Ismael busca Wokwi 018-5-1 entre las herramientas activas: GET /api/contenidos.",
+        "cuenta": "ismael",
+        "metodo": "GET",
+        "ruta": "/api/contenidos",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción CONTENIDO_CREADO con el número del contenido: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la dirección del contenido en la cabecera Location.",
+      "El paso 2 responde con el código 200 y un contenido activo: queda disponible para todos los clubes.",
+      "El paso 3 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-018-EE-5-PP-2",
+    "nombre": "El nombre ya existe en ese tipo",
+    "requerimientos": [
+      "GP-RF-21"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina agrega otra herramienta con el mismo nombre: POST /api/contenidos.",
+        "cuenta": "marina",
+        "metodo": "POST",
+        "ruta": "/api/contenidos",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Busca mBlock entre las herramientas: GET /api/contenidos.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/contenidos",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Ya existe un contenido de ese tipo con ese nombre.».",
+      "El paso 2 responde con el código 200 y una sola herramienta mBlock."
+    ]
+  },
+  {
+    "id": "CU-019-EE-1-PP-1",
+    "nombre": "Ejecución registrada el mismo día",
+    "requerimientos": [
+      "GP-RF-21",
+      "GP-RF-24"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra la ejecución: PUT /api/actividades/{id}/ejecucion.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/ejecucion",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la planilla de asistencia: GET /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Abre las evidencias: GET /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 200
+      },
+      {
+        "numero": 4,
+        "texto": "Marina busca la acción ACTIVIDAD_EJECUTADA con el número de la actividad: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y el estado es EJECUTADA, con los tres contenidos.",
+      "El paso 2 responde con el código 200 y editable es true, con Kiara Naula Segarra en la planilla.",
+      "El paso 3 responde con el código 200 y 0 evidencias: ya se pueden agregar.",
+      "El paso 4 responde con el código 200 y un registro."
+    ]
+  },
+  {
+    "id": "CU-019-EE-2-PP-1",
+    "nombre": "Registro rechazado por fecha futura",
+    "requerimientos": [
+      "GP-RF-21"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra la ejecución antes de tiempo: PUT /api/actividades/{id}/ejecucion.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/ejecucion",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la actividad: GET /api/actividades/{id}.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «La actividad está programada para el [fecha de la actividad] y no puede registrarse como ejecutada antes de esa fecha.». La fecha aparece como día/mes/año.",
+      "El paso 2 responde con el código 200 y el estado sigue siendo PLANIFICADA."
+    ]
+  },
+  {
+    "id": "CU-019-EE-3-PP-1",
+    "nombre": "Registro rechazado de una actividad cancelada",
+    "requerimientos": [
+      "GP-RF-21"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra la ejecución de la actividad cancelada: PUT /api/actividades/{id}/ejecucion.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/ejecucion",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la actividad: GET /api/actividades/{id}.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «La actividad está cancelada; no se puede registrar su ejecución.».",
+      "El paso 2 responde con el código 200, en estado CANCELADA y con su motivo."
+    ]
+  },
+  {
+    "id": "CU-019-EE-3-PP-2",
+    "nombre": "La actividad está Planificada, pero el club no está Activo",
+    "requerimientos": [
+      "GP-RF-21"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra la ejecución: PUT /api/actividades/{id}/ejecucion.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/ejecucion",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la actividad: GET /api/actividades/{id}.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje indica el estado del club: «Solo se registra la ejecución de actividades de un club activo; el club está en estado SUSPENDIDO.».",
+      "El paso 2 responde con el código 200 y el estado sigue siendo PLANIFICADA."
+    ]
+  },
+  {
+    "id": "CU-019-EE-4-PP-1",
+    "nombre": "Corrección de una ejecución registrada",
+    "requerimientos": [
+      "GP-RF-21"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía completa el resumen y agrega el contenido que faltaba: PUT /api/actividades/{id}/ejecucion.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/ejecucion",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la actividad: GET /api/actividades/{id}.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción ACTIVIDAD_EJECUCION_CORREGIDA con el número de la actividad: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y la actividad sigue EJECUTADA, con los dos contenidos.",
+      "El paso 2 responde con el código 200 y conserva la fecha del primer registro y a quien lo hizo.",
+      "El paso 3 responde con el código 200 y un registro que menciona el resumen y el contenido agregado."
+    ]
+  },
+  {
+    "id": "CU-020-EE-2-PP-1",
+    "nombre": "Planilla enviada otra vez sin duplicados",
+    "requerimientos": [
+      "GP-RF-20"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía envía otra vez los mismos valores: PUT /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las correcciones: GET /api/actividades/{id}/asistencia/correcciones.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/asistencia/correcciones",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca los registros de asistencia de la actividad: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y la misma planilla: 3 registros.",
+      "El paso 2 responde con el código 200 y 0 correcciones.",
+      "El paso 3 responde con el código 200 y solo el registro ASISTENCIA_REGISTRADA del primer envío."
+    ]
+  },
+  {
+    "id": "CU-020-EE-2-PP-2",
+    "nombre": "Algún valor cambia y falta el motivo",
+    "requerimientos": [
+      "GP-RF-20"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía cambia un valor sin escribir el motivo: PUT /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la planilla: GET /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «Indique el motivo de la corrección: la asistencia de 1 estudiante ya estaba registrada y cambia.».",
+      "El paso 2 responde con el código 200 y los dos siguen como PRESENTE."
+    ]
+  },
+  {
+    "id": "CU-020-EE-3-PP-1",
+    "nombre": "Asistencia corregida con su motivo",
+    "requerimientos": [
+      "GP-RF-20"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía corrige el valor de Ximena Yépez Robalino: PUT /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las correcciones: GET /api/actividades/{id}/asistencia/correcciones.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/asistencia/correcciones",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Marina busca la acción ASISTENCIA_CORREGIDA con el número del registro de asistencia de Ximena Yépez Robalino, que muestra la planilla: GET /api/auditoria.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/auditoria",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200, con 3 registros, y el porcentaje sube de 66,7 % a 100 %: dos asistentes de dos.",
+      "El paso 2 responde con el código 200 y una corrección: de AUSENTE a JUSTIFICADO.",
+      "El paso 3 responde con el código 200 y un registro, cuyo detalle incluye el número de la actividad."
+    ]
+  },
+  {
+    "id": "CU-020-EE-3-PP-2",
+    "nombre": "Elige Justificado sin escribir la observación",
+    "requerimientos": [
+      "GP-RF-20"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía elige Justificado sin escribir la observación: PUT /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la planilla: GET /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «Indique en la observación la justificación del estudiante con id [número del estudiante].».",
+      "El paso 2 responde con el código 200 y el estudiante sigue como AUSENTE."
+    ]
+  },
+  {
+    "id": "CU-020-EE-4-PP-1",
+    "nombre": "Asistencia rechazada sin ejecución",
+    "requerimientos": [
+      "GP-RF-20"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía envía la asistencia antes de registrar la ejecución: PUT /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la planilla: GET /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «La actividad aún no tiene registrada su ejecución; regístrela primero para tomar la asistencia.».",
+      "El paso 2 responde con el código 200 y registrados es 0."
+    ]
+  },
+  {
+    "id": "CU-020-EE-4-PP-2",
+    "nombre": "La actividad está Cancelada",
+    "requerimientos": [
+      "GP-RF-20"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía envía la asistencia de la actividad cancelada: PUT /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la planilla: GET /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «La actividad fue cancelada y no lleva asistencia.».",
+      "El paso 2 responde con el código 200 y registrados es 0."
+    ]
+  },
+  {
+    "id": "CU-020-EE-5-PP-1",
+    "nombre": "Asistencia rechazada de quien aún no era integrante",
+    "requerimientos": [
+      "GP-RF-20"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía incluye a Wilmer Espinel Izurieta en la asistencia de ayer: PUT /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "PUT",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Abre la planilla: GET /api/actividades/{id}/asistencia.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/asistencia",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «El estudiante con id [número del estudiante] no forma parte de esta sesión: solo se registra la asistencia de los integrantes del club a la fecha de la actividad ([fecha de ayer]).».",
+      "El paso 2 responde con el código 200 y registrados es 0. (Supuesto S-3)"
+    ]
+  },
+  {
+    "id": "CU-021-EE-1-PP-2",
+    "nombre": "Adjunta un documento o un producto en PDF",
+    "requerimientos": [
+      "GP-RF-22"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía adjunta el documento: POST /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Adjunta el producto y elige a su autor: POST /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 201
+      },
+      {
+        "numero": 3,
+        "texto": "Consulta las evidencias: GET /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y estudiantes es una lista vacía.",
+      "El paso 2 responde con el código 201 y estudiantes contiene a Greta Palma Cobo.",
+      "El paso 3 responde con el código 200 y activas es 2."
+    ]
+  },
+  {
+    "id": "CU-021-EE-1-PP-3",
+    "nombre": "Registra un enlace",
+    "requerimientos": [
+      "GP-RF-22"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra el enlace: POST /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Pide el archivo de esa evidencia: GET /api/evidencias/{id}/archivo.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/evidencias/{id}/archivo",
+        "http": 404
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201, con el enlace en url. Los campos archivoNombre y archivoHash están vacíos.",
+      "El paso 2 responde con el código 404 y el mensaje «La evidencia es un enlace y no tiene un archivo.»."
+    ]
+  },
+  {
+    "id": "CU-021-EE-1-PP-4",
+    "nombre": "Evidencias activas número 30 y 31 de una actividad",
+    "requerimientos": [
+      "GP-RF-22"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      201,
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra la evidencia número 30: POST /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Registra la número 31: POST /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 409
+      },
+      {
+        "numero": 3,
+        "texto": "Consulta las evidencias: GET /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201 y la evidencia se guarda.",
+      "El paso 2 responde con el código 409 y el mensaje «La actividad ya tiene 30 evidencias activas, el máximo permitido. Retire alguna antes de agregar otra.».",
+      "El paso 3 responde con el código 200 y activas es 30."
+    ]
+  },
+  {
+    "id": "CU-021-EE-2-PP-2",
+    "nombre": "El archivo pesa más de 5 MB",
+    "requerimientos": [
+      "GP-RF-22"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      413
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía adjunta el archivo de 6 MB: POST /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 413
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las evidencias: GET /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 413 y el mensaje «El archivo supera el tamaño máximo permitido de 5 MB.».",
+      "El paso 2 responde con el código 200 y activas es 0."
+    ]
+  },
+  {
+    "id": "CU-021-EE-3-PP-1",
+    "nombre": "Fotografía rechazada sin autorización de imagen",
+    "requerimientos": [
+      "GP-RF-22"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía adjunta la fotografía e indica quién aparece: POST /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las evidencias: GET /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «El estudiante con id [número del estudiante] no tiene otorgada la autorización de uso de imagen; no puede aparecer en una fotografía de evidencia.».",
+      "El paso 2 responde con el código 200 y activas es 0."
+    ]
+  },
+  {
+    "id": "CU-021-EE-4-PP-1",
+    "nombre": "Evidencia rechazada por repetida",
+    "requerimientos": [
+      "GP-RF-22"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía adjunta el mismo archivo con otro título: POST /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las evidencias: GET /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Este archivo ya está registrado como evidencia de la actividad («Equipo con su robot»).».",
+      "El paso 2 responde con el código 200 y activas es 1."
+    ]
+  },
+  {
+    "id": "CU-021-EE-4-PP-2",
+    "nombre": "Registra un enlace que ya está en la actividad",
+    "requerimientos": [
+      "GP-RF-22"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía registra el mismo enlace con otro título: POST /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta las evidencias: GET /api/actividades/{id}/evidencias.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/actividades/{id}/evidencias",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Este enlace ya está registrado como evidencia de la actividad («Video de la sesión»).».",
+      "El paso 2 responde con el código 200 y activas es 1."
+    ]
+  },
+  {
+    "id": "CU-021-EE-5-PP-2",
+    "nombre": "La evidencia ya estaba Retirada",
+    "requerimientos": [
+      "GP-RF-22"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía retira otra vez la evidencia: POST /api/evidencias/{id}/retiro.",
+        "cuenta": "lucia",
+        "metodo": "POST",
+        "ruta": "/api/evidencias/{id}/retiro",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta la evidencia: GET /api/evidencias/{id}.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/evidencias/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «La evidencia ya fue retirada y no se modifica.».",
+      "El paso 2 responde con el código 200 y motivoRetiro sigue siendo Enlace equivocado."
+    ]
+  },
+  {
+    "id": "CU-023-EE-1-PP-2",
+    "nombre": "Elena Cárdenas abre la misma página",
+    "requerimientos": [
+      "GP-RF-24"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena abre el seguimiento: GET /api/seguimiento/resumen.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/seguimiento/resumen",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta los clubes de su institución en ese período: GET /api/clubes.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/clubes",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y en todos los elementos de clubes la institución es la Unidad Educativa Fiscal de Práctica 01. La lista instituciones tiene un solo elemento.",
+      "El paso 2 responde con el código 200 y todos los clubes del paso 1 están en esta lista."
+    ]
+  },
+  {
+    "id": "CU-023-EE-3-PP-1",
+    "nombre": "Rango rechazado fuera del período",
+    "requerimientos": [
+      "GP-RF-24"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Tomás pide el rango que empieza un día antes: GET /api/seguimiento/resumen.",
+        "cuenta": "tomas",
+        "metodo": "GET",
+        "ruta": "/api/seguimiento/resumen",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Corrige la fecha y repite la consulta: GET /api/seguimiento/resumen.",
+        "cuenta": "tomas",
+        "metodo": "GET",
+        "ruta": "/api/seguimiento/resumen",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «El rango debe estar dentro del período académico «Período de práctica SUS» ([fecha de inicio] a [fecha de fin]).».",
+      "El paso 2 responde con el código 200 y los indicadores del rango."
+    ]
+  },
+  {
+    "id": "CU-023-EE-3-PP-2",
+    "nombre": "La fecha final es anterior a la inicial",
+    "requerimientos": [
+      "GP-RF-24"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      400
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Tomás pide un rango con el fin anterior al inicio: GET /api/seguimiento/resumen.",
+        "cuenta": "tomas",
+        "metodo": "GET",
+        "ruta": "/api/seguimiento/resumen",
+        "http": 400
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 400 y el mensaje «La fecha «hasta» no puede ser anterior a «desde».» y ningún indicador."
+    ]
+  },
+  {
+    "id": "CU-023-EE-5-PP-2",
+    "nombre": "El umbral mínimo no es menor que el adecuado",
+    "requerimientos": [
+      "GP-RF-24"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      400
+    ],
+    "exclusivo": true,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina guarda el mínimo de 79,9: PUT /api/seguimiento/parametros.",
+        "cuenta": "marina",
+        "metodo": "PUT",
+        "ruta": "/api/seguimiento/parametros",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Guarda el mínimo de 80: PUT /api/seguimiento/parametros.",
+        "cuenta": "marina",
+        "metodo": "PUT",
+        "ruta": "/api/seguimiento/parametros",
+        "http": 400
+      },
+      {
+        "numero": 3,
+        "texto": "Guarda el mínimo de 80,1: PUT /api/seguimiento/parametros.",
+        "cuenta": "marina",
+        "metodo": "PUT",
+        "ruta": "/api/seguimiento/parametros",
+        "http": 400
+      },
+      {
+        "numero": 4,
+        "texto": "Consulta los parámetros: GET /api/seguimiento/parametros.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/seguimiento/parametros",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 200 y el valor se guarda.",
+      "Los pasos 2 y 3 responden con el código 400 y el mensaje «El umbral mínimo debe ser menor que el umbral adecuado.».",
+      "El paso 4 responde con el código 200 y umbralMinimo es 79.9."
+    ]
+  },
+  {
+    "id": "CU-023-EE-5-PP-3",
+    "nombre": "Días de gracia de -1, 0, 15 y 16, y umbral de 100 y 100,1",
+    "requerimientos": [
+      "GP-RF-24"
+    ],
+    "componente": "ARQ-06",
+    "codigos": [
+      200,
+      400
+    ],
+    "exclusivo": true,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Marina guarda -1 día de gracia: PUT /api/seguimiento/parametros.",
+        "cuenta": "marina",
+        "metodo": "PUT",
+        "ruta": "/api/seguimiento/parametros",
+        "http": 400
+      },
+      {
+        "numero": 2,
+        "texto": "Guarda 0 días: PUT /api/seguimiento/parametros.",
+        "cuenta": "marina",
+        "metodo": "PUT",
+        "ruta": "/api/seguimiento/parametros",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Guarda 15 días: PUT /api/seguimiento/parametros.",
+        "cuenta": "marina",
+        "metodo": "PUT",
+        "ruta": "/api/seguimiento/parametros",
+        "http": 200
+      },
+      {
+        "numero": 4,
+        "texto": "Guarda 16 días: PUT /api/seguimiento/parametros.",
+        "cuenta": "marina",
+        "metodo": "PUT",
+        "ruta": "/api/seguimiento/parametros",
+        "http": 400
+      },
+      {
+        "numero": 5,
+        "texto": "Guarda el umbral de 100: PUT /api/seguimiento/parametros.",
+        "cuenta": "marina",
+        "metodo": "PUT",
+        "ruta": "/api/seguimiento/parametros",
+        "http": 200
+      },
+      {
+        "numero": 6,
+        "texto": "Guarda el umbral de 100,1: PUT /api/seguimiento/parametros.",
+        "cuenta": "marina",
+        "metodo": "PUT",
+        "ruta": "/api/seguimiento/parametros",
+        "http": 400
+      },
+      {
+        "numero": 7,
+        "texto": "Consulta los parámetros: GET /api/seguimiento/parametros.",
+        "cuenta": "marina",
+        "metodo": "GET",
+        "ruta": "/api/seguimiento/parametros",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "Los pasos 1 y 4 responden con el código 400, el detalle «Datos inválidos.» y, en el campo diasGraciaRegistro, «Los días de gracia van de 0 a 15».",
+      "Los pasos 2, 3 y 5 responden con el código 200 y el valor se guarda.",
+      "El paso 6 responde con el código 400, el detalle «Datos inválidos.» y, en el campo umbralAdecuado, «El umbral no puede superar 100».",
+      "El paso 7 responde con el código 200, con 2 días de gracia y un umbral adecuado de 100."
+    ]
+  },
+  {
+    "id": "CU-025-EE-1-PP-2",
+    "nombre": "El certificado es por una competencia de robótica cuya edición ya empezó",
+    "requerimientos": [
+      "GP-RF-29"
+    ],
+    "componente": "ARQ-07",
+    "codigos": [
+      201
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena emite el certificado: POST /api/certificados.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/certificados",
+        "http": 201
+      },
+      {
+        "numero": 2,
+        "texto": "Descarga el PDF: GET /api/certificados/{id}/pdf.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/certificados/{id}/pdf",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 201, con estado EMITIDO y un código de verificación TIPI-[código].",
+      "El paso 2 responde con el código 200 y un PDF que nombra la competencia «Competencia de ensayo CP 025-1-2». (Supuesto S-5)"
+    ]
+  },
+  {
+    "id": "CU-025-EE-2-PP-1",
+    "nombre": "Certificado rechazado por curso no aprobado",
+    "requerimientos": [
+      "GP-RF-29"
+    ],
+    "componente": "ARQ-07",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena intenta emitir el certificado de aprobación: POST /api/certificados.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/certificados",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Busca los certificados de Anahí Abad Narváez: GET /api/certificados.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/certificados",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El certificado de aprobación exige que el estudiante haya aprobado el curso «Curso de ensayo CP 025-2-1»; su resultado es NO_APROBADO.».",
+      "El paso 2 responde con el código 200 y 0 certificados."
+    ]
+  },
+  {
+    "id": "CU-025-EE-2-PP-2",
+    "nombre": "El curso todavía no termina, como Robótica con mBot",
+    "requerimientos": [
+      "GP-RF-29"
+    ],
+    "componente": "ARQ-07",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena intenta emitir el certificado de participación: POST /api/certificados.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/certificados",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Busca los certificados de Saulo Freire Aguayo: GET /api/certificados.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/certificados",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Solo se certifican cursos finalizados; la inscripción del estudiante en el curso «Curso de ensayo CP 025-2-2» está en estado ACTIVA.».",
+      "El paso 2 responde con el código 200 y 0 certificados."
+    ]
+  },
+  {
+    "id": "CU-025-EE-3-PP-1",
+    "nombre": "Certificado rechazado por existir uno vigente",
+    "requerimientos": [
+      "GP-RF-29"
+    ],
+    "componente": "ARQ-07",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena emite otra vez el mismo tipo de certificado: POST /api/certificados.",
+        "cuenta": "elena",
+        "metodo": "POST",
+        "ruta": "/api/certificados",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Busca los certificados de Kiara Loor Herdoíza: GET /api/certificados.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/certificados",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El estudiante ya tiene un certificado vigente de este tipo ([código anotado]). Anúlelo si necesita emitir uno nuevo.».",
+      "El paso 2 responde con el código 200 y un solo certificado, Vigente, con el código anotado."
+    ]
+  },
+  {
+    "id": "CU-025-EE-4-PP-2",
+    "nombre": "El estudiante no terminó el curso",
+    "requerimientos": [
+      "GP-RF-29"
+    ],
+    "componente": "ARQ-07",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía intenta registrar el resultado: PATCH /api/inscripciones-curso/{id}/resultado.",
+        "cuenta": "lucia",
+        "metodo": "PATCH",
+        "ruta": "/api/inscripciones-curso/{id}/resultado",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta los participantes del curso: GET /api/cursos/{cursoId}/participantes.",
+        "cuenta": "lucia",
+        "metodo": "GET",
+        "ruta": "/api/cursos/{cursoId}/participantes",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «Solo se registra el resultado de quienes terminaron el curso; la inscripción en «Curso de ensayo CP 025-4-2» está en estado ACTIVA.».",
+      "El paso 2 responde con el código 200 y Zoe Ubilla Echeverría sigue sin resultado."
+    ]
+  },
+  {
+    "id": "CU-025-EE-4-PP-3",
+    "nombre": "Se cambia un resultado Aprobado con un certificado de aprobación vigente",
+    "requerimientos": [
+      "GP-RF-29"
+    ],
+    "componente": "ARQ-07",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Lucía cambia el resultado: PATCH /api/inscripciones-curso/{id}/resultado.",
+        "cuenta": "lucia",
+        "metodo": "PATCH",
+        "ruta": "/api/inscripciones-curso/{id}/resultado",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Elena anula el certificado: PATCH /api/certificados/{id}/anulacion.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/certificados/{id}/anulacion",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Lucía repite el cambio: PATCH /api/inscripciones-curso/{id}/resultado.",
+        "cuenta": "lucia",
+        "metodo": "PATCH",
+        "ruta": "/api/inscripciones-curso/{id}/resultado",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El estudiante tiene un certificado de aprobación vigente de este curso; anúlelo antes de cambiar el resultado.».",
+      "El paso 2 responde con el código 200 y el certificado queda en estado ANULADO.",
+      "El paso 3 responde con el código 200 y el resultado es NO_APROBADO. (Supuesto S-6)"
+    ]
+  },
+  {
+    "id": "CU-027-EE-1-PP-2",
+    "nombre": "Elige el reporte de seguimiento, de asistencia o de certificados",
+    "requerimientos": [
+      "GP-RF-30"
+    ],
+    "componente": "ARQ-08",
+    "codigos": [
+      200
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Tomás pide el reporte de seguimiento: GET /api/reportes/seguimiento.",
+        "cuenta": "tomas",
+        "metodo": "GET",
+        "ruta": "/api/reportes/seguimiento",
+        "http": 200
+      },
+      {
+        "numero": 2,
+        "texto": "Pide el de asistencia: GET /api/reportes/asistencia.",
+        "cuenta": "tomas",
+        "metodo": "GET",
+        "ruta": "/api/reportes/asistencia",
+        "http": 200
+      },
+      {
+        "numero": 3,
+        "texto": "Pide el de certificados: GET /api/reportes/certificados.",
+        "cuenta": "tomas",
+        "metodo": "GET",
+        "ruta": "/api/reportes/certificados",
+        "http": 200
+      },
+      {
+        "numero": 4,
+        "texto": "Abrir los tres archivos y buscar el club «Club de ensayo CP 027-1-2».",
+        "cuenta": null,
+        "metodo": null,
+        "ruta": null,
+        "http": null
+      }
+    ],
+    "resultadoEsperado": [
+      "Los pasos 1 a 3 responden con el código 200 y un archivo XLSX.",
+      "En seguimiento, el club tiene 1 actividad ejecutada y 100 % de cumplimiento. En asistencia, 1 sesión ejecutada, 1 presente y 100 % de asistencia. En certificados, 1 certificado vigente."
+    ]
+  },
+  {
+    "id": "CU-030-EE-2-PP-3",
+    "nombre": "Tiene una inscripción activa",
+    "requerimientos": [
+      "GP-RF-33"
+    ],
+    "componente": "ARQ-05",
+    "codigos": [
+      409
+    ],
+    "exclusivo": false,
+    "esperaMinutos": 0,
+    "pasos": [
+      {
+        "numero": 1,
+        "texto": "Elena cambia el estado del estudiante, el paso previo para anonimizarlo: PATCH /api/estudiantes/{id}/estado.",
+        "cuenta": "elena",
+        "metodo": "PATCH",
+        "ruta": "/api/estudiantes/{id}/estado",
+        "http": 409
+      },
+      {
+        "numero": 2,
+        "texto": "Consulta el registro: GET /api/estudiantes/{id}.",
+        "cuenta": "elena",
+        "metodo": "GET",
+        "ruta": "/api/estudiantes/{id}",
+        "http": 200
+      }
+    ],
+    "resultadoEsperado": [
+      "El paso 1 responde con el código 409 y el mensaje «El estudiante tiene inscripciones activas en clubes. Tramite primero su retiro de los clubes.».",
+      "El paso 2 responde con el código 200, con estado ACTIVO y anonimizado false."
+    ]
+  }
+]

@@ -10,3 +10,5 @@ node_modules/
 *.log
 herramientas/diagramas/cache/
 herramientas/diagramas/salida/
+docs/pruebas/sistema/playwright-report/
+docs/pruebas/sistema/test-results/

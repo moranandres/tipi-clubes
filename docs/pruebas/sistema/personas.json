@@ -1,0 +1,12 @@
+{
+  "personas": [
+    { "clave": "marina", "usuario": "mferrer", "nombres": "Marina", "apellidos": "Ferrer", "rol": "ADMIN", "institucion": null, "docente": false, "club": null },
+    { "clave": "tomas", "usuario": "tvillalba", "nombres": "Tomás", "apellidos": "Villalba", "rol": "COORDINADOR", "institucion": null, "docente": false, "club": null },
+    { "clave": "elena", "usuario": "ecardenas", "nombres": "Elena", "apellidos": "Cárdenas", "rol": "RESP_INSTITUCIONAL", "institucion": "Unidad Educativa Fiscal de Práctica 01", "docente": false, "club": null },
+    { "clave": "oscar", "usuario": "omedina", "nombres": "Óscar", "apellidos": "Medina", "rol": "RESP_INSTITUCIONAL", "institucion": "Unidad Educativa Fiscal de Práctica 02", "docente": false, "club": null },
+    { "clave": "lucia", "usuario": "lcordero", "nombres": "Lucía", "apellidos": "Cordero", "rol": "DOCENTE", "institucion": "Unidad Educativa Fiscal de Práctica 01", "docente": true, "club": "Club de robótica Práctica 01" },
+    { "clave": "ismael", "usuario": "iledesma", "nombres": "Ismael", "apellidos": "Ledesma", "rol": "DOCENTE", "institucion": "Unidad Educativa Fiscal de Práctica 01", "docente": true, "club": "Club de programación Práctica 01" },
+    { "clave": "ivan", "usuario": "iarboleda", "nombres": "Iván", "apellidos": "Arboleda", "rol": "DOCENTE", "institucion": "Unidad Educativa Fiscal de Práctica 01", "docente": true, "club": null },
+    { "clave": "diego", "usuario": "dsalvatierra", "nombres": "Diego", "apellidos": "Salvatierra", "rol": "CONSULTA", "institucion": null, "docente": false, "club": null }
+  ]
+}

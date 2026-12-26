@@ -1,0 +1,21 @@
+{
+  "name": "tipi-pruebas-sistema",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Guiones de prueba de sistema de TIPI 3.0 contra un ensayo local",
+  "scripts": {
+    "casos": "playwright test --grep-invert \"@exclusivo|@espera\"",
+    "exclusivos": "playwright test --grep @exclusivo",
+    "esperas": "playwright test --grep @espera",
+    "listar": "playwright test --list --reporter=list",
+    "tipos": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "fflate": "0.8.4",
+    "pdfjs-dist": "6.5.438",
+    "typescript": "5.9.3"
+  }
+}
