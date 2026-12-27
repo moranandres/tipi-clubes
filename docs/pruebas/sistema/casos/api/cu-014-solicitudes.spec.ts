@@ -1,5 +1,6 @@
 import { caso, type Caso } from "../../apoyo/caso.ts";
 import {
+  clubDePractica,
   crearClub,
   crearCurso,
   crearEstudiante,
@@ -12,7 +13,7 @@ import {
   type Estudiante,
 } from "../../apoyo/datos.ts";
 
-function registrar(e: Caso, quien: "lucia" | "ismael", estudiante: Estudiante, club: Club, curso?: Curso) {
+function registrar(e: Caso, quien: "lucia" | "ismael", estudiante: Estudiante, club: Pick<Club, "id">, curso?: Curso) {
   return e.paso(1, quien, "POST", "/api/solicitudes-inscripcion", {
     cuerpo: {
       estudianteId: estudiante.id,
@@ -54,6 +55,17 @@ caso("CU-014-EE-2-PP-1", async (e) => {
 
   const { datos } = await e.paso(2, "lucia", "GET", "/api/solicitudes-inscripcion", { consulta: { estudianteId: estudiante.id } });
   e.igual("solicitudes", datos.contenido?.map(({ id, estado }) => [id, estado]), [[existente, "PENDIENTE"]]);
+});
+
+caso("CU-014-EE-3-PP-1", async (e) => {
+  const estudiante = await crearHabilitado(e, "Maitena", "Naula Izurieta");
+  const id = await clubDePractica(e, "Club de programación Práctica 01");
+
+  const solicitud = await registrar(e, "lucia", estudiante, { id });
+  e.mensaje(solicitud, "Solo puede registrar solicitudes para los clubes que coordina.");
+
+  const { datos } = await e.paso(2, "elena", "GET", "/api/solicitudes-inscripcion", { consulta: { estudianteId: estudiante.id } });
+  e.igual("solicitudes", datos.totalElementos, 0);
 });
 
 caso("CU-014-EE-4-PP-1", async (e) => {

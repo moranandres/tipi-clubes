@@ -9,7 +9,7 @@ import {
   crearIntegrantes,
   registrarAsistencia,
 } from "../../apoyo/datos.ts";
-import { ayer, enTexto, hoy } from "../../apoyo/fechas.ts";
+import { ayer, enTexto, fechaDe, hoy } from "../../apoyo/fechas.ts";
 
 type Registro = Esquemas["RegistroEstudianteRequest"];
 
@@ -180,4 +180,43 @@ caso("CU-020-EE-5-PP-1", async (e) => {
 
   const { datos } = await abrirPlanilla(e, id);
   e.igual("registrados", datos.registrados, 0);
+});
+
+caso("CU-020-EE-2-PP-3", async (e) => {
+  const club = await crearClub(e, e.nombre("Club de ensayo CP 020-2-3"));
+  const integrantes = await crearIntegrantes(e, club, [
+    ["Itzel", "Ochoa Aguayo"],
+    ["Jeremías", "Tigrero Dávila"],
+  ]);
+  const [itzel, jeremias] = integrantes.map((integrante) => integrante.id) as [number, number];
+  const { id } = await crearEjecutada(e, club, e.nombre("Sesión de ensayo CP 020-2-3"));
+  await registrarAsistencia(e, id, integrantes.map((integrante) => ({ estudianteId: integrante.id, estado: "PRESENTE" })));
+  const motivo = "Llegó 15 minutos tarde";
+
+  const { datos } = await enviarPlanilla(
+    e,
+    id,
+    [
+      { estudianteId: itzel, estado: "ATRASADO" },
+      { estudianteId: jeremias, estado: "PRESENTE" },
+    ],
+    motivo,
+  );
+  e.igual("estados de la planilla", estadosDe(datos), [`${itzel} ATRASADO`, `${jeremias} PRESENTE`].sort());
+  e.igual("registrados", datos.registrados, 2);
+
+  const correcciones = await e.paso(2, "lucia", "GET", "/api/actividades/{id}/asistencia/correcciones", { ruta: { id } });
+  e.igual(
+    "correcciones",
+    correcciones.datos.map(({ estudianteId, estadoAnterior, estadoNuevo, motivo: anotado, corregidoPorNombre }) => [
+      estudianteId,
+      estadoAnterior,
+      estadoNuevo,
+      anotado,
+      corregidoPorNombre,
+    ]),
+    [[itzel, "PRESENTE", "ATRASADO", motivo, "Lucía Cordero"]],
+  );
+  const [correccion] = correcciones.datos;
+  e.igual("fecha de la corrección", correccion?.fecha ? fechaDe(new Date(correccion.fecha)) : undefined, hoy());
 });

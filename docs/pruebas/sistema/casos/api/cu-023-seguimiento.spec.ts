@@ -1,24 +1,8 @@
-import type { Esquemas } from "../../apoyo/api.ts";
-import { caso, type Caso } from "../../apoyo/caso.ts";
-import { institucionDe, periodoVigente } from "../../apoyo/datos.ts";
+import { caso } from "../../apoyo/caso.ts";
+import { anotarParametros, institucionDe, periodoVigente } from "../../apoyo/datos.ts";
 import { ayer, enTexto, hoy, sumarDias } from "../../apoyo/fechas.ts";
 
 const PRACTICA_01 = "Unidad Educativa Fiscal de Práctica 01";
-
-type Parametros = Esquemas["ParametrosSeguimientoRequest"];
-
-async function parametrosVigentes(e: Caso): Promise<Parametros> {
-  const { diasGraciaRegistro = 0, umbralAdecuado = 0, umbralMinimo = 0 } = await e.previo("marina", "GET", "/api/seguimiento/parametros", {});
-  return { diasGraciaRegistro, umbralAdecuado, umbralMinimo };
-}
-
-async function anotarParametros(e: Caso): Promise<void> {
-  const vigentes = await parametrosVigentes(e);
-  e.alTerminar("Restaurar los parámetros del seguimiento", async () => {
-    await e.previo("marina", "PUT", "/api/seguimiento/parametros", { cuerpo: vigentes });
-    e.igual("parámetros del seguimiento", await parametrosVigentes(e), vigentes);
-  });
-}
 
 caso("CU-023-EE-1-PP-2", async (e) => {
   const periodoId = (await periodoVigente(e)).id;

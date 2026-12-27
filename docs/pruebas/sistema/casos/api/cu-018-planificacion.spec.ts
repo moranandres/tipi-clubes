@@ -1,5 +1,5 @@
 import { caso, type Caso } from "../../apoyo/caso.ts";
-import { cambiarEstadoDeClub, contenidoLlamado, crearActividad, crearClub, crearDocente, type Actividad, type Club } from "../../apoyo/datos.ts";
+import { cambiarEstadoDeClub, contenidoLlamado, crearActividad, crearClub, crearDocente, docenteDe, type Actividad, type Club } from "../../apoyo/datos.ts";
 import { dentroDe, proximoViernes } from "../../apoyo/fechas.ts";
 
 function cuerpoDeLaActividad(actividad: Actividad) {
@@ -220,4 +220,23 @@ caso("CU-018-EE-5-PP-2", async (e) => {
   const { datos } = await e.paso(2, "marina", "GET", "/api/contenidos", { consulta });
   e.igual("herramientas mBlock", datos.filter(({ nombre }) => nombre?.toLowerCase() === "mblock").length, 1);
   e.igual("catálogo", datos, previos);
+});
+
+caso("CU-018-EE-2-PP-1", async (e) => {
+  const club = await crearClub(e, e.nombre("Club de ensayo CP 018-2-1"), { docenteId: await docenteDe(e, "ismael") });
+
+  const programacion = await e.paso(1, "lucia", "POST", "/api/actividades", {
+    cuerpo: {
+      clubId: club.id,
+      fecha: dentroDe(7),
+      horaInicio: "14:00",
+      horaFin: "15:30",
+      tema: e.nombre("Sesión de ensayo CP 018-2-1"),
+      objetivo: "Practicar robótica",
+    },
+  });
+  e.mensaje(programacion, "Solo puede programar actividades en los clubes que coordina.");
+
+  const { datos } = await e.paso(2, "ismael", "GET", "/api/actividades", { consulta: { clubId: club.id } });
+  e.igual("actividades del club", datos.totalElementos, 0);
 });

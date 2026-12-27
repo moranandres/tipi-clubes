@@ -258,19 +258,26 @@ Requisitos mínimos del servidor, medidos en un ensayo completo con `docker-comp
 
 La prueba de carga con JMeter está en `docs/pruebas/carga/tipi-carga.jmx` y los datos sintéticos en `docs/pruebas/datos_prueba_carga.sql`, que como todos los `docs/pruebas/datos_prueba_*.sql` solo se carga con `psql -v base_confirmada=<nombre de la base de ensayo>` y se niega a ejecutarse sobre `tipi_clubes` y `tipi_clubes_test` (la única excepción son los datos ficticios de demostración de la sección siguiente, que aceptan `tipi_clubes` solo con una confirmación explícita); el CSV de credenciales se genera con `docs/pruebas/carga/generar_credenciales.sql` y el plan se ejecuta en modo CLI (`jmeter -n -t tipi-carga.jmx -Jescenario=portal|api -Jcsv.dir=<carpeta del CSV> -l resultados.jtl -e -o informe`), siempre contra un proyecto de Compose de ensayo y nunca contra la base de producción.
 
-Los guiones de prueba de sistema están en `docs/pruebas/sistema/`: son casos del Plan de Pruebas escritos con Playwright, uno por caso, que llaman a la API y no abren ningún navegador. Se ejecutan contra un ensayo desechable de la versión 1.3.0 que monta `preparar-ensayo.ps1` con Docker y sus propios puertos (8443, 8088, 18080 y 18025), y se niegan a correr si la dirección no es local: nunca se usan contra producción. Las claves del ensayo se generan al azar y quedan solo en su carpeta, fuera del repositorio.
+Los guiones de prueba de sistema están en `docs/pruebas/sistema/`: son los 261 casos del Plan de Pruebas que usan Playwright, uno por caso. Unos llaman a la API y otros recorren el portal con el Google Chrome y el Microsoft Edge instalados en el equipo, y también revisan la accesibilidad con axe-core. Se ejecutan contra un ensayo desechable de la versión 1.3.0 que monta `preparar-ensayo.ps1` con Docker y sus propios puertos (8443, 8088, 18080 y 18025), y se niegan a correr si la API, el portal o el buzón de pruebas no son locales: nunca se usan contra producción. Las claves del ensayo se generan al azar y quedan solo en su carpeta, fuera del repositorio.
 
 ```powershell
 cd docs/pruebas/sistema
 npm ci
 powershell -NoProfile -ExecutionPolicy Bypass -File .\preparar-ensayo.ps1 montar
-npm run casos
-npm run exclusivos
-npm run esperas
+npm run jornada -- 2026-12-30
 powershell -NoProfile -ExecutionPolicy Bypass -File .\preparar-ensayo.ps1 retirar
 ```
 
-`npm run casos` ejecuta los casos que pueden ir seguidos; `npx playwright test --grep "@ARQ-05"` o `--grep "CU-009-EE-1-PP-1"` elige un componente o un caso. `npm run exclusivos` cambia datos comunes, como el período vigente, y los restaura: va al final y sin otra corrida en marcha. `npm run esperas` espera de verdad los 15 minutos del bloqueo de una cuenta y puede ir en otra terminal junto a `npm run casos`. Cada caso deja su evidencia en JSON y la corrida, un `resultados.csv`, en `Documents\TIPI-evidencias-abet\pp\<fecha y hora>`; `TIPI_EVIDENCIAS` cambia esa carpeta y permite que los tres comandos compartan la misma. No se ejecutan entre las 23:30 y las 00:30, porque las fechas se calculan desde el día actual.
+`npm run jornada -- <fecha>` ejecuta los casos que el plan pone en ese día y al final dice cuáles faltan y con qué comando se corren; también acepta una lista de casos, como `npm run jornada -- CU-009-EE-1-PP-1 CU-020-EE-1-PP-1`, para repetirlos en otra carpeta. Los casos que faltan van en grupos aparte, y cada comando admite la fecha:
+
+| Comando | Qué ejecuta |
+| --- | --- |
+| `npm run esperas` | Los que esperan de verdad 15 o 31 minutos. Corren a la vez, y el comando no empieza si terminarían después de las 23:30. |
+| `npm run contenedores` | Los que detienen un servicio o arrancan el backend con otra configuración. Van solos y dejan el ensayo como estaba, también si fallan. |
+| `npm run nocturno` | El respaldo automático de las 02:30. Se corre por la mañana, con el equipo encendido y el ensayo montado desde antes de esa hora. |
+| `npm run produccion` | El caso que revisa producción: solo lo deja Pendiente. Se ejecuta a mano con `comprobar-https.ps1`, que recibe la dirección y no cambia nada. |
+
+`npm run casos` y `npm run exclusivos` ejecutan los demás de todas las fechas: los que pueden ir seguidos y los que cambian datos comunes, como el período vigente, y los restauran. `npx playwright test --grep "@ARQ-05"`, `--grep "@dia-2026-12-30"` o `--grep "CU-009-EE-1-PP-1"` elige un componente, un día o un caso. Cada caso deja su evidencia en JSON, con sus capturas, y la corrida, un `resultados.csv` y un `resumen.csv`, en `Documents\TIPI-evidencias-abet\pp\<fecha y hora>`; `TIPI_EVIDENCIAS` cambia esa carpeta y permite que varios comandos compartan la misma. No se ejecutan entre las 23:30 y las 00:30, porque las fechas se calculan desde el día actual.
 
 El escaneo de seguridad con OWASP ZAP está en `docs/pruebas/seguridad/`: `zap-portal-publico.yaml` recorre el portal sin sesión, `zap-portal.yaml` el portal con la cuenta de un rol y `zap-api.yaml` la API con el contrato de `herramientas/tipos-api/openapi.json`. La cuenta, la clave, los destinos y los identificadores de ejemplo llegan en un archivo de variables guardado fuera del repositorio (`ZAP_USUARIO`, `ZAP_CLAVE`, `ZAP_PORTAL`, `ZAP_API`, `ZAP_CUENTAS_PROTEGIDAS` y los demás de la sección `vars` de cada plan); para escanear con otro rol solo cambia ese archivo. La dirección con la que ZAP comprueba la sesión (`pollUrl`) está escrita en el plan, porque ese campo no admite variables. El Caddyfile del ensayo añade `default_sni localhost`, ya que Java no envía el nombre del servidor cuando es `localhost`. ZAP entra en la red del contenedor `proxy` del ensayo, así que ve `https://localhost:8443` y `http://backend:8080` sin publicar más puertos:
 
@@ -372,7 +379,7 @@ Todas las imágenes tienen versión y digest fijos: no cambian hasta que alguien
 | Acciones de GitHub | SHA de cada `uses` en `.github/workflows/integracion-continua.yml`, con la versión en el nombre del paso | Las versiones publicadas de cada acción y `git ls-remote --tags` |
 | Java 17 | `IMAGEN_JDK` e `IMAGEN_JRE` en `backend/Dockerfile` | Docker Hub (`eclipse-temurin`) |
 | PlantUML | `VERSION` y `SUMA_ESPERADA` en `herramientas/diagramas/generar.mjs` | Las versiones publicadas de PlantUML en GitHub |
-| Playwright y Mailpit de los guiones de prueba | `docs/pruebas/sistema/package.json` y `$ImagenCorreo` en `docs/pruebas/sistema/preparar-ensayo.ps1` | Las versiones publicadas de cada uno en GitHub y `npm audit` en `docs/pruebas/sistema/` |
+| Playwright, axe-core y Mailpit de los guiones de prueba | `docs/pruebas/sistema/package.json` y `$ImagenCorreo` en `docs/pruebas/sistema/preparar-ensayo.ps1` | Las versiones publicadas de cada uno en GitHub y `npm audit` en `docs/pruebas/sistema/` |
 | OWASP ZAP | Versión y digest del comando de escaneo en este README | Las versiones publicadas de ZAP en GitHub; se actualiza antes de cada escaneo, no cada mes |
 | `pg_dump` 16 | `PG_DUMP_MINIMO` en `backend/Dockerfile` | La misma versión que `db` |
 | Next.js y React | `web/package.json` | `npm audit` y `npm outdated` en `web/` y `herramientas/tipos-api/` |

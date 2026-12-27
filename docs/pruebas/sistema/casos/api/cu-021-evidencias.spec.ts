@@ -1,10 +1,12 @@
 import type { Esquemas } from "../../apoyo/api.ts";
-import { archivoDeTamano, jpg, pdf, type ArchivoDePrueba } from "../../apoyo/archivos.ts";
+import { archivoDeMuestra, archivoDeTamano, informeDeTamano, jpg, pdf, pdfConAdjuntos, pdfConClave, type ArchivoDePrueba } from "../../apoyo/archivos.ts";
 import { caso, type Caso } from "../../apoyo/caso.ts";
-import { crearClub, crearEjecutada, crearEvidencia, crearIntegrante } from "../../apoyo/datos.ts";
+import { claveAlAzar, crearClub, crearEjecutada, crearEvidencia, crearIntegrante, otorgarAutorizacion, REPRESENTANTE } from "../../apoyo/datos.ts";
 
+const CINCO_MEGABYTES = 5 * 1024 * 1024;
 const SEIS_MEGABYTES = 6 * 1024 * 1024;
 const FOTO_DEL_TALLER = jpg("foto-taller.jpg", 11);
+const FOTO_DE_LA_FERIA = jpg("foto-feria.jpg", 12);
 
 function adjuntar(e: Caso, paso: number, id: number, formulario: Esquemas["EvidenciaCrearRequest"], archivo?: ArchivoDePrueba) {
   return e.paso(paso, "lucia", "POST", "/api/actividades/{id}/evidencias", {
@@ -147,6 +149,47 @@ caso("CU-021-EE-3-PP-1", async (e) => {
   e.igual("evidencias guardadas", evidencias, []);
 });
 
+caso("CU-021-EE-3-PP-2", async (e) => {
+  const club = await crearClub(e, e.nombre("Club de ensayo CP 021-3-2"));
+  const tamia = await crearIntegrante(e, club, "Tamia", "Andrade Burneo");
+  await otorgarAutorizacion(e, tamia.id, "USO_IMAGEN");
+  const ulises = await crearIntegrante(e, club, "Ulises", "Figueroa Estrella");
+  const { id } = await crearEjecutada(e, club, e.nombre("Sesión de ensayo CP 021-3-2"));
+  const comunes = { tipo: "FOTOGRAFIA", descripcion: "Prueba del robot" } as const;
+  let evidenciaId = 0;
+
+  await e.variante("Autorizado", async () => {
+    const primera = await adjuntar(e, 1, id, { ...comunes, titulo: "Primera foto", estudianteIds: [tamia.id] }, FOTO_DEL_TALLER);
+    evidenciaId = e.creado(primera, "/api/evidencias");
+  });
+  await e.variante("Sin autorización", async () => {
+    const segunda = await adjuntar(e, 2, id, { ...comunes, titulo: "Segunda foto", estudianteIds: [ulises.id] }, FOTO_DE_LA_FERIA);
+    e.mensaje(
+      segunda,
+      `El estudiante con id ${ulises.id} no tiene otorgada la autorización de uso de imagen; no puede aparecer en una fotografía de evidencia.`,
+    );
+  });
+
+  const descarga = await e.paso(3, "lucia", "GET", "/api/evidencias/{id}/archivo", { ruta: { id: evidenciaId } });
+  e.empieza("tipo del archivo", descarga.tipo, "image/jpeg");
+
+  await e.variante("Al revocar", async () => {
+    const { datos } = await e.paso(4, "lucia", "PUT", "/api/estudiantes/{estudianteId}/autorizaciones/{tipo}", {
+      ruta: { estudianteId: tamia.id, tipo: "USO_IMAGEN" },
+      cuerpo: { estado: "REVOCADA", observacion: "La familia retira el permiso", representante: REPRESENTANTE },
+    });
+    e.igual("estado", datos.estado, "REVOCADA");
+  });
+
+  const rechazada = await e.paso(5, "lucia", "GET", "/api/evidencias/{id}/archivo", { ruta: { id: evidenciaId } });
+  e.mensaje(
+    rechazada,
+    "La fotografía no se muestra: al menos un estudiante que aparece en ella ya no tiene otorgada la autorización de uso de imagen.",
+  );
+  const { datos } = await e.consultar("lucia", "GET", "/api/actividades/{id}/evidencias", { ruta: { id } });
+  e.igual("evidencias conservadas", datos.evidencias?.map((evidencia) => evidencia.id), [evidenciaId]);
+});
+
 caso("CU-021-EE-4-PP-1", async (e) => {
   const club = await crearClub(e, e.nombre("Club de ensayo CP 021-4-1"));
   const { id } = await crearEjecutada(e, club, e.nombre("Sesión de ensayo CP 021-4-1"));
@@ -202,4 +245,83 @@ caso("CU-021-EE-5-PP-2", async (e) => {
 
   const { datos } = await e.paso(2, "lucia", "GET", "/api/evidencias/{id}", { ruta: { id } });
   e.igual("estado y motivo", [datos.estado, datos.motivoRetiro], ["RETIRADA", "Enlace equivocado"]);
+});
+
+caso("CU-021-EE-2-PP-1", async (e) => {
+  const club = await crearClub(e, e.nombre("Club de ensayo CP 021-2-1"));
+  const { id } = await crearEjecutada(e, club, e.nombre("Sesión de ensayo CP 021-2-1"));
+
+  const falsa = await adjuntar(
+    e,
+    1,
+    id,
+    { tipo: "FOTOGRAFIA", titulo: "Foto del aula", descripcion: "Vista del laboratorio", sinEstudiantesIdentificables: true },
+    archivoDeMuestra("falso.jpg"),
+  );
+  e.mensaje(falsa, "Tipo de archivo no permitido. Formatos aceptados: JPG, PNG.");
+
+  const { evidencias } = await comprobarActivas(e, 2, id, 0);
+  e.igual("evidencias guardadas", evidencias, []);
+});
+
+caso("CU-021-EE-2-PP-3", async (e) => {
+  const club = await crearClub(e, e.nombre("Club de ensayo CP 021-2-3"));
+  const { id } = await crearEjecutada(e, club, e.nombre("Sesión de ensayo CP 021-2-3"));
+  const intentar = async (paso: number, archivo: ArchivoDePrueba, mensaje: string) => {
+    const respuesta = await adjuntar(e, paso, id, { tipo: "DOCUMENTO", titulo: "Informe", descripcion: "Informe de la sesión" }, archivo);
+    e.mensaje(respuesta, mensaje);
+  };
+
+  await e.variante("Con contraseña", () =>
+    intentar(1, pdfConClave("clave-021-2-3.pdf", claveAlAzar()), "El PDF está protegido con contraseña o cifrado. Súbalo sin protección."),
+  );
+  await e.variante("Con código", () =>
+    intentar(
+      2,
+      archivoDeMuestra("informe-con-script.pdf"),
+      "El PDF contiene código JavaScript. Expórtelo de nuevo como PDF simple e intente otra vez.",
+    ),
+  );
+  await e.variante("Con archivos incrustados", () =>
+    intentar(
+      3,
+      pdfConAdjuntos("adjunto-021-2-3.pdf"),
+      "El PDF contiene archivos incrustados. Expórtelo de nuevo como PDF simple, sin adjuntos, e intente otra vez.",
+    ),
+  );
+
+  const { evidencias } = await comprobarActivas(e, 4, id, 0);
+  e.igual("evidencias guardadas", evidencias, []);
+});
+
+caso("CU-021-EE-2-PP-4", async (e) => {
+  const club = await crearClub(e, e.nombre("Club de ensayo CP 021-2-4"));
+  const { id } = await crearEjecutada(e, club, e.nombre("Sesión de ensayo CP 021-2-4"));
+  const guardadas: number[] = [];
+
+  await e.variante("5 MB exactos", async () => {
+    const limite = await adjuntar(
+      e,
+      1,
+      id,
+      { tipo: "DOCUMENTO", titulo: "Informe en el límite", descripcion: "Informe" },
+      informeDeTamano("limite-021-2-4.pdf", CINCO_MEGABYTES),
+    );
+    guardadas.push(e.creado(limite, "/api/evidencias"));
+    e.igual("archivoTamano", limite.datos.archivoTamano, CINCO_MEGABYTES);
+  });
+
+  await e.variante("Un byte más", async () => {
+    const mayor = await adjuntar(
+      e,
+      2,
+      id,
+      { tipo: "DOCUMENTO", titulo: "Informe sobre el límite", descripcion: "Informe" },
+      informeDeTamano("mayor-021-2-4.pdf", CINCO_MEGABYTES + 1),
+    );
+    e.mensaje(mayor, "El archivo supera el tamaño máximo permitido de 5 MB.");
+  });
+
+  const { evidencias } = await comprobarActivas(e, 3, id, 1);
+  e.igual("evidencia guardada", evidencias?.map((evidencia) => evidencia.id), guardadas);
 });

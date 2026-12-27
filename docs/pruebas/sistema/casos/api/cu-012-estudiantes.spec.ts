@@ -1,5 +1,6 @@
-import { caso } from "../../apoyo/caso.ts";
-import { crearClub, crearEstudiante, crearIntegrante, institucionDe } from "../../apoyo/datos.ts";
+import type { Esquemas } from "../../apoyo/api.ts";
+import { caso, type Caso } from "../../apoyo/caso.ts";
+import { crearClub, crearEstudiante, crearIntegrante, institucionDe, institucionDePractica } from "../../apoyo/datos.ts";
 
 const PETICIONES_CON_NOMBRES_VACIOS = 10;
 
@@ -152,3 +153,22 @@ caso("CU-012-EE-4-PP-1", async (e) => {
   const ficha = await e.consultar("elena", "GET", "/api/estudiantes/{id}", { ruta: { id: integrante.id } });
   e.igual("código al abrir el registro", ficha.codigo, 200);
 });
+
+async function rechazarEnOtraInstitucion(
+  e: Caso,
+  quien: "lucia" | "elena",
+  datosDelEstudiante: Pick<Esquemas["EstudianteCrearRequest"], "nombres" | "apellidos" | "curso">,
+): Promise<void> {
+  const { id: institucionId } = await institucionDePractica(e, 2);
+  const apellidos = e.apellidos(datosDelEstudiante.apellidos);
+
+  const registro = await e.paso(1, quien, "POST", "/api/estudiantes", { cuerpo: { ...datosDelEstudiante, apellidos, institucionId } });
+  e.mensaje(registro, "No tiene permisos sobre esta institución.");
+
+  const { datos } = await e.paso(2, "marina", "GET", "/api/estudiantes", { consulta: { q: apellidos } });
+  e.igual("estudiantes guardados", datos.totalElementos, 0);
+}
+
+caso("CU-012-EE-2-PP-1", (e) => rechazarEnOtraInstitucion(e, "lucia", { nombres: "Jeremías", apellidos: "Jurado Santana", curso: "EGB_8" }));
+
+caso("CU-012-EE-2-PP-2", (e) => rechazarEnOtraInstitucion(e, "elena", { nombres: "Bastián", apellidos: "Barzola Estrella", curso: "BGU_1" }));
