@@ -23,8 +23,8 @@ export type Leido<T> = [NonNullable<T>] extends [string | number | boolean]
 
 type ContenidoJson<O> = O extends { responses: infer Respuestas }
   ? {
-      [C in keyof Respuestas & (200 | 201)]: Respuestas[C] extends { content: { "application/json": infer J } } ? J : never;
-    }[keyof Respuestas & (200 | 201)]
+      [C in keyof Respuestas & (200 | 201 | 202)]: Respuestas[C] extends { content: { "application/json": infer J } } ? J : never;
+    }[keyof Respuestas & (200 | 201 | 202)]
   : never;
 
 export type DatosDe<O> = [ContenidoJson<O>] extends [never] ? undefined : Leido<ContenidoJson<O>>;
@@ -74,6 +74,7 @@ export interface Problema {
 export interface Respuesta<T> {
   codigo: number;
   ubicacion: string | undefined;
+  cabeceras: Record<string, string>;
   tipo: string;
   bytes: Buffer;
   datos: T;
@@ -136,6 +137,20 @@ function leerJson(texto: string, tipo: string): unknown {
   return JSON.parse(texto);
 }
 
+function sinNulos(valor: unknown): unknown {
+  if (Array.isArray(valor)) {
+    return valor.map(sinNulos);
+  }
+  if (typeof valor !== "object" || valor === null) {
+    return valor ?? undefined;
+  }
+  return Object.fromEntries(
+    Object.entries(valor)
+      .filter(([, contenido]) => contenido !== null)
+      .map(([campo, contenido]) => [campo, sinNulos(contenido)]),
+  );
+}
+
 export interface Intercambio {
   respuesta: Respuesta<unknown>;
   peticionAnotada: PeticionAnotada;
@@ -174,12 +189,13 @@ export async function enviar(
   const milisegundos = Math.round(performance.now() - inicio);
   const recibidas = cruda.headers();
   const tipo = recibidas["content-type"] ?? "";
-  const datos = leerJson(bytes.toString("utf8"), tipo);
+  const recibido = leerJson(bytes.toString("utf8"), tipo);
+  const datos = sinNulos(recibido);
   await cruda.dispose();
   const codigo = cruda.status();
   const problema = codigo >= 400 && datos !== undefined ? (datos as Problema) : {};
   return {
-    respuesta: { codigo, ubicacion: recibidas["location"], tipo, bytes, datos, problema },
+    respuesta: { codigo, ubicacion: recibidas["location"], cabeceras: recibidas, tipo, bytes, datos, problema },
     peticionAnotada: {
       metodo,
       url: `${url.pathname}${url.search}`,
@@ -197,7 +213,7 @@ export async function enviar(
     respuestaAnotada: {
       codigo,
       cabeceras: Object.fromEntries(Object.entries(recibidas).filter(([nombre]) => CABECERAS_DE_RESPUESTA.includes(nombre))),
-      cuerpo: datos ?? (bytes.length === 0 ? null : describirArchivo(url.pathname, tipo, bytes)),
+      cuerpo: recibido ?? (bytes.length === 0 ? null : describirArchivo(url.pathname, tipo, bytes)),
       milisegundos,
     },
   };

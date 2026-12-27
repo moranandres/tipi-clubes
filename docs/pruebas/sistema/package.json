@@ -5,13 +5,18 @@
   "type": "module",
   "description": "Guiones de prueba de sistema de TIPI 3.0 contra un ensayo local",
   "scripts": {
-    "casos": "playwright test --grep-invert \"@exclusivo|@espera\"",
+    "jornada": "node apoyo/jornada.ts jornada",
+    "casos": "playwright test --grep-invert \"@exclusivo|@espera|@contenedores|@nocturno|@produccion\"",
     "exclusivos": "playwright test --grep @exclusivo",
-    "esperas": "playwright test --grep @espera",
+    "esperas": "node apoyo/jornada.ts esperas",
+    "contenedores": "node apoyo/jornada.ts contenedores",
+    "nocturno": "node apoyo/jornada.ts nocturno",
+    "produccion": "node apoyo/jornada.ts produccion",
     "listar": "playwright test --list --reporter=list",
     "tipos": "tsc --noEmit"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "fflate": "0.8.4",

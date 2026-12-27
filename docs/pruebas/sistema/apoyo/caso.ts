@@ -1,5 +1,8 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { request, test as base, type APIRequestContext, type TestInfo } from "@playwright/test";
+import { Accesos } from "./accesos.ts";
 import {
   enviar,
   type DatosDe,
@@ -14,21 +17,41 @@ import {
   type RespuestaAnotada,
   type RutaDe,
 } from "./api.ts";
-import { direccionDelCaso, leerCorrida, sufijoConLetras, type Corrida } from "./corrida.ts";
+import { Buzon } from "./buzon.ts";
+import { Contenedores } from "./contenedores.ts";
+import { carpetaDeEvidencias, direccionDelCaso, direccionDeOtroEquipo, leerCorrida, sufijoConLetras, type Corrida } from "./corrida.ts";
 import { leerEnsayo, type Ensayo, type Persona } from "./ensayo.ts";
 import { enGuayaquil } from "./fechas.ts";
-import { fichaDe, fichas, type Ficha } from "./fichas.ts";
+import { etiquetasDe, fichaDe, fichas, type Ficha } from "./fichas.ts";
+import { Navegadores, type AbrirNavegador } from "./portal/navegadores.ts";
+import { Portal, type AjustesDeVentana } from "./portal/portal.ts";
+import type { Ventana } from "./portal/ventana.ts";
 import { limpiar, limpiarTexto, reservar } from "./reserva.ts";
 
 export const ADJUNTO_DE_EVIDENCIA = "evidencia";
+export const CARPETA_DE_CASOS = "casos";
 const MINUTO = 60_000;
+const MINUTOS_POR_CASO = 2;
+const MARGEN_DE_ESPERA = 5;
+const RUTAS_SIN_SESION = new Set(["/api/auth/login", "/api/auth/recuperar", "/api/auth/restablecer"]);
 const DATOS_INVALIDOS = "Datos inválidos.";
+const CASOS_QUE_PUEDEN_QUEDAR_PENDIENTES = new Set(["CU-001-EE-1-PP-11", "CU-001-EE-1-PP-15", "CU-028-EE-3-PP-1"]);
+const CASOS_CON_SQL = new Set([
+  "CU-025-EE-6-PP-1",
+  "CU-025-EE-6-PP-2",
+  "CU-027-EE-4-PP-1",
+  "CU-028-EE-2-PP-1",
+  "CU-028-EE-3-PP-3",
+  "CU-028-EE-4-PP-3",
+  "CU-029-EE-5-PP-1",
+]);
 
 export interface CuentaPropia {
   id: number;
   usuario: string;
   clave: string;
   rol: string;
+  papel?: "otra";
 }
 
 export type Quien = Persona | CuentaPropia | "nadia" | null;
@@ -73,6 +96,11 @@ export interface Evidencia {
   esperado: string[];
   obtenido: string[];
   comprobaciones: Comprobacion[];
+  pendiente: string | null;
+  navegadores: string[];
+  capturas: { paso: number | null; descripcion: string; archivo: string }[];
+  archivos: string[];
+  accesosDelPortal: { paso: number | null; linea: string }[];
 }
 
 type Pagina<T> = { contenido?: T[]; totalElementos?: number };
@@ -92,11 +120,24 @@ function mensajeDe(error: unknown): string {
   return limpiarTexto(texto).split("\n", 1)[0] ?? "";
 }
 
+function nombreDeArchivo(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 export class Caso {
   readonly ip: string;
   readonly corrida: string;
   readonly corto: string;
-  private readonly inicio = new Date();
+  readonly inicio = new Date();
+  readonly buzon: Buzon;
+  readonly contenedores: Contenedores;
+  readonly accesos: Accesos;
+  private readonly portal: Portal;
   private readonly sesiones = new Map<string, string>();
   private readonly cuentas = new Map<string, { cuenta: string; usuario: string; rol: string }>();
   private readonly peticiones: PeticionDeEvidencia[] = [];
@@ -104,25 +145,36 @@ export class Caso {
   private readonly fallos: string[] = [];
   private readonly restauraciones: Restauracion[] = [];
   private readonly codigosPorPaso = new Map<number, Set<number>>();
+  private readonly navegadores = new Set<string>();
+  private readonly capturas: Evidencia["capturas"] = [];
+  private readonly archivos: string[] = [];
+  private readonly accesosDelPortal: Evidencia["accesosDelPortal"] = [];
+  private pendiente: string | null = null;
   private fase: Fase = "precondición";
   private pasoActual: number | null = null;
   private valorActual: string | null = null;
+  private enOtroEquipo = false;
 
   private constructor(
     readonly ficha: Ficha,
     readonly ensayo: Ensayo,
     private readonly datosDeCorrida: Corrida,
     private readonly contexto: APIRequestContext,
+    abrirNavegador: AbrirNavegador,
   ) {
+    this.buzon = new Buzon(ensayo);
+    this.contenedores = new Contenedores(ensayo);
+    this.accesos = new Accesos(this.contenedores);
+    this.portal = new Portal(this, abrirNavegador);
     this.ip = direccionDelCaso(fichas.indexOf(ficha), datosDeCorrida);
     this.corrida = datosDeCorrida.codigo;
     this.corto = ficha.id.replace(/^CU-(\d+)-EE-(\d+)-PP-(\d+)$/, "$1-$2-$3");
   }
 
-  static async abrir(ficha: Ficha): Promise<Caso> {
+  static async abrir(ficha: Ficha, abrirNavegador: AbrirNavegador): Promise<Caso> {
     const ensayo = leerEnsayo();
     reservar(...Object.values(ensayo.cuentas).map((cuenta) => cuenta.clave));
-    return new Caso(ficha, ensayo, leerCorrida(), await request.newContext({ ignoreHTTPSErrors: true }));
+    return new Caso(ficha, ensayo, leerCorrida(), await request.newContext({ ignoreHTTPSErrors: true }), abrirNavegador);
   }
 
   nombre(texto: string): string {
@@ -181,7 +233,7 @@ export class Caso {
     opciones: Opciones<Operacion<M, R>>,
   ): Promise<Respuesta<DatosDe<Operacion<M, R>>>> {
     const previsto = this.empezarPaso(numero);
-    const cuenta = quien === null || typeof quien === "string" ? quien : "propia";
+    const cuenta = this.papelDe(quien);
     if (previsto.metodo !== metodo || previsto.ruta !== ruta || previsto.cuenta !== cuenta) {
       throw new Error(`El paso ${numero} del guion no coincide con la ficha, que pide «${previsto.texto}».`);
     }
@@ -205,6 +257,103 @@ export class Caso {
     this.codigosPorPaso.set(numero, new Set());
     this.anotar(previsto.cuenta ?? "nadie", { descripcion: previsto.texto }, null, new Date());
     await accion();
+  }
+
+  async enPantalla(
+    numero: number,
+    quien: Quien,
+    accion: (ventana: Ventana) => Promise<void>,
+    ajustes?: AjustesDeVentana,
+  ): Promise<void> {
+    const previsto = this.empezarPaso(numero);
+    const cuenta = this.papelDe(quien);
+    if (previsto.metodo !== null || previsto.cuenta !== cuenta) {
+      throw new Error(`El paso ${numero} del guion no coincide con la ficha, que pide «${previsto.texto}».`);
+    }
+    this.fase = "paso";
+    this.codigosPorPaso.set(numero, this.codigosPorPaso.get(numero) ?? new Set());
+    this.anotar(this.nombreDe(quien), { descripcion: previsto.texto }, null, new Date());
+    if (quien !== null && quien !== "nadia") {
+      this.anotarCuenta(quien);
+    }
+    const ventana = await this.portal.ventana(quien, ajustes);
+    try {
+      await accion(ventana);
+    } finally {
+      await ventana.capturar(`Paso ${numero}`).catch(() => undefined);
+    }
+  }
+
+  ventana(quien: Quien, ajustes?: AjustesDeVentana): Promise<Ventana> {
+    return this.portal.ventana(quien, ajustes);
+  }
+
+  async laApiResponde(metodo: Metodo, ruta: string | RegExp, accion: () => Promise<void>): Promise<void> {
+    const previsto = this.ficha.pasos.find((paso) => paso.numero === this.pasoActual)?.httpPortal;
+    if (previsto === undefined) {
+      throw new Error(`La ficha no pide un código entre el portal y la API en el paso ${this.pasoActual}.`);
+    }
+    await this.elPortalPide(metodo, ruta, previsto, accion);
+  }
+
+  async elPortalPide(metodo: Metodo, ruta: string | RegExp, codigo: number, accion: () => Promise<void>): Promise<void> {
+    const marca = await this.accesos.marcar();
+    await accion();
+    const encontrados = await this.accesos.esperar(marca, metodo, ruta);
+    this.accesosDelPortal.push(...encontrados.map(({ linea }) => ({ paso: this.pasoActual, linea })));
+    if (this.pasoActual !== null) {
+      const codigos = this.codigosPorPaso.get(this.pasoActual) ?? new Set();
+      encontrados.forEach((acceso) => codigos.add(acceso.codigo));
+      this.codigosPorPaso.set(this.pasoActual, codigos);
+    }
+    const obtenidos = encontrados.map((acceso) => acceso.codigo);
+    this.igual(
+      `código de ${metodo} ${typeof ruta === "string" ? ruta : ruta.source} entre el portal y la API`,
+      metodo === "GET" ? [...new Set(obtenidos)] : obtenidos,
+      [codigo],
+    );
+  }
+
+  async desdeOtroEquipo<T>(accion: () => Promise<T>): Promise<T> {
+    this.enOtroEquipo = true;
+    try {
+      return await accion();
+    } finally {
+      this.enOtroEquipo = false;
+    }
+  }
+
+  async sql(sentencia: string): Promise<string[]> {
+    if (!CASOS_CON_SQL.has(this.ficha.id)) {
+      throw new Error(`La ficha de ${this.ficha.id} no pide consultas SQL.`);
+    }
+    this.anotar("base de datos del ensayo", { descripcion: sentencia }, null, new Date());
+    return this.contenedores.sql(sentencia);
+  }
+
+  anotarHecho(descripcion: string): void {
+    this.anotar("equipo de pruebas", { descripcion }, null, new Date());
+  }
+
+  dejarPendiente(motivo: string): void {
+    if (!CASOS_QUE_PUEDEN_QUEDAR_PENDIENTES.has(this.ficha.id)) {
+      throw new Error(`El caso ${this.ficha.id} no admite el resultado Pendiente.`);
+    }
+    this.pendiente = limpiarTexto(motivo);
+  }
+
+  anotarNavegador(navegador: string): void {
+    this.navegadores.add(navegador);
+  }
+
+  guardarCaptura(descripcion: string, imagen: Buffer): void {
+    const orden = String(this.capturas.length + 1).padStart(2, "0");
+    const archivo = this.escribirArchivo(`${orden}-${nombreDeArchivo(descripcion)}.png`, imagen);
+    this.capturas.push({ paso: this.pasoActual, descripcion, archivo });
+  }
+
+  guardarArchivo(nombre: string, contenido: string | Buffer): void {
+    this.archivos.push(this.escribirArchivo(nombre, typeof contenido === "string" ? limpiarTexto(contenido) : contenido));
   }
 
   async abrirPagina(url: string, seguir: boolean): Promise<{ codigo: number; destino: string; contenido: string }> {
@@ -237,6 +386,10 @@ export class Caso {
     } finally {
       this.valorActual = null;
     }
+  }
+
+  get incumplidas(): number {
+    return this.fallos.length;
   }
 
   igual(descripcion: string, obtenido: unknown, esperado: unknown): void {
@@ -303,6 +456,29 @@ export class Caso {
     return asiento;
   }
 
+  auditoriaDelPortal(
+    respuesta: Respuesta<Pagina<Asiento>>,
+    accion: string,
+    quien: Persona | CuentaPropia,
+    ...fragmentos: string[]
+  ): Asiento | undefined {
+    const asiento = respuesta.datos?.contenido?.[0];
+    this.igual(`registros ${accion}`, respuesta.datos?.totalElementos, 1);
+    this.igual("acción del registro", asiento?.accion, accion);
+    this.igual("persona del registro", asiento?.identificador, this.usuarioDe(quien));
+    this.contiene("detalle del registro", asiento?.detalle, ...fragmentos);
+    return asiento;
+  }
+
+  deEsteCaso(respuesta: Respuesta<Pagina<Asiento>>, desde: Date = this.inicio): Respuesta<Pagina<Asiento>> {
+    const contenido = (respuesta.datos?.contenido ?? []).filter(({ fecha }) => Date.parse(fecha ?? "") >= desde.getTime());
+    return { ...respuesta, datos: { contenido, totalElementos: contenido.length } };
+  }
+
+  claveDe(quien: Persona | CuentaPropia): string {
+    return typeof quien === "string" ? this.ensayo.cuentas[quien].clave : quien.clave;
+  }
+
   usuarioDe(quien: Persona | CuentaPropia): string {
     return typeof quien === "string" ? this.ensayo.cuentas[quien].usuario : quien.usuario;
   }
@@ -316,7 +492,12 @@ export class Caso {
       this.anotarFallo(mensajeDe(error));
     }
     const pendientes = this.ficha.pasos.filter((paso) => !this.codigosPorPaso.has(paso.numero)).map((paso) => paso.numero);
-    if (pendientes.length > 0) {
+    const sinCodigo = this.ficha.pasos.filter(({ numero, httpPortal }) => httpPortal !== undefined && !this.codigosPorPaso.get(numero)?.size);
+    if (sinCodigo.length > 0 && this.pendiente === null) {
+      this.pasoActual = null;
+      this.anotarFallo(`no se vio el código entre el portal y la API en los pasos ${sinCodigo.map(({ numero }) => numero).join(", ")}`);
+    }
+    if (pendientes.length > 0 && this.pendiente === null) {
       this.pasoActual = null;
       this.anotarFallo(`no se ejecutaron los pasos ${pendientes.join(", ")} de la ficha`);
     }
@@ -336,6 +517,7 @@ export class Caso {
         this.anotarFallo(`${descripcion}: ${mensajeDe(error)}`);
       }
     }
+    await this.portal.cerrar();
     await informacion.attach(ADJUNTO_DE_EVIDENCIA, {
       body: JSON.stringify(this.evidencia()),
       contentType: "application/json",
@@ -376,11 +558,31 @@ export class Caso {
     });
   }
 
-  private async sesionDe(quien: Persona | CuentaPropia, ruta: string): Promise<string | undefined> {
+  private papelDe(quien: Quien): string | null {
+    return quien === null || typeof quien === "string" ? quien : (quien.papel ?? "propia");
+  }
+
+  private nombreDe(quien: Quien): string {
+    return quien === null ? "sin sesión" : typeof quien === "string" ? quien : `${this.papelDe(quien)} (${quien.usuario})`;
+  }
+
+  private anotarCuenta(quien: Persona | CuentaPropia): void {
     const usuario = this.usuarioDe(quien);
     const rol = typeof quien === "string" ? this.ensayo.cuentas[quien].rol : quien.rol;
-    this.cuentas.set(usuario, { cuenta: typeof quien === "string" ? quien : "propia", usuario, rol });
-    if (ruta === "/api/auth/login") {
+    this.cuentas.set(usuario, { cuenta: this.papelDe(quien) ?? "", usuario, rol });
+  }
+
+  private escribirArchivo(nombre: string, contenido: string | Buffer): string {
+    const carpeta = join(carpetaDeEvidencias(), CARPETA_DE_CASOS, this.ficha.id);
+    mkdirSync(carpeta, { recursive: true });
+    writeFileSync(join(carpeta, nombre), contenido);
+    return `${CARPETA_DE_CASOS}/${this.ficha.id}/${nombre}`;
+  }
+
+  private async sesionDe(quien: Persona | CuentaPropia, ruta: string): Promise<string | undefined> {
+    const usuario = this.usuarioDe(quien);
+    this.anotarCuenta(quien);
+    if (RUTAS_SIN_SESION.has(ruta)) {
       return undefined;
     }
     const abierta = this.sesiones.get(usuario);
@@ -390,9 +592,8 @@ export class Caso {
     const anterior = this.fase;
     this.fase = "precondición";
     try {
-      const clave = typeof quien === "string" ? this.ensayo.cuentas[quien].clave : quien.clave;
       const respuesta = await this.previo(null, "POST", "/api/auth/login", {
-        cuerpo: { identificador: usuario, password: clave },
+        cuerpo: { identificador: usuario, password: this.claveDe(quien) },
       });
       return this.recordarSesion(usuario, respuesta.accessToken);
     } finally {
@@ -420,7 +621,7 @@ export class Caso {
     const { respuesta, peticionAnotada, respuestaAnotada } = await enviar(
       this.contexto,
       this.ensayo.api,
-      this.ip,
+      this.enOtroEquipo ? direccionDeOtroEquipo(this.datosDeCorrida) : this.ip,
       metodo,
       ruta,
       opciones as OpcionesLibres,
@@ -428,14 +629,13 @@ export class Caso {
     ).catch((error: unknown) => {
       throw new Error(`${metodo} ${ruta} no recibió respuesta: ${mensajeDe(error)}`);
     });
-    const cuenta = quien === null ? "sin sesión" : typeof quien === "string" ? quien : `propia (${quien.usuario})`;
-    this.anotar(cuenta, peticionAnotada, respuestaAnotada, hora);
+    this.anotar(this.nombreDe(quien), peticionAnotada, respuestaAnotada, hora);
     return respuesta as Respuesta<DatosDe<Operacion<M, R>>>;
   }
 
   private evidencia(): Evidencia {
     const obtenidoPorPaso = (numero: number) => [...(this.codigosPorPaso.get(numero) ?? [])].join("/") || "sin respuesta";
-    const conPeticion = this.ficha.pasos.filter((paso) => paso.http !== null);
+    const conPeticion = this.ficha.pasos.filter((paso) => (paso.http ?? paso.httpPortal) !== undefined && (paso.http ?? paso.httpPortal) !== null);
     return {
       id: this.ficha.id,
       nombre: this.ficha.nombre,
@@ -449,7 +649,7 @@ export class Caso {
       fin: enGuayaquil(new Date()),
       cuentas: [...this.cuentas.values()],
       peticiones: this.peticiones,
-      codigosEsperados: conPeticion.map((paso) => paso.http).join(", "),
+      codigosEsperados: conPeticion.map((paso) => paso.http ?? paso.httpPortal).join(", "),
       codigosObtenidos: conPeticion.map((paso) => obtenidoPorPaso(paso.numero)).join(", "),
       esperado: this.ficha.resultadoEsperado,
       obtenido: this.comprobaciones.map((comprobacion) =>
@@ -461,34 +661,39 @@ export class Caso {
         ].join(""),
       ),
       comprobaciones: this.comprobaciones,
+      pendiente: this.pendiente,
+      navegadores: [...this.navegadores],
+      capturas: this.capturas,
+      archivos: this.archivos,
+      accesosDelPortal: this.accesosDelPortal,
     };
   }
 }
 
-const prueba = base.extend<{ abrirCaso: (ficha: Ficha) => Promise<Caso> }>({
-  abrirCaso: async ({}, use, informacion) => {
+const prueba = base.extend<{ abrirCaso: (ficha: Ficha) => Promise<Caso> }, { abrirNavegador: AbrirNavegador }>({
+  abrirNavegador: [
+    async ({}, use) => {
+      const navegadores = new Navegadores();
+      await use(navegadores.abrir);
+      await navegadores.cerrar();
+    },
+    { scope: "worker" },
+  ],
+
+  abrirCaso: async ({ abrirNavegador }, use, informacion) => {
     let abierto: Caso | undefined;
     await use(async (ficha) => {
-      abierto = await Caso.abrir(ficha);
+      abierto = await Caso.abrir(ficha, abrirNavegador);
       return abierto;
     });
     await abierto?.cerrar(informacion);
   },
 });
 
-export function caso(id: string, guion: (e: Caso) => Promise<void>): void {
+export function caso(id: string, guion: (e: Caso) => Promise<void>, minutos = MINUTOS_POR_CASO): void {
   const ficha = fichaDe(id);
-  const etiquetas = [`@${ficha.componente}`];
-  if (ficha.exclusivo) {
-    etiquetas.push("@exclusivo");
-  }
-  if (ficha.esperaMinutos > 0) {
-    etiquetas.push("@espera");
-  }
-  prueba(`${ficha.id} ${ficha.nombre}`, { tag: etiquetas }, async ({ abrirCaso }, informacion) => {
-    if (ficha.esperaMinutos > 0) {
-      informacion.setTimeout((ficha.esperaMinutos + 5) * MINUTO);
-    }
+  prueba(`${ficha.id} ${ficha.nombre}`, { tag: etiquetasDe(ficha) }, async ({ abrirCaso }, informacion) => {
+    informacion.setTimeout((ficha.esperaMinutos + (ficha.esperaMinutos > 0 ? Math.max(minutos, MARGEN_DE_ESPERA) : minutos)) * MINUTO);
     const abierto = await abrirCaso(ficha);
     let error: unknown;
     try {

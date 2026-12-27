@@ -1,6 +1,20 @@
 import { caso } from "../../apoyo/caso.ts";
 import { cambiarEstadoDeClub, crearClub, crearIntegrantes, cuerpoDelClub, datosDeClub } from "../../apoyo/datos.ts";
 
+caso("CU-009-EE-3-PP-1", async (e) => {
+  const nombre = e.nombre("Club de ensayo CP 009-3-1");
+  const cuerpo = await datosDeClub(e, nombre);
+  const previos = await e.previo("marina", "GET", "/api/clubes", { consulta: { q: nombre } });
+  e.exigir(previos.totalElementos === 0, `no existe ningún club llamado «${nombre}»`);
+
+  const creacion = await e.paso(1, "oscar", "POST", "/api/clubes", { cuerpo });
+  e.mensaje(creacion, "No tiene permisos sobre esta institución.");
+  e.igual("datos del club", [creacion.datos.id, creacion.datos.nombre], [undefined, undefined]);
+
+  const { datos } = await e.paso(2, "marina", "GET", "/api/clubes", { consulta: { q: nombre } });
+  e.igual("clubes guardados", datos.totalElementos, 0);
+});
+
 caso("CU-009-EE-1-PP-1", async (e) => {
   const nombre = e.nombre("Club de ensayo CP 009-1-1");
   const objetivo = "Desarrollar el pensamiento computacional con retos de robótica educativa";

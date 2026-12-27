@@ -1,5 +1,8 @@
-import { deflateSync } from "node:zlib";
-import { strFromU8, unzipSync } from "fflate";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { extname } from "node:path";
+import { deflateSync, inflateSync } from "node:zlib";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 export interface ArchivoDePrueba {
   nombre: string;
@@ -11,6 +14,17 @@ export const CINCO_MEGABYTES = 5 * 1024 * 1024;
 
 const OBJETOS_ANTES_DEL_CONTENIDO = 4;
 const LADO_DEL_BLOQUE = 8;
+const CUADROS_MINIMOS_DEL_QR = 150;
+
+const TIPOS: Record<string, string> = { ".jpg": "image/jpeg", ".png": "image/png", ".pdf": "application/pdf" };
+
+export function archivoDeMuestra(nombre: string): ArchivoDePrueba {
+  return {
+    nombre,
+    tipo: TIPOS[extname(nombre)] ?? "application/octet-stream",
+    contenido: readFileSync(new URL(`../../archivos_s11/${nombre}`, import.meta.url)),
+  };
+}
 
 function textoDePdf(texto: string): Buffer {
   return Buffer.from(texto.replace(/[\\()]/g, (caracter) => `\\${caracter}`), "latin1");
@@ -44,6 +58,91 @@ export function pdf(nombre: string, texto: string): ArchivoDePrueba {
     ),
   );
   return { nombre, tipo: "application/pdf", contenido: Buffer.concat(partes) };
+}
+
+export function documentoDeWord(nombre: string, texto: string): ArchivoDePrueba {
+  const encabezado = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const tipos = "http://schemas.openxmlformats.org/package/2006/content-types";
+  const relaciones = "http://schemas.openxmlformats.org/package/2006/relationships";
+  const principal = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument";
+  const palabras = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const partes = {
+    "[Content_Types].xml": `<Types xmlns="${tipos}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`,
+    "_rels/.rels": `<Relationships xmlns="${relaciones}"><Relationship Id="rId1" Type="${principal}" Target="word/document.xml"/></Relationships>`,
+    "word/document.xml": `<w:document xmlns:w="${palabras}"><w:body><w:p><w:r><w:t>${texto}</w:t></w:r></w:p></w:body></w:document>`,
+  };
+  const comprimidas = Object.fromEntries(Object.entries(partes).map(([ruta, xml]) => [ruta, strToU8(`${encabezado}${xml}`)]));
+  return { nombre, tipo: TIPOS[extname(nombre)] ?? "application/octet-stream", contenido: Buffer.from(zipSync(comprimidas)) };
+}
+
+const RELLENO_DE_CLAVE = Buffer.from("28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a", "hex");
+const PERMISOS_DEL_PDF = -4;
+
+function rc4(clave: Buffer, datos: Buffer): Buffer {
+  const estado = Array.from({ length: 256 }, (_, indice) => indice);
+  const cambiar = (uno: number, otro: number) => ([estado[uno], estado[otro]] = [estado[otro]!, estado[uno]!]);
+  for (let i = 0, j = 0; i < 256; i += 1) {
+    j = (j + estado[i]! + clave[i % clave.length]!) & 0xff;
+    cambiar(i, j);
+  }
+  let i = 0;
+  let j = 0;
+  return Buffer.from(
+    datos.map((octeto) => {
+      i = (i + 1) & 0xff;
+      j = (j + estado[i]!) & 0xff;
+      cambiar(i, j);
+      return octeto ^ estado[(estado[i]! + estado[j]!) & 0xff]!;
+    }),
+  );
+}
+
+export function pdfConClave(nombre: string, clave: string): ArchivoDePrueba {
+  const resumen = (...partes: Buffer[]) => createHash("md5").update(Buffer.concat(partes)).digest();
+  const rellena = Buffer.concat([Buffer.from(clave, "latin1"), RELLENO_DE_CLAVE]).subarray(0, 32);
+  const identificador = resumen(Buffer.from(nombre, "utf8"));
+  const permisos = Buffer.alloc(4);
+  permisos.writeInt32LE(PERMISOS_DEL_PDF);
+  const propietario = rc4(resumen(rellena).subarray(0, 5), rellena);
+  const usuario = rc4(resumen(rellena, propietario, permisos, identificador).subarray(0, 5), RELLENO_DE_CLAVE);
+  const objetos = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
+    `<< /Filter /Standard /V 1 /R 2 /O <${propietario.toString("hex")}> /U <${usuario.toString("hex")}> /P ${PERMISOS_DEL_PDF} >>`,
+  ];
+  let texto = "%PDF-1.4\n";
+  const posiciones = objetos.map((objeto, indice) => {
+    const posicion = texto.length;
+    texto += `${indice + 1} 0 obj\n${objeto}\nendobj\n`;
+    return `${String(posicion).padStart(10, "0")} 00000 n \n`;
+  });
+  const tabla = texto.length;
+  const cantidad = objetos.length + 1;
+  const id = `<${identificador.toString("hex")}>`;
+  texto += `xref\n0 ${cantidad}\n0000000000 65535 f \n${posiciones.join("")}`;
+  texto += `trailer\n<< /Size ${cantidad} /Root 1 0 R /Encrypt 4 0 R /ID [${id} ${id}] >>\nstartxref\n${tabla}\n%%EOF\n`;
+  return { nombre, tipo: "application/pdf", contenido: Buffer.from(texto, "latin1") };
+}
+
+export function pdfConAdjuntos(nombre: string): ArchivoDePrueba {
+  const original = archivoDeMuestra("informe-con-script.pdf").contenido.toString("latin1");
+  const cambiado = original.replace("/JavaScript 4 0 R", "/EmbeddedFiles 4 0 R");
+  if (cambiado === original) {
+    throw new Error("informe-con-script.pdf ya no contiene /JavaScript 4 0 R.");
+  }
+  return { nombre, tipo: "application/pdf", contenido: Buffer.from(cambiado, "latin1") };
+}
+
+export function informeDeTamano(nombre: string, bytes: number): ArchivoDePrueba {
+  const { contenido } = archivoDeMuestra("informe-sesion.pdf");
+  const tabla = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(contenido.toString("latin1"))?.[1];
+  if (tabla === undefined) {
+    throw new Error("informe-sesion.pdf no termina con la posición de su tabla.");
+  }
+  const final = Buffer.from(`\nstartxref\n${tabla}\n%%EOF`, "latin1");
+  const relleno = Buffer.alloc(bytes - contenido.length - final.length, " ");
+  return { nombre, tipo: "application/pdf", contenido: Buffer.concat([contenido, relleno, final]) };
 }
 
 export function archivoDeTamano(nombre: string, bytes: number): ArchivoDePrueba {
@@ -165,6 +264,43 @@ export async function textoDelPdf(contenido: Buffer): Promise<string> {
   }
   await lectura.destroy();
   return paginas.join(" ").replace(/\s+/g, " ").trim();
+}
+
+function flujosDelPdf(contenido: Buffer): string[] {
+  const flujos: string[] = [];
+  const texto = contenido.toString("latin1");
+  for (const marca of texto.matchAll(/stream\r?\n/g)) {
+    const inicio = marca.index + marca[0].length;
+    const final = texto.indexOf("endstream", inicio);
+    if (texto.slice(marca.index - 3, marca.index) === "end" || final < 0) {
+      continue;
+    }
+    try {
+      flujos.push(inflateSync(contenido.subarray(inicio, final)).toString("latin1"));
+    } catch {
+      continue;
+    }
+  }
+  return flujos;
+}
+
+export function modulosDelQr(contenido: Buffer): number {
+  for (const flujo of flujosDelPdf(contenido)) {
+    const cuadros = [...flujo.matchAll(/([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+) re\b/g)]
+      .map((cuadro) => cuadro.slice(1).map(Number) as [number, number, number, number])
+      .filter(([, , ancho, alto]) => ancho > 0 && Math.abs(ancho - alto) < 0.001);
+    const lado = cuadros[0]?.[2] ?? 0;
+    const iguales = cuadros.filter(([, , ancho]) => Math.abs(ancho - lado) < 0.001);
+    if (iguales.length >= CUADROS_MINIMOS_DEL_QR) {
+      const izquierdas = iguales.map(([x]) => x);
+      return Math.round((Math.max(...izquierdas) - Math.min(...izquierdas)) / lado) + 1;
+    }
+  }
+  return 0;
+}
+
+export function esLadoDeQr(modulos: number): boolean {
+  return modulos >= 21 && (modulos - 17) % 4 === 0;
 }
 
 function sinEntidades(texto: string): string {

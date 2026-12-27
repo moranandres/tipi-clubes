@@ -9,6 +9,7 @@ const INCORRECTA = "Incorrecta2026";
 const TRES_ESPACIOS = "   ";
 const MINUTO = 60_000;
 const INTENTOS_PARA_BLOQUEAR = 5;
+const SEGUNDOS_DE_BLOQUEO = 900;
 
 function sinSesion(e: Caso, respuesta: Respuesta<{ accessToken?: string } | undefined>): void {
   e.igual("sesión abierta", respuesta.datos?.accessToken !== undefined, false);
@@ -42,6 +43,44 @@ async function ingresar(e: Caso, paso: number, cuenta: CuentaPropia): Promise<vo
   const propia = await e.consultar(cuenta, "GET", "/api/auth/me", {});
   e.igual("código al usar la sesión", propia.codigo, 200);
 }
+
+caso("CU-001-EE-2-PP-1", async (e) => {
+  const cuenta = await crearCuenta(e, "lucia", e.usuario("lcordero.cp001-2-1"));
+
+  const ingreso = await e.paso(1, cuenta, "POST", "/api/auth/login", {
+    cuerpo: { identificador: cuenta.usuario, password: INCORRECTA },
+  });
+  e.mensaje(ingreso, CREDENCIAL_RECHAZADA);
+  sinSesion(e, ingreso);
+
+  const auditoria = await e.paso(2, "marina", "GET", "/api/auditoria", {
+    consulta: { accion: "LOGIN_FALLIDO", usuario: cuenta.usuario },
+  });
+  const asiento = e.auditoria(auditoria, "LOGIN_FALLIDO", cuenta);
+  e.igual("detalle del registro", asiento?.detalle, "Contraseña incorrecta");
+});
+
+caso("CU-001-EE-2-PP-2", async (e) => {
+  const identificador = e.usuario("nadie.001-2-2");
+  const cuentas = await e.previo("marina", "GET", "/api/usuarios", {});
+  const previas = await e.previo("marina", "GET", "/api/usuarios", { consulta: { q: identificador } });
+  e.exigir(previas.totalElementos === 0, `no existe ninguna cuenta con el usuario ${identificador}`);
+
+  const ingreso = await e.paso(1, "nadia", "POST", "/api/auth/login", { cuerpo: { identificador, password: INCORRECTA } });
+  e.mensaje(ingreso, CREDENCIAL_RECHAZADA);
+  sinSesion(e, ingreso);
+
+  const { datos } = await e.paso(2, "marina", "GET", "/api/auditoria", {
+    consulta: { accion: "LOGIN_FALLIDO", usuario: identificador },
+  });
+  e.igual("registros LOGIN_FALLIDO", datos.totalElementos, 1);
+  e.igual("identificador del registro", datos.contenido?.[0]?.identificador, identificador);
+  e.igual("detalle del registro", datos.contenido?.[0]?.detalle, "Identificador no registrado");
+  e.igual("dirección IP del registro", datos.contenido?.[0]?.ip, e.ip);
+
+  const despues = await e.consultar("marina", "GET", "/api/usuarios", {});
+  e.igual("cuentas registradas", despues.datos.totalElementos, cuentas.totalElementos);
+});
 
 caso("CU-001-EE-2-PP-3", async (e) => {
   const cuenta = await crearCuenta(e, "ivan", e.usuario("iarboleda.cp001-2-3"));
@@ -102,6 +141,36 @@ caso("CU-001-EE-2-PP-5", async (e) => {
   const recuento = await e.paso(4, "marina", "GET", "/api/usuarios", {});
   e.igual("cuentas registradas", recuento.datos.totalElementos, cuentas.totalElementos);
   e.igual("intentos fallidos en la auditoría", await fallosDesdeEstaDireccion(e), fallosPrevios + intentos.length);
+});
+
+caso("CU-001-EE-3-PP-1", async (e) => {
+  const cuenta = await crearCuenta(e, "lucia", e.usuario("lcordero.cp001-3-1"));
+  const ingresarCon = (paso: number, password: string) =>
+    e.paso(paso, cuenta, "POST", "/api/auth/login", { cuerpo: { identificador: cuenta.usuario, password } });
+  const bloqueado = (respuesta: Respuesta<{ accessToken?: string } | undefined>) => {
+    e.mensaje(respuesta, "Demasiados intentos con este usuario desde esta conexión. Espera 15 minutos.");
+    sinSesion(e, respuesta);
+    return Number(respuesta.cabeceras["retry-after"]);
+  };
+
+  for (let paso = 1; paso < INTENTOS_PARA_BLOQUEAR; paso += 1) {
+    const respuesta = await ingresarCon(paso, INCORRECTA);
+    e.mensaje(respuesta, CREDENCIAL_RECHAZADA);
+    sinSesion(e, respuesta);
+  }
+  e.igual("cabecera Retry-After", bloqueado(await ingresarCon(5, INCORRECTA)), SEGUNDOS_DE_BLOQUEO);
+  const restantes = bloqueado(await ingresarCon(6, cuenta.clave));
+  e.comprobar(
+    "cabecera Retry-After",
+    restantes > SEGUNDOS_DE_BLOQUEO - 60 && restantes <= SEGUNDOS_DE_BLOQUEO,
+    "entre 841 y 900 segundos",
+    restantes,
+  );
+
+  const auditoria = await e.paso(7, "marina", "GET", "/api/auditoria", {
+    consulta: { accion: "CUENTA_BLOQUEADA", usuario: cuenta.usuario },
+  });
+  e.auditoria(auditoria, "CUENTA_BLOQUEADA", cuenta);
 });
 
 caso("CU-001-EE-3-PP-2", async (e) => {

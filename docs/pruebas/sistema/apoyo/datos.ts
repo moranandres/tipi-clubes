@@ -3,7 +3,7 @@ import type { DatosDe, Esquemas, Leido, Operacion, RutaDe } from "./api.ts";
 import { pdf, type ArchivoDePrueba } from "./archivos.ts";
 import type { Caso, CuentaPropia } from "./caso.ts";
 import type { Persona } from "./ensayo.ts";
-import { dentroDe, hoy } from "./fechas.ts";
+import { anioDeHoy, dentroDe, hoy } from "./fechas.ts";
 import { reservar } from "./reserva.ts";
 
 export type Institucion = Leido<Esquemas["InstitucionResponse"]>;
@@ -95,6 +95,20 @@ export async function periodoVigente(e: Caso, quien: Persona = "elena") {
   return vigente;
 }
 
+export async function parametrosVigentes(e: Caso): Promise<Esquemas["ParametrosSeguimientoRequest"]> {
+  const { diasGraciaRegistro = 0, umbralAdecuado = 0, umbralMinimo = 0 } = await e.previo("marina", "GET", "/api/seguimiento/parametros", {});
+  return { diasGraciaRegistro, umbralAdecuado, umbralMinimo };
+}
+
+export async function anotarParametros(e: Caso): Promise<Esquemas["ParametrosSeguimientoRequest"]> {
+  const vigentes = await parametrosVigentes(e);
+  e.alTerminar("Restaurar los parámetros del seguimiento", async () => {
+    await e.previo("marina", "PUT", "/api/seguimiento/parametros", { cuerpo: vigentes });
+    e.igual("parámetros del seguimiento", await parametrosVigentes(e), vigentes);
+  });
+  return vigentes;
+}
+
 export async function docenteDe(e: Caso, persona: "lucia" | "ismael" | "ivan"): Promise<number> {
   const { id: usuarioId, apellidos } = await e.previo(persona, "GET", "/api/auth/me", {});
   const docentes = await e.previo("elena", "GET", "/api/docentes", {
@@ -106,24 +120,44 @@ export async function docenteDe(e: Caso, persona: "lucia" | "ismael" | "ivan"): 
   ).id;
 }
 
-export async function crearDocente(e: Caso, apellidos: string): Promise<number> {
+export async function crearDocente(e: Caso, apellidos: string, correo?: string): Promise<number> {
   const docente = await e.previo("elena", "POST", "/api/docentes", {
-    cuerpo: { institucionId: await institucionDe(e), nombres: "Docente", apellidos },
+    cuerpo: { institucionId: await institucionDe(e), nombres: "Docente", apellidos, ...(correo === undefined ? {} : { correo }) },
   });
   return conId(docente, "el docente creado").id;
 }
 
+export interface CuentaCreada extends CuentaPropia {
+  email: string;
+  nombres: string;
+  apellidos: string;
+}
+
+export async function abrirSesion(e: Caso, cuenta: Persona | CuentaPropia): Promise<string> {
+  const { accessToken } = await e.previo(null, "POST", "/api/auth/login", {
+    cuerpo: { identificador: e.usuarioDe(cuenta), password: e.claveDe(cuenta) },
+  });
+  return e.recordarSesion(e.usuarioDe(cuenta), accessToken);
+}
+
+const ROLES_SIN_INSTITUCION = new Set(["CONSULTA", "ADMIN"]);
+
 export async function crearCuenta(
   e: Caso,
-  persona: "lucia" | "ivan" | "diego",
+  persona: "lucia" | "ivan" | "diego" | "elena" | "oscar" | "marina",
   usuario: string,
-): Promise<CuentaPropia & { email: string; nombres: string; apellidos: string }> {
+  ajustes: { institucionId?: number; temporal?: string } = {},
+): Promise<CuentaCreada> {
   const datos = {
     lucia: { nombres: "Lucía", apellidos: "Cordero", rolCodigo: "DOCENTE" },
     ivan: { nombres: "Iván", apellidos: "Arboleda", rolCodigo: "DOCENTE" },
     diego: { nombres: "Diego", apellidos: "Salvatierra", rolCodigo: "CONSULTA" },
+    elena: { nombres: "Elena", apellidos: "Cárdenas", rolCodigo: "RESP_INSTITUCIONAL" },
+    oscar: { nombres: "Óscar", apellidos: "Medina", rolCodigo: "RESP_INSTITUCIONAL" },
+    marina: { nombres: "Marina", apellidos: "Ferrer", rolCodigo: "ADMIN" },
   }[persona];
-  const temporal = claveAlAzar();
+  const temporal = ajustes.temporal ?? claveAlAzar();
+  reservar(temporal);
   const definitiva = claveAlAzar();
   const email = `${usuario}@practica.tipi.test`;
   const creada = conId(
@@ -132,13 +166,16 @@ export async function crearCuenta(
         username: usuario,
         email,
         ...datos,
-        ...(datos.rolCodigo === "DOCENTE" ? { institucionId: await institucionDe(e) } : {}),
+        ...(ROLES_SIN_INSTITUCION.has(datos.rolCodigo) ? {} : { institucionId: ajustes.institucionId ?? (await institucionDe(e)) }),
         passwordTemporal: temporal,
       },
     }),
     `la cuenta ${usuario}`,
   );
   const cuenta = { id: creada.id, usuario, clave: temporal, rol: datos.rolCodigo };
+  if (ajustes.temporal !== undefined) {
+    return { ...cuenta, email, nombres: datos.nombres, apellidos: datos.apellidos };
+  }
   const { accessToken } = await e.previo(cuenta, "POST", "/api/auth/cambiar-password", {
     cuerpo: { passwordActual: temporal, passwordNueva: definitiva },
   });
@@ -159,6 +196,29 @@ export async function amieLibre(e: Caso, preferido: string): Promise<string> {
     }
   }
   throw new Error("No quedan códigos AMIE libres para los guiones. Retire el ensayo y vuelva a montarlo.");
+}
+
+export async function crearInstitucion(
+  e: Caso,
+  corto: string,
+  amiePreferido: string,
+  cambios: Partial<Esquemas["InstitucionRequest"]> = {},
+): Promise<{ id: number; datos: Esquemas["InstitucionRequest"] }> {
+  const datos = {
+    codigoAmie: await amieLibre(e, amiePreferido),
+    nombre: e.nombre(`Unidad Educativa de Ensayo CP ${corto}`),
+    provincia: "Guayas",
+    canton: "Guayaquil",
+    ...cambios,
+  };
+  const institucion = conId(await e.previo("marina", "POST", "/api/instituciones", { cuerpo: datos }), "la institución creada");
+  return { id: institucion.id, datos };
+}
+
+export async function institucionDePractica(e: Caso, numero: number): Promise<Institucion & { id: number }> {
+  const nombre = `Unidad Educativa Fiscal de Práctica ${String(numero).padStart(2, "0")}`;
+  const { contenido } = await e.previo("marina", "GET", "/api/instituciones", { consulta: { q: nombre } });
+  return conId(contenido?.find((institucion) => institucion.nombre === nombre), nombre);
 }
 
 export async function datosDeClub(e: Caso, nombre: string): Promise<Esquemas["ClubCrearRequest"]> {
@@ -225,7 +285,7 @@ export async function crearCurso(
   e: Caso,
   club: Club,
   nombre: string,
-  cambios: { nivel?: Esquemas["CursoCrearRequest"]["nivel"]; horario?: Horario | null; estado?: "PLANIFICADO" | "EN_CURSO" } = {},
+  cambios: { nivel?: Esquemas["CursoCrearRequest"]["nivel"]; cupoMaximo?: number; horario?: Horario | null; estado?: "PLANIFICADO" | "EN_CURSO" } = {},
 ): Promise<Curso> {
   const { horario = LUNES_A_LAS_OCHO, estado = "EN_CURSO", ...campos } = cambios;
   const curso = conId(
@@ -261,24 +321,35 @@ export async function crearEstudiante(
   return { id: creado.id, nombres, apellidos: completos, codigo: creado.codigoInterno ?? "" };
 }
 
-export async function crearHabilitado(e: Caso, nombres: string, apellidos: string): Promise<Estudiante> {
-  const estudiante = await crearEstudiante(e, nombres, apellidos);
-  const ruta = { estudianteId: estudiante.id, tipo: "PARTICIPACION" } as const;
+export async function otorgarAutorizacion(e: Caso, estudianteId: number, tipo: "PARTICIPACION" | "USO_IMAGEN"): Promise<void> {
+  const ruta = { estudianteId, tipo };
   await e.previo("lucia", "POST", "/api/estudiantes/{estudianteId}/autorizaciones/{tipo}/documento", {
     ruta,
     formulario: {},
-    archivo: pdf("informe-sesion.pdf", "Autorización de participación de ensayo"),
+    archivo: pdf("informe-sesion.pdf", "Autorización de ensayo"),
   });
   await e.previo("lucia", "PUT", "/api/estudiantes/{estudianteId}/autorizaciones/{tipo}", {
     ruta,
     cuerpo: { estado: "OTORGADA", fechaRegistro: hoy(), representante: REPRESENTANTE },
   });
+}
+
+export function revocarParticipacion(e: Caso, quien: "lucia" | "elena", estudiante: Estudiante) {
+  return e.previo(quien, "PUT", "/api/estudiantes/{estudianteId}/autorizaciones/{tipo}", {
+    ruta: { estudianteId: estudiante.id, tipo: "PARTICIPACION" },
+    cuerpo: { estado: "REVOCADA", observacion: "El representante retira el permiso", representante: REPRESENTANTE },
+  });
+}
+
+export async function crearHabilitado(e: Caso, nombres: string, apellidos: string): Promise<Estudiante> {
+  const estudiante = await crearEstudiante(e, nombres, apellidos);
+  await otorgarAutorizacion(e, estudiante.id, "PARTICIPACION");
   return estudiante;
 }
 
 export async function solicitar(
   e: Caso,
-  quien: "lucia" | "elena",
+  quien: "lucia" | "ismael" | "elena",
   estudiante: Estudiante,
   club: Club,
   cambios: { cursoId?: number; nivel?: Esquemas["SolicitudCrearRequest"]["nivel"]; conocimientos?: string } = {},
@@ -299,8 +370,14 @@ export function tomarEnRevision(e: Caso, quien: "elena" | "marina", id: number) 
   return e.previo(quien, "PATCH", "/api/solicitudes-inscripcion/{id}/revision", { ruta: { id } });
 }
 
-export async function inscribir(e: Caso, club: Club, estudiante: Estudiante, curso?: Curso): Promise<Integrante> {
-  const id = await solicitar(e, "lucia", estudiante, club, curso ? { cursoId: curso.id } : {});
+export async function inscribir(
+  e: Caso,
+  club: Club,
+  estudiante: Estudiante,
+  curso?: Curso,
+  solicitante: "lucia" | "ismael" = "lucia",
+): Promise<Integrante> {
+  const id = await solicitar(e, solicitante, estudiante, club, curso ? { cursoId: curso.id } : {});
   await tomarEnRevision(e, "elena", id);
   const aprobada = await e.previo("elena", "PATCH", "/api/solicitudes-inscripcion/{id}/aprobacion", {
     ruta: { id },
@@ -324,11 +401,59 @@ export async function crearIntegrantes(e: Caso, club: Club, personas: [nombres: 
   return integrantes;
 }
 
-export async function pedirRetiro(e: Caso, quien: "lucia" | "elena", integrante: Integrante): Promise<number> {
+export async function pedirRetiro(
+  e: Caso,
+  quien: "lucia" | "elena",
+  integrante: Integrante,
+  motivo = "Cambio de domicilio de la familia",
+): Promise<number> {
   const solicitud = await e.previo(quien, "POST", "/api/solicitudes-retiro", {
-    cuerpo: { inscripcionId: integrante.inscripcionId, motivo: "Cambio de domicilio de la familia" },
+    cuerpo: { inscripcionId: integrante.inscripcionId, motivo },
   });
   return conId(solicitud, "la solicitud de retiro").id;
+}
+
+export function marcarRetirado(e: Caso, estudiante: Estudiante) {
+  return e.previo("elena", "PATCH", "/api/estudiantes/{id}/estado", { ruta: { id: estudiante.id }, cuerpo: { estado: "RETIRADO" } });
+}
+
+export async function retirar(e: Caso, integrante: Integrante): Promise<void> {
+  const id = await pedirRetiro(e, "lucia", integrante);
+  await e.previo("elena", "PATCH", "/api/solicitudes-retiro/{id}/aprobacion", { ruta: { id }, cuerpo: {} });
+  await marcarRetirado(e, integrante);
+}
+
+export async function crearRetirado(e: Caso, nombreDelClub: string, nombres: string, apellidos: string): Promise<Integrante> {
+  const integrante = await crearIntegrante(e, await crearClub(e, e.nombre(nombreDelClub)), nombres, apellidos);
+  await retirar(e, integrante);
+  return integrante;
+}
+
+export async function clubDePractica(e: Caso, nombre: string): Promise<number> {
+  const { contenido } = await e.previo("elena", "GET", "/api/clubes", { consulta: { q: nombre } });
+  return conId(contenido?.find((club) => club.nombre === nombre), `el ${nombre}`).id;
+}
+
+export async function estudianteDePractica(e: Caso, numero: number, nombres: string, apellidos: string): Promise<number> {
+  const { id: institucionId } = await institucionDePractica(e, numero);
+  const { contenido } = await e.previo("marina", "GET", "/api/estudiantes", { consulta: { q: apellidos, institucionId, tamano: TAMANO_MAXIMO } });
+  return conId(
+    contenido?.find((estudiante) => "apellidos" in estudiante && estudiante.nombres === nombres && estudiante.apellidos === apellidos),
+    `${nombres} ${apellidos}`,
+  ).id;
+}
+
+export async function dejarSinPeriodo(e: Caso): Promise<number> {
+  const vigente = await periodoVigente(e, "marina");
+  e.alTerminar(`Activar otra vez el ${vigente.nombre}`, async () => {
+    await e.previo("marina", "PATCH", "/api/periodos/{id}/activar", { ruta: { id: vigente.id } });
+    const periodos = await e.previo("marina", "GET", "/api/periodos", {});
+    e.igual("períodos activos", periodos.filter(({ activo }) => activo).map(({ id }) => id), [vigente.id]);
+  });
+  await e.sql("UPDATE periodos_academicos SET activo = false WHERE activo");
+  const periodos = await e.previo("marina", "GET", "/api/periodos", {});
+  e.exigir(periodos.every(({ activo }) => !activo), "ningún período está activo");
+  return vigente.id;
 }
 
 export async function contenidoLlamado(e: Caso, ...nombres: string[]): Promise<number[]> {
@@ -409,19 +534,69 @@ export function inscripcionEnCurso(integrante: Integrante): number {
   return integrante.inscripcionCursoId;
 }
 
-export async function emitirCertificadoDeCurso(e: Caso, tipo: "PARTICIPACION_CURSO" | "APROBACION_CURSO", inscripcionCursoId: number) {
-  return conId(await e.previo("elena", "POST", "/api/certificados", { cuerpo: { tipo, inscripcionCursoId } }), "el certificado emitido");
+export interface CursoTerminado {
+  club: Club;
+  curso: Curso;
+  integrante: Integrante;
+  inscripcionCursoId: number;
 }
 
-export async function participarEnCompetencia(e: Caso, integrante: Integrante, competencia: string, edicion: string): Promise<number> {
-  const { id: competenciaId } = conId(
-    await e.previo("marina", "POST", "/api/competencias", { cuerpo: { nombre: competencia } }),
-    `la competencia ${competencia}`,
-  );
+export async function crearCursoTerminado(
+  e: Caso,
+  corto: string,
+  nombres: string,
+  apellidos: string,
+  resultado?: "APROBADO" | "NO_APROBADO",
+): Promise<CursoTerminado> {
+  const club = await crearClub(e, e.nombre(`Club de ensayo CP ${corto}`));
+  const curso = await crearCurso(e, club, e.nombre(`Curso de ensayo CP ${corto}`));
+  const integrante = await crearIntegrante(e, club, nombres, apellidos, curso);
+  return { club, curso, integrante, inscripcionCursoId: await terminarCurso(e, curso, integrante, resultado) };
+}
+
+export async function emitirCertificadoDeCurso(e: Caso, tipo: "PARTICIPACION_CURSO" | "APROBACION_CURSO", inscripcionCursoId: number) {
+  const certificado = conId(await e.previo("elena", "POST", "/api/certificados", { cuerpo: { tipo, inscripcionCursoId } }), "el certificado emitido");
+  if (certificado.codigoVerificacion === undefined) {
+    throw new Error("El certificado emitido no trae su código de verificación.");
+  }
+  return { ...certificado, codigoVerificacion: certificado.codigoVerificacion };
+}
+
+export async function rutaDelPdf(e: Caso, id: number): Promise<string> {
+  const ruta = solo(await e.sql(`SELECT archivo_ruta FROM certificados WHERE id = ${id}`), "una ruta");
+  if (!/^certificados\/[\w/-]+\.pdf$/.test(ruta)) {
+    throw new Error("La ruta del PDF no tiene la forma esperada.");
+  }
+  return `/var/lib/tipi/archivos/${ruta}`;
+}
+
+export async function correosDeAdministradores(e: Caso): Promise<string[]> {
+  const { contenido } = await e.previo("marina", "GET", "/api/usuarios", { consulta: { rol: "ADMIN", activo: true, tamano: TAMANO_MAXIMO } });
+  const correos = (contenido ?? []).flatMap(({ email }) => (email ? [email] : []));
+  e.exigir(correos.length > 0, "hay administradores activos");
+  return correos;
+}
+
+export function anularCertificado(e: Caso, id: number, motivo: string) {
+  return e.previo("elena", "PATCH", "/api/certificados/{id}/anulacion", { ruta: { id }, cuerpo: { motivo } });
+}
+
+export interface CatalogoDePrueba {
+  competenciaId: number;
+  edicionId: number;
+  categoriaId: number;
+}
+
+export async function crearCompetencia(e: Caso, nombre: string): Promise<number> {
+  return conId(await e.previo("marina", "POST", "/api/competencias", { cuerpo: { nombre } }), `la competencia ${nombre}`).id;
+}
+
+export async function crearCatalogo(e: Caso, competencia: string, edicion: string): Promise<CatalogoDePrueba> {
+  const competenciaId = await crearCompetencia(e, competencia);
   const { id: edicionId } = conId(
     await e.previo("marina", "POST", "/api/competencias/{competenciaId}/ediciones", {
       ruta: { competenciaId },
-      cuerpo: { nombre: edicion, anio: Number(hoy().slice(0, 4)), fechaInicio: hoy() },
+      cuerpo: { nombre: edicion, anio: anioDeHoy(), fechaInicio: hoy(), fechaFin: dentroDe(1) },
     }),
     `la edición ${edicion}`,
   );
@@ -432,8 +607,52 @@ export async function participarEnCompetencia(e: Caso, integrante: Integrante, c
     }),
     "la categoría Seguidor de línea",
   );
+  return { competenciaId, edicionId, categoriaId };
+}
+
+export async function registrarParticipacion(
+  e: Caso,
+  { edicionId, categoriaId }: CatalogoDePrueba,
+  integrante: Integrante,
+  equipoNombre?: string,
+): Promise<number> {
   const participacion = await e.previo("lucia", "POST", "/api/participaciones-competencia", {
-    cuerpo: { edicionId, categoriaId, inscripcionId: integrante.inscripcionId },
+    cuerpo: { edicionId, categoriaId, inscripcionId: integrante.inscripcionId, ...(equipoNombre === undefined ? {} : { equipoNombre }) },
   });
   return conId(participacion, "la participación").id;
+}
+
+export async function participarEnCompetencia(e: Caso, integrante: Integrante, competencia: string, edicion: string): Promise<number> {
+  return registrarParticipacion(e, await crearCatalogo(e, competencia, edicion), integrante);
+}
+
+export async function crearProyecto(
+  e: Caso,
+  club: Club,
+  titulo: string,
+  integrantes: Integrante[],
+  cambios: Partial<Esquemas["ProyectoCrearRequest"]> = {},
+): Promise<number> {
+  const proyecto = await e.previo("lucia", "POST", "/api/proyectos", {
+    cuerpo: {
+      clubId: club.id,
+      titulo,
+      objetivo: "Practicar robótica",
+      tipo: "PROTOTIPO",
+      docenteId: await docenteDe(e, "lucia"),
+      fechaInicio: hoy(),
+      estudianteIds: integrantes.map(({ id }) => id),
+      ...cambios,
+    },
+  });
+  return conId(proyecto, `el proyecto ${titulo}`).id;
+}
+
+export async function crearAvance(
+  e: Caso,
+  club: Club,
+  avance: Pick<Esquemas["AvanceCrearRequest"], "alcance"> & Partial<Esquemas["AvanceCrearRequest"]>,
+): Promise<number> {
+  const cuerpo = { clubId: club.id, fecha: hoy(), resultados: "Montaje del sensor", ...avance };
+  return conId(await e.previo("lucia", "POST", "/api/avances", { cuerpo }), "el avance").id;
 }

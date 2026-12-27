@@ -3,6 +3,8 @@ export const RESERVADO = "(reservado)";
 const CAMPOS_RESERVADOS = /password|contrase|clave|token|authorization|cookie|secret|codigoderecuperacion/i;
 const TOKEN_FIRMADO = /eyJ[\w-]+(?:\.[\w-]+){0,2}/g;
 const CREDENCIAL_EN_CABECERA = /Bearer\s+[^\s"',]+/gi;
+const ENLACE_DE_RECUPERACION = /https?:\/\/[^\s"'<>]*\/restablecer[#?][^\s"'<>]*/gi;
+const TOKEN_EN_ENLACE = /([#?&]token=)[\w.~%-]+/gi;
 const COLORES_DE_CONSOLA = /\u001b\[[0-9;]*m/g;
 const LARGO_MINIMO = 8;
 
@@ -21,7 +23,11 @@ export function limpiarTexto(texto: string): string {
   for (const valor of valores) {
     limpio = limpio.replaceAll(valor, RESERVADO);
   }
-  return limpio.replace(TOKEN_FIRMADO, RESERVADO).replace(CREDENCIAL_EN_CABECERA, RESERVADO);
+  return limpio
+    .replace(TOKEN_FIRMADO, RESERVADO)
+    .replace(CREDENCIAL_EN_CABECERA, RESERVADO)
+    .replace(ENLACE_DE_RECUPERACION, RESERVADO)
+    .replace(TOKEN_EN_ENLACE, RESERVADO);
 }
 
 export function limpiar(valor: unknown): unknown {

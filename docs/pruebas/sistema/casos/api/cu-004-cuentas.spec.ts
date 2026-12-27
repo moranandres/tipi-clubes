@@ -1,6 +1,7 @@
 import type { Esquemas } from "../../apoyo/api.ts";
 import { caso, type Caso } from "../../apoyo/caso.ts";
 import { crearCuenta, institucionDe, reunir } from "../../apoyo/datos.ts";
+import { reservar } from "../../apoyo/reserva.ts";
 
 const PERSONA_DE_ENSAYO = { nombres: "Persona", apellidos: "De Ensayo", rolCodigo: "DOCENTE" };
 
@@ -176,4 +177,90 @@ caso("CU-004-EE-4-PP-2", async (e) => {
 
   const { datos } = await e.paso(2, "marina", "GET", "/api/usuarios/{id}", { ruta: { id } });
   e.igual("rol", datos.rol, "ADMIN");
+});
+
+caso("CU-004-EE-3-PP-1", async (e) => {
+  const cuenta = await crearCuenta(e, "diego", e.usuario("dsalvatierra.cp004-3-1"));
+  const { nombres, apellidos, email } = cuenta;
+
+  const cambio = await e.paso(1, "marina", "PUT", "/api/usuarios/{id}", {
+    ruta: { id: cuenta.id },
+    cuerpo: { nombres, apellidos, email, rolCodigo: "COORDINADOR" },
+  });
+  e.igual("rol de la cuenta", cambio.datos.rol, "COORDINADOR");
+  e.igual("demás datos", [cambio.datos.nombres, cambio.datos.apellidos, cambio.datos.email], [nombres, apellidos, email]);
+  e.igual("institución", cambio.datos.institucionId, undefined);
+
+  await e.paso(2, cuenta, "GET", "/api/auth/me", {});
+
+  const ingreso = await e.paso(3, cuenta, "POST", "/api/auth/login", {
+    cuerpo: { identificador: cuenta.usuario, password: cuenta.clave },
+  });
+  e.igual("rol de la sesión", ingreso.datos.usuario?.rol, "COORDINADOR");
+
+  const auditoria = await e.paso(4, "marina", "GET", "/api/auditoria", {
+    consulta: { entidad: "USUARIO", entidadId: cuenta.id, tamano: 100 },
+  });
+  const deMarina = auditoria.datos.contenido?.filter(({ identificador }) => identificador === e.usuarioDe("marina")) ?? [];
+  for (const accion of ["USUARIO_ACTUALIZADO", "SESIONES_CERRADAS"]) {
+    const asientos = deMarina.filter((asiento) => asiento.accion === accion);
+    e.igual(`registros ${accion}`, asientos.length, 1);
+    e.igual("dirección IP del registro", asientos[0]?.ip, e.ip);
+  }
+});
+
+caso("CU-004-EE-3-PP-2", async (e) => {
+  const cuenta = await crearCuenta(e, "diego", e.usuario("dsalvatierra.cp004-3-2"));
+  const ruta = { id: cuenta.id };
+  const previa = await e.previo("marina", "GET", "/api/usuarios/{id}", { ruta });
+  e.exigir(previa.activo === true, `la cuenta ${cuenta.usuario} está activa`);
+
+  const cambio = await e.paso(1, "marina", "PATCH", "/api/usuarios/{id}/estado", { ruta, cuerpo: { activo: false } });
+  e.igual("cuenta activa", cambio.datos.activo, false);
+
+  const ingreso = await e.paso(2, cuenta, "POST", "/api/auth/login", {
+    cuerpo: { identificador: cuenta.usuario, password: cuenta.clave },
+  });
+  e.igual("sesión abierta", ingreso.datos?.accessToken !== undefined, false);
+
+  const auditoria = await e.paso(3, "marina", "GET", "/api/auditoria", {
+    consulta: { accion: "USUARIO_DESACTIVADO", entidadId: cuenta.id },
+  });
+  e.auditoria(auditoria, "USUARIO_DESACTIVADO", "marina");
+
+  const { datos } = await e.consultar("marina", "GET", "/api/usuarios/{id}", { ruta });
+  e.igual(
+    "datos de la cuenta",
+    [datos.nombres, datos.apellidos, datos.email, datos.rol, datos.activo],
+    [previa.nombres, previa.apellidos, previa.email, previa.rol, false],
+  );
+});
+
+caso("CU-004-EE-5-PP-1", async (e) => {
+  const passwordTemporal = "TemporalCp0451";
+  reservar(passwordTemporal);
+  const cuenta = await crearCuenta(e, "ivan", e.usuario("iarboleda.cp004-5-1"));
+
+  const entrega = await e.paso(1, "marina", "POST", "/api/usuarios/{id}/restablecer-password", {
+    ruta: { id: cuenta.id },
+    cuerpo: { passwordTemporal },
+  });
+  e.igual("tamaño del contenido", entrega.bytes.length, 0);
+
+  await e.paso(2, cuenta, "GET", "/api/auth/me", {});
+
+  const ingreso = await e.paso(3, cuenta, "POST", "/api/auth/login", {
+    cuerpo: { identificador: cuenta.usuario, password: passwordTemporal },
+  });
+  e.igual("debe cambiar la contraseña", ingreso.datos.usuario?.debeCambiarPassword, true);
+
+  const auditoria = await e.paso(4, "marina", "GET", "/api/auditoria", {
+    consulta: { accion: "PASSWORD_RESTABLECIDA", entidadId: cuenta.id },
+  });
+  e.auditoria(auditoria, "PASSWORD_RESTABLECIDA", "marina");
+
+  const anterior = await e.consultar(null, "POST", "/api/auth/login", {
+    cuerpo: { identificador: cuenta.usuario, password: cuenta.clave },
+  });
+  e.igual("código al ingresar con la contraseña anterior", anterior.codigo, 401);
 });

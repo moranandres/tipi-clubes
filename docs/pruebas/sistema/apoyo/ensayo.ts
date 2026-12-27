@@ -46,6 +46,13 @@ function exigirDireccionLocal(nombre: string, direccion: string): void {
   }
 }
 
+export function exigirEnsayoLocal(ensayo: Ensayo): Ensayo {
+  exigirDireccionLocal("la API", ensayo.api);
+  exigirDireccionLocal("el portal", ensayo.portal);
+  exigirDireccionLocal("el buzón de pruebas", ensayo.buzon);
+  return ensayo;
+}
+
 export function leerEnsayo(): Ensayo {
   const archivo = join(carpetaDelEnsayo(), "cuentas.json");
   if (!existsSync(archivo)) {
@@ -53,8 +60,5 @@ export function leerEnsayo(): Ensayo {
       `No existe ${archivo}. Monte el ensayo con preparar-ensayo.ps1 montar o indique su carpeta en TIPI_ENSAYO.`,
     );
   }
-  const ensayo = JSON.parse(readFileSync(archivo, "utf8")) as Ensayo;
-  exigirDireccionLocal("la API", ensayo.api);
-  exigirDireccionLocal("el portal", ensayo.portal);
-  return ensayo;
+  return exigirEnsayoLocal(JSON.parse(readFileSync(archivo, "utf8")) as Ensayo);
 }

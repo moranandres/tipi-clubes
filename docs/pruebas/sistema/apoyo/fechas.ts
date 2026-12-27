@@ -2,6 +2,10 @@ const ZONA = "America/Guayaquil";
 const DESFASE = "-05:00";
 const DIA_EN_MILISEGUNDOS = 86_400_000;
 const VIERNES = 5;
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+export const INICIO_DE_LA_PAUSA = "23:30:00";
+export const FIN_DE_LA_PAUSA = "00:30:00";
 
 const formatoDeFecha = new Intl.DateTimeFormat("en-CA", {
   timeZone: ZONA,
@@ -43,9 +47,18 @@ export function proximoViernes(): string {
   return dentroDe((VIERNES - diaDeHoy + 7) % 7 || 7);
 }
 
+export function anioDeHoy(): number {
+  return Number(hoy().slice(0, 4));
+}
+
 export function enTexto(fecha: string): string {
   const [anio, mes, dia] = fecha.split("-");
   return `${dia}/${mes}/${anio}`;
+}
+
+export function fechaCorta(fecha: string): string {
+  const [anio, mes, dia] = fecha.split("-").map(Number) as [number, number, number];
+  return `${dia} ${MESES_CORTOS[mes - 1]} ${anio}`;
 }
 
 export function horaDe(instante: Date): string {

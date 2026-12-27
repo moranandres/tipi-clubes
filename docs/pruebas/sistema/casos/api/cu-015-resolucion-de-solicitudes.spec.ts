@@ -1,6 +1,33 @@
-import { caso } from "../../apoyo/caso.ts";
-import { crearClub, crearCurso, crearHabilitado, crearIntegrantes, solicitar, tomarEnRevision } from "../../apoyo/datos.ts";
+import type { Esquemas } from "../../apoyo/api.ts";
+import { caso, type Caso } from "../../apoyo/caso.ts";
+import { crearClub, crearCurso, crearHabilitado, crearIntegrantes, solicitar, tomarEnRevision, type Club, type Estudiante } from "../../apoyo/datos.ts";
 import { hoy } from "../../apoyo/fechas.ts";
+
+async function enRevision(e: Caso, club: Club, nombres: string, apellidos: string): Promise<{ id: number; estudiante: Estudiante }> {
+  const estudiante = await crearHabilitado(e, nombres, apellidos);
+  const id = await solicitar(e, "lucia", estudiante, club);
+  await tomarEnRevision(e, "elena", id);
+  return { id, estudiante };
+}
+
+function aprobar(e: Caso, paso: number, quien: "elena" | "marina", id: number, cambios: Partial<Esquemas["SolicitudAprobarRequest"]> = {}) {
+  return e.paso(paso, quien, "PATCH", "/api/solicitudes-inscripcion/{id}/aprobacion", {
+    ruta: { id },
+    cuerpo: { nivelAsignado: "PRINCIPIANTE", ...cambios },
+  });
+}
+
+async function integrantesYCupo(e: Caso, paso: number, quien: "elena" | "marina", club: Club, integrantes: number, cupo: number): Promise<void> {
+  const { datos } = await e.paso(paso, quien, "GET", "/api/clubes/{id}", { ruta: { id: club.id } });
+  e.igual("integrantes y cupo", [datos.integrantesActivos, datos.cupoMaximo], [integrantes, cupo]);
+}
+
+async function sigueEnRevision(e: Caso, id: number, estudiante: Estudiante): Promise<void> {
+  const { datos } = await e.consultar("elena", "GET", "/api/solicitudes-inscripcion/{id}", { ruta: { id } });
+  e.igual("estado de la solicitud", datos.estado, "EN_REVISION");
+  const inscripciones = await e.consultar("elena", "GET", "/api/inscripciones", { consulta: { estudianteId: estudiante.id } });
+  e.igual("inscripciones", inscripciones.datos.totalElementos, 0);
+}
 
 caso("CU-015-EE-1-PP-1", async (e) => {
   const club = await crearClub(e, e.nombre("Club de ensayo CP 015-1-1"));
@@ -65,6 +92,38 @@ caso("CU-015-EE-1-PP-1", async (e) => {
   );
 });
 
+caso("CU-015-EE-1-PP-2", async (e) => {
+  const club = await crearClub(e, e.nombre("Club de ensayo CP 015-1-2"), { cupoMaximo: 2 });
+  await crearIntegrantes(e, club, [["Dilan", "Noboa Granja"]]);
+  const { id } = await enRevision(e, club, "Eliana", "Espinel Játiva");
+
+  const aprobacion = await aprobar(e, 1, "elena", id);
+  e.igual("estado", aprobacion.datos.estado, "APROBADA");
+  await integrantesYCupo(e, 2, "elena", club, 2, 2);
+});
+
+caso("CU-015-EE-2-PP-1", async (e) => {
+  const club = await crearClub(e, e.nombre("Club de ensayo CP 015-2-1"), { cupoMaximo: 7 });
+  await crearIntegrantes(e, club, [
+    ["Saulo", "Intriago Dávila"],
+    ["Tamia", "Ochoa Garzón"],
+    ["Ulises", "Tigrero Jácome"],
+    ["Violeta", "Zurita Narváez"],
+    ["Wilmer", "Erazo Quinde"],
+    ["Ximena", "Jurado Tobar"],
+  ]);
+  const solicitudA = await enRevision(e, club, "Yadira", "Barzola Zavala");
+  const solicitudB = await enRevision(e, club, "Zoe", "Galarza Cobo");
+
+  await aprobar(e, 1, "marina", solicitudA.id);
+  e.mensaje(await aprobar(e, 2, "elena", solicitudB.id), "El club alcanzó su cupo máximo de 7 integrantes.");
+  await integrantesYCupo(e, 3, "elena", club, 7, 7);
+
+  const { datos } = await e.paso(4, "elena", "GET", "/api/solicitudes-inscripcion/{id}", { ruta: { id: solicitudB.id } });
+  e.igual("estado", datos.estado, "EN_REVISION");
+  await sigueEnRevision(e, solicitudB.id, solicitudB.estudiante);
+});
+
 caso("CU-015-EE-3-PP-1", async (e) => {
   const club = await crearClub(e, e.nombre("Club de ensayo CP 015-3-1"));
   const estudiante = await crearHabilitado(e, "Celeste", "Tigrero Urgilés");
@@ -121,4 +180,57 @@ caso("CU-015-EE-4-PP-1", async (e) => {
     consulta: { accion: "SOLICITUD_INSCRIPCION_RECHAZADA", entidadId: id },
   });
   e.auditoria(auditoria, "SOLICITUD_INSCRIPCION_RECHAZADA", "elena");
+});
+
+caso("CU-015-EE-5-PP-1", async (e) => {
+  const club = await crearClub(e, e.nombre("Club de ensayo CP 015-5-1"), { cupoMaximo: 7 });
+  await crearIntegrantes(e, club, [
+    ["Jeremías", "Icaza Burneo"],
+    ["Kiara", "Abad Estrella"],
+    ["Leandro", "Freire Herdoíza"],
+    ["Maitena", "Loor Landívar"],
+    ["Nahuel", "Quimí Oleas"],
+    ["Odalys", "Valarezo Santana"],
+    ["Patricio", "Balseca Aguayo"],
+  ]);
+  const { id, estudiante } = await enRevision(e, club, "Quetzal", "Guaranda Dávila");
+
+  const aprobacion = await aprobar(e, 1, "marina", id, {
+    autorizarSobrecupo: true,
+    observacion: "La estudiante llevará su propia computadora",
+  });
+  e.igual("estado", aprobacion.datos.estado, "APROBADA");
+  await integrantesYCupo(e, 2, "marina", club, 8, 7);
+
+  const { datos } = await e.paso(3, "marina", "GET", "/api/inscripciones", { consulta: { estudianteId: estudiante.id } });
+  e.igual(
+    "inscripciones",
+    datos.contenido?.map((inscripcion) => [inscripcion.clubId, inscripcion.estado, inscripcion.sobrecupoAutorizado]),
+    [[club.id, "ACTIVA", true]],
+  );
+});
+
+caso("CU-015-EE-5-PP-2", async (e) => {
+  const club = await crearClub(e, e.nombre("Club de ensayo CP 015-5-2"), { cupoMaximo: 1 });
+  await crearIntegrantes(e, club, [["Bastián", "Abad Merchán"]]);
+  const { id, estudiante } = await enRevision(e, club, "Celeste", "Freire Pazmiño");
+
+  const aprobacion = await aprobar(e, 1, "elena", id, {
+    autorizarSobrecupo: true,
+    observacion: "El estudiante llevará su propia computadora",
+  });
+  e.mensaje(aprobacion, "Solo un administrador puede autorizar un sobrecupo.");
+  await integrantesYCupo(e, 2, "elena", club, 1, 1);
+  await sigueEnRevision(e, id, estudiante);
+});
+
+caso("CU-015-EE-5-PP-3", async (e) => {
+  const club = await crearClub(e, e.nombre("Club de ensayo CP 015-5-3"), { cupoMaximo: 1 });
+  await crearIntegrantes(e, club, [["Yadira", "Espinel Viteri"]]);
+  const { id, estudiante } = await enRevision(e, club, "Zoe", "Jaramillo Cañarte");
+
+  const aprobacion = await aprobar(e, 1, "marina", id, { autorizarSobrecupo: true, observacion: "" });
+  e.mensaje(aprobacion, "Debe justificar en la observación la autorización del sobrecupo.");
+  await integrantesYCupo(e, 2, "marina", club, 1, 1);
+  await sigueEnRevision(e, id, estudiante);
 });

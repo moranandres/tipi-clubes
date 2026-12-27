@@ -1,23 +1,26 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestError, TestResult } from "@playwright/test/reporter";
-import { ADJUNTO_DE_EVIDENCIA, type Evidencia } from "./caso.ts";
+import { ADJUNTO_DE_EVIDENCIA, CARPETA_DE_CASOS, type Evidencia } from "./caso.ts";
 import { carpetaDeEvidencias } from "./corrida.ts";
 import { carpetaDelEnsayo } from "./ensayo.ts";
-import { enGuayaquil } from "./fechas.ts";
-import { fichaDe, idDeTitulo } from "./fichas.ts";
+import { enGuayaquil, horaDe, INICIO_DE_LA_PAUSA } from "./fechas.ts";
+import { fichaDe, GRUPOS_EN_SOLITARIO, idDeTitulo } from "./fichas.ts";
 import { limpiarTexto } from "./reserva.ts";
+
+type Resultado = "Aprobado" | "Fallido" | "Pendiente";
 
 type EvidenciaConResultado = Partial<Evidencia> & {
   id: string;
-  resultado: "Aprobado" | "Fallido";
+  resultado: Resultado;
   fallo: string;
   duracionSegundos: number;
 };
 
 const SEPARADOR = ";";
 const MARCA_UTF8 = "\ufeff";
-const CARPETA_DE_CASOS = "casos";
+const MINUTO = 60_000;
+const MARGEN_DE_LAS_ESPERAS = 3;
 
 function celda(valor: unknown): string {
   const texto = String(valor ?? "").replace(/\s+/g, " ").trim();
@@ -54,12 +57,13 @@ export default class Informe implements Reporter {
     return true;
   }
 
-  onBegin(_configuracion: FullConfig, suite: Suite): void {
+  onBegin(configuracion: FullConfig, suite: Suite): void {
     const seleccion = suite.allTests();
     this.total = seleccion.length;
     try {
       this.carpeta = carpetaDeEvidencias();
       this.exigirCasosNuevos(seleccion);
+      this.exigirHora(seleccion, configuracion.workers > 1);
       this.exigirTurno(seleccion);
     } catch (error) {
       console.error((error as Error).message);
@@ -89,9 +93,12 @@ export default class Informe implements Reporter {
       codigosObtenidos: "sin respuesta",
       esperado: ficha.resultadoEsperado,
     };
+    const completa = adjunto ? (JSON.parse(adjunto.toString("utf8")) as Evidencia) : undefined;
+    const pendiente = aprobado ? (completa?.pendiente ?? null) : null;
     const evidencia: EvidenciaConResultado = {
-      ...(adjunto ? (JSON.parse(adjunto.toString("utf8")) as Evidencia) : minima),
-      resultado: aprobado ? "Aprobado" : "Fallido",
+      ...(completa ?? minima),
+      pendiente,
+      resultado: !aprobado ? "Fallido" : pendiente === null ? "Aprobado" : "Pendiente",
       fallo: aprobado ? "" : fallo || `La prueba terminó con el estado ${resultado.status}.`,
       duracionSegundos: Math.round(resultado.duration / 100) / 10,
     };
@@ -99,8 +106,8 @@ export default class Informe implements Reporter {
     mkdirSync(destino, { recursive: true });
     writeFileSync(join(destino, `${ficha.id}.json`), `${JSON.stringify(evidencia, null, 2)}\n`);
     console.log(`${String(this.hechos).padStart(3)}/${this.total} ${evidencia.resultado} ${ficha.id} ${ficha.nombre} (${enSegundos(evidencia.duracionSegundos)} s)`);
-    if (!aprobado) {
-      console.log(`        ${evidencia.fallo}`);
+    if (evidencia.resultado !== "Aprobado") {
+      console.log(`        ${pendiente ?? evidencia.fallo}`);
     }
   }
 
@@ -127,13 +134,26 @@ export default class Informe implements Reporter {
     }
   }
 
+  private exigirHora(seleccion: TestCase[], aLaVez: boolean): void {
+    const esperas = seleccion.map(({ title }) => fichaDe(idDeTitulo(title)).esperaMinutos);
+    const minutos = aLaVez ? Math.max(0, ...esperas) : esperas.reduce((suma, espera) => suma + espera, 0);
+    if (minutos === 0) {
+      return;
+    }
+    const ahora = new Date();
+    const final = horaDe(new Date(ahora.getTime() + (minutos + MARGEN_DE_LAS_ESPERAS) * MINUTO));
+    if (final >= INICIO_DE_LA_PAUSA || final < horaDe(ahora)) {
+      throw new Error(`Las esperas de esta selección suman ${minutos} minutos y terminarían después de las 23:30. Ejecútelas más temprano.`);
+    }
+  }
+
   private exigirTurno(seleccion: TestCase[]): void {
     const carpeta = join(carpetaDelEnsayo(), "en-curso");
     if (!existsSync(carpetaDelEnsayo())) {
       return;
     }
     mkdirSync(carpeta, { recursive: true });
-    const exclusivos = seleccion.some(({ tags }) => tags.includes("@exclusivo"));
+    const exclusivos = seleccion.some(({ title }) => GRUPOS_EN_SOLITARIO.has(fichaDe(idDeTitulo(title)).grupo));
     this.marca = join(carpeta, `${process.pid}${exclusivos ? "-exclusivos" : ""}`);
     writeFileSync(this.marca, "");
     const otras = readdirSync(carpeta).filter((nombre) => {
@@ -160,7 +180,7 @@ export default class Informe implements Reporter {
       .sort()
       .map((nombre) => JSON.parse(readFileSync(join(destino, nombre), "utf8")) as EvidenciaConResultado);
     escribirTabla(join(this.carpeta, "resultados.csv"), [
-      ["id", "nombre", "requerimientos", "componente", "resultado", "código esperado", "código obtenido", "detalle del fallo", "duración (s)", "inicio", "evidencia"],
+      ["id", "nombre", "requerimientos", "componente", "resultado", "código esperado", "código obtenido", "detalle del fallo", "motivo del pendiente", "duración (s)", "inicio", "evidencia"],
       ...evidencias.map((evidencia) => [
         evidencia.id,
         evidencia.nombre,
@@ -170,6 +190,7 @@ export default class Informe implements Reporter {
         evidencia.codigosEsperados,
         evidencia.codigosObtenidos,
         evidencia.fallo,
+        evidencia.pendiente,
         enSegundos(evidencia.duracionSegundos),
         evidencia.inicio,
         `${CARPETA_DE_CASOS}/${evidencia.id}.json`,
@@ -177,18 +198,18 @@ export default class Informe implements Reporter {
     ]);
     const componentes = [...new Set(evidencias.map(({ componente }) => componente ?? ""))].sort();
     const resumir = (nombre: string, grupo: EvidenciaConResultado[]) => {
-      const aprobados = grupo.filter(({ resultado }) => resultado === "Aprobado").length;
+      const contar = (buscado: Resultado) => grupo.filter(({ resultado }) => resultado === buscado).length;
       const duracion = grupo.reduce((suma, { duracionSegundos }) => suma + duracionSegundos, 0);
-      return [nombre, grupo.length, aprobados, grupo.length - aprobados, enSegundos(duracion)];
+      return [nombre, grupo.length, contar("Aprobado"), contar("Fallido"), contar("Pendiente"), enSegundos(duracion)];
     };
     const resumen = [
       ...componentes.map((nombre) => resumir(nombre, evidencias.filter(({ componente }) => componente === nombre))),
       resumir("Total", evidencias),
     ];
-    escribirTabla(join(this.carpeta, "resumen.csv"), [["componente", "casos", "aprobados", "fallidos", "duración (s)"], ...resumen]);
+    escribirTabla(join(this.carpeta, "resumen.csv"), [["componente", "casos", "aprobados", "fallidos", "pendientes", "duración (s)"], ...resumen]);
     console.log(`\nInforme de la corrida, con ${evidencias.length} casos: ${join(this.carpeta, "resultados.csv")}`);
-    for (const [nombre, casos, aprobados, fallidos] of resumen) {
-      console.log(`  ${String(nombre).padEnd(7)} ${String(casos).padStart(4)} casos  ${String(aprobados).padStart(4)} aprobados  ${String(fallidos).padStart(4)} fallidos`);
+    for (const [nombre, casos, aprobados, fallidos, pendientes] of resumen) {
+      console.log(`  ${String(nombre).padEnd(7)} ${String(casos).padStart(4)} casos  ${String(aprobados).padStart(4)} aprobados  ${String(fallidos).padStart(4)} fallidos  ${String(pendientes).padStart(4)} pendientes`);
     }
   }
 }

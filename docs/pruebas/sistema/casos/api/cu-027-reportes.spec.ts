@@ -1,18 +1,22 @@
 import type { Respuesta } from "../../apoyo/api.ts";
-import { hojasDelXlsx } from "../../apoyo/archivos.ts";
+import { hojasDelXlsx, textoDelPdf } from "../../apoyo/archivos.ts";
 import { caso, type Caso } from "../../apoyo/caso.ts";
 import {
+  clubDePractica,
   crearClub,
   crearCurso,
   crearEjecutada,
   crearIntegrante,
+  dejarSinPeriodo,
   emitirCertificadoDeCurso,
+  institucionDe,
   periodoVigente,
   registrarAsistencia,
   terminarCurso,
 } from "../../apoyo/datos.ts";
 import { hoy } from "../../apoyo/fechas.ts";
 
+const CLUB_DE_ROBOTICA = "Club de robótica Práctica 01";
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 async function reportesExportados(e: Caso): Promise<number | undefined> {
@@ -75,4 +79,57 @@ caso("CU-027-EE-1-PP-2", async (e) => {
     });
   });
   e.igual("registros REPORTE_EXPORTADO", await reportesExportados(e), exportadosAntes + 3);
+});
+
+caso("CU-027-EE-2-PP-2", async (e) => {
+  const clubId = await clubDePractica(e, CLUB_DE_ROBOTICA);
+
+  const nomina = await e.paso(1, "diego", "GET", "/api/reportes/matricula/clubes/{clubId}", {
+    ruta: { clubId },
+    consulta: { formato: "XLSX", estado: "ACTIVA" },
+  });
+  e.igual("tipo del archivo", nomina.tipo.split(";", 1)[0], XLSX);
+
+  await e.pasoManual(2, async () => {
+    const hojas = hojasDelXlsx(nomina.bytes);
+    const inscritos = hojas.find(({ nombre }) => nombre === "Inscritos")?.filas ?? [];
+    const inicio = inscritos.findIndex((fila) => fila[0] === "Código");
+    const titulos = inscritos[inicio] ?? [];
+    const codigos = inscritos.slice(inicio + 1).map(([codigo]) => codigo ?? "");
+    e.igual("filas de la nómina", codigos.length, 12);
+    e.igual("filas sin código interno", codigos.filter((codigo) => codigo === "").length, 0);
+    e.igual("columnas de nombres o apellidos", titulos.filter((titulo) => /nombre|apellido/i.test(titulo)), []);
+    const celdas = hojas.flatMap(({ filas }) => filas.flat());
+    e.igual("celdas con «Quiñónez» o «Valeria»", celdas.filter((celda) => /Quiñónez|Valeria/i.test(celda)), []);
+  });
+});
+
+caso("CU-027-EE-3-PP-1", async (e) => {
+  await e.previo("elena", "GET", "/api/auth/me", {});
+  const institucionId = await institucionDe(e, "oscar");
+  const desde = new Date();
+
+  const reporte = await e.paso(1, "elena", "GET", "/api/reportes/matricula", { consulta: { formato: "PDF", institucionId } });
+  e.mensaje(reporte, "No tiene permisos sobre esta institución.");
+  e.igual("archivo en la respuesta", reporte.cabeceras["content-disposition"] ?? null, null);
+
+  const auditoria = await e.paso(2, "marina", "GET", "/api/auditoria", {
+    consulta: { accion: "REPORTE_EXPORTADO", usuario: e.usuarioDe("elena"), desde: hoy(), hasta: hoy(), tamano: 100 },
+  });
+  e.igual("registros REPORTE_EXPORTADO desde la hora anotada", e.deEsteCaso(auditoria, desde).datos.totalElementos, 0);
+});
+
+caso("CU-027-EE-4-PP-1", async (e) => {
+  await e.previo("diego", "GET", "/api/auth/me", {});
+  const periodoId = await dejarSinPeriodo(e);
+
+  await e.variante("Sin período", async () => {
+    const sinPeriodo = await e.paso(1, "diego", "GET", "/api/reportes/matricula", { consulta: { formato: "PDF" } });
+    e.mensaje(sinPeriodo, "No hay un período académico activo; indique el período en «periodoId».");
+  });
+  await e.variante("Con período", async () => {
+    const conPeriodo = await e.paso(2, "diego", "GET", "/api/reportes/matricula", { consulta: { formato: "PDF", periodoId } });
+    e.igual("tipo del archivo", conPeriodo.tipo.split(";", 1)[0], "application/pdf");
+    e.contiene("período del reporte", (await textoDelPdf(conPeriodo.bytes)).replace(/\s+/g, " "), e.ensayo.periodo);
+  });
 });

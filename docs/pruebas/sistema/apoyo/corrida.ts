@@ -14,9 +14,11 @@ export interface Corrida {
   inicio: string;
 }
 
-const REDES_DE_DOCUMENTACION = ["192.0.2", "198.51.100", "203.0.113"];
+const PRIMERA_RED_DE_PRUEBAS = [198, 18] as const;
+const REDES_DE_PRUEBAS = 512;
+const REDES_POR_BLOQUE = 256;
 const DIRECCIONES_POR_RED = 254;
-const SALTO_POR_CORRIDA = 127;
+const SALTO_POR_CORRIDA = 300;
 const RAIZ_DEL_REPOSITORIO = fileURLToPath(new URL("../../../../", import.meta.url));
 
 export function prepararVariables(): void {
@@ -95,9 +97,15 @@ export function iniciarCorrida(ensayo: Ensayo): Corrida {
 }
 
 export function direccionDelCaso(posicion: number, corrida: Corrida): string {
-  const total = REDES_DE_DOCUMENTACION.length * DIRECCIONES_POR_RED;
+  const total = REDES_DE_PRUEBAS * DIRECCIONES_POR_RED;
   const indice = (posicion + (corrida.numero - 1) * SALTO_POR_CORRIDA) % total;
-  return `${REDES_DE_DOCUMENTACION[Math.floor(indice / DIRECCIONES_POR_RED)]}.${(indice % DIRECCIONES_POR_RED) + 1}`;
+  const red = Math.floor(indice / DIRECCIONES_POR_RED);
+  const [primero, segundo] = PRIMERA_RED_DE_PRUEBAS;
+  return [primero, segundo + Math.floor(red / REDES_POR_BLOQUE), red % REDES_POR_BLOQUE, (indice % DIRECCIONES_POR_RED) + 1].join(".");
+}
+
+export function direccionDeOtroEquipo(corrida: Corrida): string {
+  return direccionDelCaso(SALTO_POR_CORRIDA - 1, corrida);
 }
 
 export function sufijoConLetras(codigo: string): string {

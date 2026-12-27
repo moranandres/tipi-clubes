@@ -1,15 +1,36 @@
 ﻿[CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('montar', 'estado', 'retirar', 'ayuda')]
+    [ValidateSet('montar', 'estado', 'restablecer', 'retirar', 'ayuda')]
     [string]$Modo,
 
-    [string]$Carpeta = (Join-Path ([IO.Path]::GetTempPath()) 'tipi-ensayo')
+    [string]$Carpeta = (Join-Path ([IO.Path]::GetTempPath()) 'tipi-ensayo'),
+    [string]$Proyecto = 'tipi-ensayo',
+    [int]$PuertoHttps = 8443,
+    [int]$PuertoHttp = 8088,
+    [int]$PuertoApi = 18080,
+    [int]$PuertoBuzon = 18025,
+    [switch]$Vacio
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandArgumentPassing = 'Legacy'
-$Proyecto = 'tipi-ensayo'
+$CarpetaPrincipal = $Carpeta
+$ProyectoPrincipal = $Proyecto
+$Servicios = @('db', 'backend', 'web', 'proxy', 'correo')
+$CronDeAvisos = '0 0 8 * * *'
+$ModoVacio = ''
+if ($Vacio) {
+    $Carpeta = Join-Path $Carpeta 'vacio'
+    $Proyecto = "$Proyecto-vacio"
+    $PuertoHttps += 100
+    $PuertoHttp += 100
+    $PuertoApi += 100
+    $PuertoBuzon += 100
+    $Servicios = @('db', 'backend', 'correo')
+    $CronDeAvisos = '0 * * * * *'
+    $ModoVacio = ' -Vacio'
+}
 $Etiqueta = 'v1.3.0'
 $Version = '1.3.0'
 $Commit = '8c4b723056cae061f5bb872b1f41582d7f5336bc'
@@ -17,11 +38,10 @@ $VersionImagenes = '8c4b723'
 $VersionFlyway = '28'
 $Base = 'tipi_ensayo'
 $UsuarioBase = 'tipi'
-$Sitio = 'localhost:8443'
+$Sitio = "localhost:$PuertoHttps"
 $Portal = "https://$Sitio"
-$Api = 'http://127.0.0.1:18080'
-$PuertoBuzon = 18025
-$Puertos = @(8443, 8088, 18080, $PuertoBuzon)
+$Api = "http://127.0.0.1:$PuertoApi"
+$Puertos = @($PuertoHttps, $PuertoHttp, $PuertoApi, $PuertoBuzon)
 $DominioCorreo = 'practica.tipi.test'
 $ServidorCorreo = 'smtp.tipi-ensayo.test'
 $ImagenCorreo = 'axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d'
@@ -47,9 +67,10 @@ $VariablesDelEntorno = @('TIPI_VERSION', 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGR
 function Show-UsoEnsayo {
     $lineas = @(
         'Uso, desde cualquier carpeta:',
-        '  docs\pruebas\sistema\preparar-ensayo.ps1 montar   [-Carpeta ruta]',
-        '  docs\pruebas\sistema\preparar-ensayo.ps1 estado   [-Carpeta ruta]',
-        '  docs\pruebas\sistema\preparar-ensayo.ps1 retirar  [-Carpeta ruta]',
+        '  docs\pruebas\sistema\preparar-ensayo.ps1 montar       [-Vacio] [-Carpeta ruta]',
+        '  docs\pruebas\sistema\preparar-ensayo.ps1 estado       [-Vacio] [-Carpeta ruta]',
+        '  docs\pruebas\sistema\preparar-ensayo.ps1 restablecer  [-Vacio] [-Carpeta ruta]',
+        '  docs\pruebas\sistema\preparar-ensayo.ps1 retirar      [-Vacio] [-Carpeta ruta]',
         '',
         "Monta un ensayo desechable de la versión $Version ($VersionImagenes) con docker-compose.prod.yml, en el proyecto de",
         "Compose $Proyecto y con su propia base, $Base. Usa los puertos locales $($Puertos -join ', ').",
@@ -57,8 +78,13 @@ function Show-UsoEnsayo {
         'el .env, el complemento de Compose, el certificado del correo y cuentas.json. Las claves son al azar, están solo en',
         'esos archivos y nunca se muestran.',
         '',
-        'montar sobre un ensayo que ya funciona solo informa su estado. retirar borra los contenedores, los volúmenes, la',
-        'red y los archivos de este ensayo, y nada más: las imágenes y las evidencias se conservan.',
+        'montar sobre un ensayo que ya funciona solo informa su estado. restablecer vuelve a iniciar los contenedores con',
+        'su configuración original, sin tocar los datos. retirar borra los contenedores, los volúmenes, la red y los',
+        'archivos del ensayo, y también los del ensayo vacío: las imágenes y las evidencias se conservan.',
+        '',
+        '-Vacio usa otro ensayo, sin datos ni portal, con el proyecto y la carpeta terminados en vacio y los puertos cien',
+        'números más arriba. Revisa cada minuto si falta un respaldo. Lo usa un solo caso, que lo monta y lo retira.',
+        '-Proyecto, -PuertoHttps, -PuertoHttp, -PuertoApi y -PuertoBuzon cambian los valores del ensayo principal.',
         '',
         'Códigos de salida: 0 correcto, 2 uso incorrecto o falta un requisito, 3 hay un ensayo incompleto, 4 falló el montaje.'
     )
@@ -132,11 +158,11 @@ function Get-RecursosEnsayo {
 
 function Test-ApiEnsayo {
     try {
-        $respuesta = Invoke-WebRequest -Uri "$Api/api/publico/estadisticas" -UseBasicParsing -TimeoutSec 5
-        return $respuesta.StatusCode -eq 200
+        $null = Invoke-WebRequest -Uri "$Api/api/auth/me" -UseBasicParsing -TimeoutSec 5
+        return $false
     }
     catch {
-        return $false
+        return [int]$_.Exception.Response.StatusCode -eq 401
     }
 }
 
@@ -169,7 +195,7 @@ function Show-EstadoEnsayo {
             $completo = $false
         }
     }
-    if ($recursos.Contenedores.Count -ne 5) {
+    if ($recursos.Contenedores.Count -ne $Servicios.Count) {
         $completo = $false
     }
     if (Test-ApiEnsayo) {
@@ -179,7 +205,9 @@ function Show-EstadoEnsayo {
         Write-Host "  API: no responde en $Api" -ForegroundColor Yellow
         $completo = $false
     }
-    Write-Host "  Portal: $Portal"
+    if ($Servicios -contains 'proxy') {
+        Write-Host "  Portal: $Portal"
+    }
     Write-Host "  Buzón de pruebas: http://127.0.0.1:$PuertoBuzon"
     if ((Test-Path -LiteralPath $ArchivoEntorno) -and (Test-Path -LiteralPath $ArchivoComplemento)) {
         $flyway = Get-FlywayEnsayo
@@ -267,6 +295,7 @@ function New-ArchivosEnsayo {
         "POSTGRES_PASSWORD=$(New-ClaveAlAzar)",
         "JWT_SECRET=$([Convert]::ToBase64String((New-BytesAlAzar 72)))",
         'JWT_EXPIRATION_MINUTES=30',
+        "AVISO_RESPALDOS_CRON=$CronDeAvisos",
         "FRONTEND_BASE_URL=$Portal",
         "CORS_ALLOWED_ORIGINS=$Portal",
         "ADMIN_INITIAL_PASSWORD=$ClaveInicial",
@@ -280,8 +309,8 @@ function New-ArchivosEnsayo {
         'SESION_COOKIE_SEGURA=true',
         "TIPI_SITIO=$Sitio",
         'TIPI_CORREO_ACME=ensayo@tipi-ensayo.test',
-        'TIPI_PUERTO_HTTP=8088',
-        'TIPI_PUERTO_HTTPS=8443'
+        "TIPI_PUERTO_HTTP=$PuertoHttp",
+        "TIPI_PUERTO_HTTPS=$PuertoHttps"
     )
     [IO.File]::WriteAllText($ArchivoEntorno, (($entorno -join "`n") + "`n"), $Codificacion)
     $certificados = $CarpetaCertificados.Replace('\', '/')
@@ -293,8 +322,12 @@ function New-ArchivosEnsayo {
         '        condition: service_started',
         '    environment:',
         "      SPRING_APPLICATION_JSON: '{`"spring.mail.properties.mail.smtp.ssl.trust`":`"$ServidorCorreo`"}'",
+        '      SERVER_TOMCAT_ACCESSLOG_ENABLED: "true"',
+        '      SERVER_TOMCAT_ACCESSLOG_BUFFERED: "false"',
+        '      SERVER_TOMCAT_ACCESSLOG_DIRECTORY: /tmp/accesos',
+        "      SERVER_TOMCAT_ACCESSLOG_PATTERN: '%{yyyy-MM-dd HH:mm:ss.SSS}t %m %U %s'",
         '    ports:',
-        '      - "127.0.0.1:18080:8080"',
+        "      - `"127.0.0.1:${PuertoApi}:8080`"",
         '  correo:',
         "    image: $ImagenCorreo",
         '    restart: unless-stopped',
@@ -401,11 +434,33 @@ function Find-Unico {
     return $encontrados[0]
 }
 
+function Write-Cuentas {
+    param($Claves)
+    $documento = [ordered]@{
+        version = $Version
+        commit = $Commit
+        api = $Api
+        portal = $Portal
+        buzon = "http://127.0.0.1:$PuertoBuzon"
+        base = $Base
+        proyecto = $Proyecto
+        periodo = $Periodo
+        montado = [DateTimeOffset]::Now.ToString('o')
+        cuentas = $Claves
+    }
+    [IO.File]::WriteAllText($ArchivoCuentas, (ConvertTo-Json $documento -Depth 6), $Codificacion)
+}
+
 function Initialize-Datos {
     param([string]$ClaveInicial)
     $claves = [ordered]@{}
     $claveAdmin = New-ClaveAlAzar
     $sesionAdmin = Set-ClavePropia -Usuario 'admin' -Actual $ClaveInicial -Nueva $claveAdmin
+    if ($Vacio) {
+        $claves['admin'] = [ordered]@{ usuario = 'admin'; clave = $claveAdmin; rol = 'ADMIN' }
+        Write-Cuentas -Claves $claves
+        return
+    }
 
     Write-Paso 'Cargando docs/pruebas/datos_prueba_sus.sql en la base del ensayo.'
     $copia = Invoke-Compose -Argumentos @('cp', $ArchivoCarga, 'db:/tmp/datos_prueba_sus.sql')
@@ -471,19 +526,7 @@ function Initialize-Datos {
         }
     }
 
-    $documento = [ordered]@{
-        version = $Version
-        commit = $Commit
-        api = $Api
-        portal = $Portal
-        buzon = "http://127.0.0.1:$PuertoBuzon"
-        base = $Base
-        proyecto = $Proyecto
-        periodo = $Periodo
-        montado = [DateTimeOffset]::Now.ToString('o')
-        cuentas = $claves
-    }
-    [IO.File]::WriteAllText($ArchivoCuentas, (ConvertTo-Json $documento -Depth 6), $Codificacion)
+    Write-Cuentas -Claves $claves
 }
 
 function Wait-Api {
@@ -529,7 +572,7 @@ function Install-Ensayo {
     New-CertificadoCorreo
     Initialize-Imagenes
     Write-Paso "Levantando el proyecto $Proyecto."
-    $arranque = Invoke-Compose -Argumentos @('up', '-d', '--no-build')
+    $arranque = Invoke-Compose -Argumentos (@('up', '-d', '--no-build') + $Servicios)
     if ($arranque.Codigo -ne 0) {
         throw "Docker Compose no pudo levantar el ensayo: $($arranque.Salida | Select-Object -Last 3)"
     }
@@ -552,7 +595,38 @@ function Install-Ensayo {
     }
 }
 
+function Restore-Ensayo {
+    if ((Get-RecursosEnsayo).Contenedores.Count -eq 0 -or -not (Test-Path -LiteralPath $ArchivoEntorno)) {
+        Stop-Ensayo -Codigo 3 -Lineas @("El ensayo no está montado. Móntelo con el modo montar$ModoVacio.")
+    }
+    Write-Paso "Iniciando el proyecto $Proyecto con su configuración original."
+    $arranque = Invoke-Compose -Argumentos (@('up', '-d', '--no-build') + $Servicios)
+    if ($arranque.Codigo -ne 0) {
+        throw "Docker Compose no pudo restablecer el ensayo: $($arranque.Salida | Select-Object -Last 3)"
+    }
+    Wait-Api
+    if (-not (Show-EstadoEnsayo)) {
+        throw 'El ensayo se inició, pero alguna comprobación no se cumple.'
+    }
+}
+
+function Uninstall-EnsayoVacio {
+    $deProyecto = "label=com.docker.compose.project=$ProyectoPrincipal-vacio"
+    $restos = @(@('ps', '-aq'), @('volume', 'ls', '-q'), @('network', 'ls', '-q')) | ForEach-Object {
+        (Invoke-Docker -Argumentos ($_ + @('--filter', $deProyecto))).Salida | Where-Object { $_ }
+    }
+    if (@($restos).Count -gt 0 -or (Test-Path -LiteralPath (Join-Path $CarpetaPrincipal 'vacio'))) {
+        & $PSCommandPath retirar -Vacio -Carpeta $CarpetaPrincipal -Proyecto $ProyectoPrincipal
+        if ($LASTEXITCODE -ne 0) {
+            throw 'No se pudo retirar el ensayo vacío.'
+        }
+    }
+}
+
 function Uninstall-Ensayo {
+    if (-not $Vacio) {
+        Uninstall-EnsayoVacio
+    }
     $recursos = Get-RecursosEnsayo
     if ($recursos.Contenedores.Count -gt 0) {
         $null = Invoke-Docker -Argumentos (@('rm', '-f') + $recursos.Contenedores)
@@ -568,7 +642,8 @@ function Uninstall-Ensayo {
             Remove-Item -LiteralPath $archivo -Force
         }
     }
-    foreach ($subcarpeta in @($CarpetaCertificados, $CarpetaFuente, (Join-Path $Carpeta 'corridas'), (Join-Path $Carpeta 'en-curso'))) {
+    foreach ($subcarpeta in @($CarpetaCertificados, $CarpetaFuente, (Join-Path $Carpeta 'corridas'), (Join-Path $Carpeta 'en-curso'),
+            (Join-Path $Carpeta 'adicionales'))) {
         if (Test-Path -LiteralPath $subcarpeta) {
             Remove-Item -LiteralPath $subcarpeta -Recurse -Force
         }
@@ -608,6 +683,7 @@ try {
                 exit 3
             }
         }
+        'restablecer' { Restore-Ensayo }
         'retirar' { Uninstall-Ensayo }
     }
 }
