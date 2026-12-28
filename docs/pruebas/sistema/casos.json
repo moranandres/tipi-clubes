@@ -513,7 +513,7 @@
       },
       {
         "numero": 3,
-        "texto": "En la base de datos de producción, contar las contraseñas que no tienen el formato de BCrypt, función que guarda solo un resumen que no se puede revertir: SELECT count(*) FROM usuarios WHERE password_hash NOT LIKE '$2_$%'.",
+        "texto": "En la base de datos de producción, contar las contraseñas que no tienen el formato de BCrypt, función que guarda solo un resumen que no se puede revertir. Se excluyen las cuentas de demostración sin acceso, que guardan un texto fijo en lugar de una contraseña: SELECT count(*) FROM usuarios WHERE password_hash NOT LIKE '$2_$%' AND password_hash <> 'sin-clave-asignada'.",
         "cuenta": null,
         "metodo": null,
         "ruta": null,
