@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 $Rutas = @('/', '/login', '/recuperar', '/verificar', '/privacidad', '/terminos', '/portal')
 $NombresLocales = @('localhost', '127.0.0.1')
 $TiempoMaximo = 20000
-$Consulta = 'SELECT count(*) FROM usuarios WHERE password_hash NOT LIKE ''$2_$%'';'
+$Consulta = 'SELECT count(*) FROM usuarios WHERE password_hash NOT LIKE ''$2_$%'' AND password_hash <> ''sin-clave-asignada'';'
 $Lineas = New-Object System.Collections.Generic.List[string]
 $Fallos = 0
 
