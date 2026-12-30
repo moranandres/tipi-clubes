@@ -15,7 +15,8 @@ import { Campo } from "@/components/ui/Campo";
 import { CampoTextoLargo } from "@/components/ui/CampoTextoLargo";
 import { actualizarEvidencia, retirarEvidencia } from "@/lib/acciones/evidencias";
 import { MENSAJE_REVISAR_CAMPOS } from "@/lib/acciones/resultado";
-import type { TipoEvidencia } from "@/lib/portal/filtros-evidencias";
+import { dejarAvisos } from "@/lib/portal/avisos-pendientes";
+import { anclaDeEvidencia, type TipoEvidencia } from "@/lib/portal/filtros-evidencias";
 import {
   CAMPOS_CON_ERROR_DE_EVIDENCIA,
   FORMA_ARCHIVO,
@@ -153,7 +154,7 @@ export function AccionesDeEvidencia({
       (resultado) => {
         if (resultado.ok) {
           setModo("cerrado");
-          avisar("exito", resultado.mensaje);
+          dejarAvisos(anclaDeEvidencia(evidenciaId), [resultado.mensaje]);
           return;
         }
         setErrorDeMotivo(resultado.errores.motivo);

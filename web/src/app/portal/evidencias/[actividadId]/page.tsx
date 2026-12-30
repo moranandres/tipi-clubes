@@ -11,6 +11,7 @@ import {
   AvisoNoEncontrado,
   AvisoSinServicio,
 } from "@/components/portal/formularios/AvisosDeGestion";
+import { AvisosPendientes } from "@/components/portal/formularios/AvisosPendientes";
 import {
   COLUMNAS_DE_GESTION,
   CONTENEDOR_DE_GESTION,
@@ -23,6 +24,7 @@ import { listarAutorizadosDeImagen, obtenerEvidenciasDeSesion, type Evidencia } 
 import { rutaDeActividad } from "@/lib/portal/filtros-actividades";
 import { rutaDePlanilla } from "@/lib/portal/filtros-asistencia";
 import {
+  anclaDeEvidencia,
   mensajeDeAvisoDeArchivo,
   PLURALES_DE_TIPO_DE_EVIDENCIA,
   PUNTOS_DE_TIPO_DE_EVIDENCIA,
@@ -214,28 +216,32 @@ async function Contenido({ params, searchParams }: Props) {
             ) : (
               <div className="mt-4 grid gap-3 lg:grid-cols-2">
                 {evidencias.map((evidencia) => (
-                  <TarjetaDeEvidencia
-                    key={evidencia.id}
-                    evidencia={evidencia}
-                    minima={minima}
-                    conSesion={false}
-                    acciones={
-                      editable && evidencia.estado === "ACTIVA" && evidencia.id && evidencia.tipo ? (
-                        <AccionesDeEvidencia
-                          key={evidencia.id}
-                          evidenciaId={evidencia.id}
-                          tipo={evidencia.tipo}
-                          titulo={evidencia.titulo ?? ""}
-                          descripcion={evidencia.descripcion ?? ""}
-                          fechaEvidencia={evidencia.fechaEvidencia ?? fechaActividad}
-                          fechaActividad={fechaActividad}
-                          sinEstudiantes={Boolean(evidencia.sinEstudiantesIdentificables)}
-                          estudianteIds={idsEtiquetados(evidencia)}
-                          candidatos={candidatosConEtiquetados(candidatos, evidencia)}
-                        />
-                      ) : null
-                    }
-                  />
+                  <div key={evidencia.id} className="grid min-w-0 grid-rows-[1fr_auto]">
+                    <TarjetaDeEvidencia
+                      evidencia={evidencia}
+                      minima={minima}
+                      conSesion={false}
+                      acciones={
+                        editable && evidencia.estado === "ACTIVA" && evidencia.id && evidencia.tipo ? (
+                          <AccionesDeEvidencia
+                            key={evidencia.id}
+                            evidenciaId={evidencia.id}
+                            tipo={evidencia.tipo}
+                            titulo={evidencia.titulo ?? ""}
+                            descripcion={evidencia.descripcion ?? ""}
+                            fechaEvidencia={evidencia.fechaEvidencia ?? fechaActividad}
+                            fechaActividad={fechaActividad}
+                            sinEstudiantes={Boolean(evidencia.sinEstudiantesIdentificables)}
+                            estudianteIds={idsEtiquetados(evidencia)}
+                            candidatos={candidatosConEtiquetados(candidatos, evidencia)}
+                          />
+                        ) : null
+                      }
+                    />
+                    {editable && evidencia.id ? (
+                      <AvisosPendientes destino={anclaDeEvidencia(evidencia.id)} tono="exito" />
+                    ) : null}
+                  </div>
                 ))}
               </div>
             )}
