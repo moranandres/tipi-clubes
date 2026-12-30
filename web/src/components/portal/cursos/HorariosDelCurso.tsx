@@ -55,6 +55,17 @@ function duracionDe(horario: Horario): string {
     : "";
 }
 
+const HORARIO_VACIO: DatosDeHorario = { diaSemana: "", horaInicio: "", horaFin: "", tipoSesion: "" };
+
+function datosDe(horario: Horario): DatosDeHorario {
+  return {
+    diaSemana: horario.diaSemana ? String(horario.diaSemana) : "",
+    horaInicio: horaCorta(horario.horaInicio),
+    horaFin: horaCorta(horario.horaFin),
+    tipoSesion: horario.tipoSesion ?? "",
+  };
+}
+
 function resumenDe(horario: Horario): string {
   return `${nombreDeDia(horario.diaSemana)}, ${horaCorta(horario.horaInicio)} a ${horaCorta(horario.horaFin)}`;
 }
@@ -65,17 +76,16 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
   const formulario = useRef<HTMLFormElement>(null);
   const tipos = tiposDeSesionPara(modalidad);
   const tipoPorDefecto = tipos.length === 1 ? tipos[0] : "";
-  const vacios: DatosDeHorario = {
-    diaSemana: "",
-    horaInicio: "",
-    horaFin: "",
-    tipoSesion: tipoPorDefecto,
-  };
+  const [elegido, setElegido] = useState<number | null>(null);
+  const horarioEnEdicion = horarios.find((horario) => horario.id !== undefined && horario.id === elegido);
+  const enEdicion = horarioEnEdicion?.id ?? null;
 
-  const { valores, errores, cambiar, setValores, setErrores } = useCampos(vacios, CAMPOS_VINCULADOS);
+  const { valores, errores, cambiar, setValores, setErrores } = useCampos(
+    horarioEnEdicion ? datosDe(horarioEnEdicion) : HORARIO_VACIO,
+    CAMPOS_VINCULADOS,
+  );
   const guardado = useEnvio();
   const borrado = useEnvio();
-  const [enEdicion, setEnEdicion] = useState<number | null>(null);
   const [porEliminar, setPorEliminar] = useState<number | null>(null);
 
   useAlOcultar(() => setPorEliminar(null));
@@ -94,25 +104,20 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
       cancelarEdicion();
       return;
     }
-    setEnEdicion(horario.id);
+    setElegido(horario.id);
     setPorEliminar(null);
     setErrores({});
     guardado.limpiarAviso();
-    setValores({
-      diaSemana: horario.diaSemana ? String(horario.diaSemana) : "",
-      horaInicio: horaCorta(horario.horaInicio),
-      horaFin: horaCorta(horario.horaFin),
-      tipoSesion: horario.tipoSesion ?? tipoPorDefecto,
-    });
+    setValores(datosDe(horario));
     requestAnimationFrame(() => {
       formulario.current?.querySelector<HTMLElement>("select, input")?.focus();
     });
   }
 
   function cancelarEdicion() {
-    setEnEdicion(null);
+    setElegido(null);
     setErrores({});
-    setValores(vacios);
+    setValores(HORARIO_VACIO);
   }
 
   function alEnviar(evento: FormEvent<HTMLFormElement>) {
@@ -137,8 +142,8 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
       () => guardarHorario(cursoId, enEdicion, datos),
       (resultado) => {
         if (resultado.ok) {
-          setEnEdicion(null);
-          setValores(vacios);
+          setElegido(null);
+          setValores(HORARIO_VACIO);
           guardado.avisar("exito", resultado.mensaje, resultado.avisos);
           return;
         }

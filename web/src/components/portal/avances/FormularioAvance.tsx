@@ -9,6 +9,7 @@ import {
   useCampos,
   useEnvio,
   useReinicioTrasCrear,
+  useValorGuardado,
 } from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
@@ -69,6 +70,13 @@ const CAMPOS_VINCULADOS: readonly (readonly (keyof DatosDeAvance)[])[] = [
   ["fecha", "proyectoId"],
 ];
 
+function claveDeNiveles(niveles: Record<number, string>): string {
+  return Object.entries(niveles)
+    .filter(([, nivel]) => Boolean(nivel))
+    .map((par) => par.join(":"))
+    .join(",");
+}
+
 export function FormularioAvance({
   avanceId,
   iniciales,
@@ -82,8 +90,9 @@ export function FormularioAvance({
   const idCompetencias = useId();
   const formulario = useRef<HTMLFormElement>(null);
   const { valores, errores, cambiar, setValores, setErrores } = useCampos(iniciales, CAMPOS_VINCULADOS);
-  const [niveles, setNiveles] = useState<Record<number, string>>(() =>
+  const [niveles, setNiveles] = useValorGuardado<Record<number, string>>(
     Object.fromEntries(competenciasIniciales.map((competencia) => [competencia.contenidoId, competencia.nivel])),
+    claveDeNiveles,
   );
   const [errorDeCompetencias, setErrorDeCompetencias] = useState<string | undefined>();
   const { pendiente, aviso, enviar, navegar, avisar, limpiarAviso } = useEnvio();

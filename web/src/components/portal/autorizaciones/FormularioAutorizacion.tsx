@@ -108,6 +108,11 @@ function limpiarDigitos(valor: string, longitud: number): string {
   return valor.replace(SOLO_DIGITOS, "").slice(0, longitud);
 }
 
+const CAMPOS_DEPENDIENTES: readonly (readonly (keyof DatosDeAutorizacion)[])[] = [
+  ["estado", "fechaRegistro"],
+  ["nombres", "apellidos", "cedula", "parentesco"],
+];
+
 export function FormularioAutorizacion({
   estudianteId,
   tipo,
@@ -127,7 +132,7 @@ export function FormularioAutorizacion({
   const formulario = useRef<HTMLFormElement>(null);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [errorDeArchivo, setErrorDeArchivo] = useState<string | undefined>();
-  const { valores, errores, cambiar, setErrores } = useCampos(iniciales);
+  const { valores, errores, cambiar, setErrores } = useCampos(iniciales, [], CAMPOS_DEPENDIENTES);
   const { pendiente, aviso, enviar, avisar, limpiarAviso } = useEnvio();
 
   useAlOcultar(() => {
@@ -165,6 +170,7 @@ export function FormularioAutorizacion({
       setArchivo(null);
       setErrorDeArchivo(undefined);
       setErrores({});
+      cambiar("cedula", "");
       avisar("exito", resultado.mensaje, resultado.avisos);
       return;
     }

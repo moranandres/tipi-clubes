@@ -1,7 +1,7 @@
 "use client";
 
 import { Save } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, type FormEvent } from "react";
 import {
   enfocarPrimerInvalido,
   repartirErrores,
@@ -31,7 +31,6 @@ const CAMPOS_VINCULADOS: readonly (readonly (keyof DatosDeResultado)[])[] = [["p
 
 export function FormularioResultado({ participacionId, iniciales, inicioDeEdicion, hoy }: Props) {
   const formulario = useRef<HTMLFormElement>(null);
-  const [guardados, setGuardados] = useState(iniciales);
   const { valores, errores, cambiar, setErrores } = useCampos(iniciales, CAMPOS_VINCULADOS);
   const { pendiente, aviso, enviar, avisar, limpiarAviso } = useEnvio();
   const inicioPendiente = inicioDeEdicion && inicioDeEdicion > hoy ? inicioDeEdicion : null;
@@ -45,7 +44,7 @@ export function FormularioResultado({ participacionId, iniciales, inicioDeEdicio
     const encontrados = validarResultado(valores, {
       inicioDeEdicion,
       hoy,
-      anterior: { puesto: guardados.puesto, reconocimiento: guardados.reconocimiento },
+      anterior: { puesto: iniciales.puesto, reconocimiento: iniciales.reconocimiento },
     });
     if (hayErrores(encontrados)) {
       setErrores(encontrados);
@@ -55,12 +54,10 @@ export function FormularioResultado({ participacionId, iniciales, inicioDeEdicio
     }
 
     limpiarAviso();
-    const enviados = { ...valores };
     enviar(
-      () => actualizarParticipacion(participacionId, enviados),
+      () => actualizarParticipacion(participacionId, valores),
       (resultado) => {
         if (resultado.ok) {
-          setGuardados(enviados);
           avisar("exito", resultado.mensaje, resultado.avisos);
           return;
         }

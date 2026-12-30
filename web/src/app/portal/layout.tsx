@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { KeyRound } from "lucide-react";
 import { BotonCerrarSesion } from "@/components/portal/BotonCerrarSesion";
+import { AvisoDeCambioAjeno } from "@/components/portal/formularios/AvisoDeCambioAjeno";
 import { MenuLateral } from "@/components/portal/MenuLateral";
 import { MenuMovil } from "@/components/portal/MenuMovil";
 import { Redireccion } from "@/components/portal/Redireccion";
@@ -81,6 +82,7 @@ export default async function LayoutPortal({ children }: LayoutProps<"/portal">)
           </div>
         </header>
         <main id="contenido" className="flex-1">
+          <AvisoDeCambioAjeno />
           {children}
         </main>
       </div>

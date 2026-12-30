@@ -2,7 +2,7 @@
 
 import { Save } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
-import { useEnvio } from "@/components/portal/formularios/ganchos";
+import { useEnvio, useValorGuardado } from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
 import { CampoSeleccion } from "@/components/ui/CampoSeleccion";
@@ -31,8 +31,8 @@ export function ResultadoDelParticipante({
   estudiante,
 }: Props) {
   const idFormulario = useId();
-  const [elegido, setElegido] = useState(resultado ?? "");
-  const [guardado, setGuardado] = useState(resultado ?? "");
+  const guardado: string = resultado ?? "";
+  const [elegido, setElegido] = useValorGuardado(guardado, String);
   const [error, setError] = useState<string | undefined>();
   const { pendiente, aviso, enviar, avisar, limpiarAviso } = useEnvio();
 
@@ -53,12 +53,10 @@ export function ResultadoDelParticipante({
     }
 
     limpiarAviso();
-    const enviado = elegido;
     enviar(
-      () => registrarResultadoDeCurso(inscripcionCursoId, enviado),
+      () => registrarResultadoDeCurso(inscripcionCursoId, elegido),
       (respuesta) => {
         if (respuesta.ok) {
-          setGuardado(enviado);
           avisar("exito", respuesta.mensaje);
           return;
         }

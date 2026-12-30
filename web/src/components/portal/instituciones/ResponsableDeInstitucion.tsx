@@ -2,7 +2,11 @@
 
 import { UserCheck } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
-import { enfocarPrimerInvalido, useEnvio } from "@/components/portal/formularios/ganchos";
+import {
+  enfocarPrimerInvalido,
+  useEnvio,
+  useValorGuardado,
+} from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
 import { CampoSeleccion } from "@/components/ui/CampoSeleccion";
@@ -24,7 +28,7 @@ export function ResponsableDeInstitucion({
 }: Props) {
   const idTitulo = useId();
   const formulario = useRef<HTMLFormElement>(null);
-  const [elegido, setElegido] = useState(responsableId);
+  const [elegido, setElegido] = useValorGuardado(responsableId, String);
   const [error, setError] = useState<string | undefined>();
   const { pendiente, aviso, enviar, avisar, limpiarAviso } = useEnvio();
 

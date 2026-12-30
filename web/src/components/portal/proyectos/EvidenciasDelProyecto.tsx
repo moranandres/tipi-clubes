@@ -3,7 +3,7 @@
 import { Link2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { SelectorDeEstudiantes, type CandidatoDeEvidencia } from "@/components/portal/evidencias/SelectorDeEstudiantes";
-import { useEnvio } from "@/components/portal/formularios/ganchos";
+import { claveDeLista, useEnvio, useValorGuardado } from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
 import { vincularEvidencias } from "@/lib/acciones/proyectos";
@@ -15,13 +15,8 @@ type Props = {
   vinculadas: number[];
 };
 
-function iguales(a: readonly number[], b: readonly number[]): boolean {
-  return a.length === b.length && a.every((id) => b.includes(id));
-}
-
 export function EvidenciasDelProyecto({ proyectoId, candidatas, vinculadas }: Props) {
-  const [elegidas, setElegidas] = useState<number[]>(vinculadas);
-  const [guardadas, setGuardadas] = useState<number[]>(vinculadas);
+  const [elegidas, setElegidas] = useValorGuardado(vinculadas, claveDeLista);
   const [error, setError] = useState<string | undefined>();
   const { pendiente, aviso, enviar, avisar, limpiarAviso } = useEnvio();
 
@@ -36,12 +31,10 @@ export function EvidenciasDelProyecto({ proyectoId, candidatas, vinculadas }: Pr
     }
 
     limpiarAviso();
-    const enviadas = [...elegidas];
     enviar(
-      () => vincularEvidencias(proyectoId, enviadas),
+      () => vincularEvidencias(proyectoId, elegidas),
       (resultado) => {
         if (resultado.ok) {
-          setGuardadas(enviadas);
           avisar("exito", resultado.mensaje);
           return;
         }
@@ -71,7 +64,7 @@ export function EvidenciasDelProyecto({ proyectoId, candidatas, vinculadas }: Pr
         variante="elevado"
         cargando={pendiente}
         textoCargando="Guardando"
-        disabled={iguales(elegidas, guardadas)}
+        disabled={claveDeLista(elegidas) === claveDeLista(vinculadas)}
       >
         <Link2 aria-hidden="true" size={16} />
         Guardar evidencias

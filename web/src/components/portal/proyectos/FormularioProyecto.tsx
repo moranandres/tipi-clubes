@@ -5,11 +5,13 @@ import { useRef, useState, type FormEvent } from "react";
 import { SelectorDeEstudiantes, type CandidatoDeEvidencia } from "@/components/portal/evidencias/SelectorDeEstudiantes";
 import { DatoFijo } from "@/components/portal/formularios/DatoFijo";
 import {
+  claveDeLista,
   enfocarPrimerInvalido,
   repartirErrores,
   useCampos,
   useEnvio,
   useReinicioTrasCrear,
+  useValorGuardado,
 } from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
@@ -56,7 +58,7 @@ export function FormularioProyecto({ proyectoId, iniciales, integrantesIniciales
   const esNuevo = proyectoId === null;
   const formulario = useRef<HTMLFormElement>(null);
   const { valores, errores, cambiar, setValores, setErrores } = useCampos(iniciales, CAMPOS_VINCULADOS);
-  const [integrantes, setIntegrantes] = useState<number[]>(integrantesIniciales);
+  const [integrantes, setIntegrantes] = useValorGuardado(integrantesIniciales, claveDeLista);
   const [errorDeIntegrantes, setErrorDeIntegrantes] = useState<string | undefined>();
   const { pendiente, aviso, enviar, navegar, avisar, limpiarAviso } = useEnvio();
   const reiniciarAlSalir = useReinicioTrasCrear(() => {
