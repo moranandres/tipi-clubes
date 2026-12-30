@@ -3,6 +3,7 @@
 import { SearchCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useAlOcultar } from "@/components/portal/formularios/ganchos";
 import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
 
@@ -16,9 +17,22 @@ const LONGITUD_MAXIMA = 40;
 export function FormularioDeVerificacion({ ruta, codigo }: Props) {
   const router = useRouter();
   const [texto, setTexto] = useState(codigo);
+  const [codigoVisto, setCodigoVisto] = useState(codigo);
   const [error, setError] = useState<string | undefined>();
   const [pendiente, iniciar] = useTransition();
   const campo = useRef<HTMLInputElement>(null);
+
+  function mostrarCodigo() {
+    setTexto(codigo);
+    setError(undefined);
+  }
+
+  if (codigo !== codigoVisto) {
+    setCodigoVisto(codigo);
+    mostrarCodigo();
+  }
+
+  useAlOcultar(mostrarCodigo);
 
   function alEnviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
