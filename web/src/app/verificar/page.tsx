@@ -7,11 +7,13 @@ import { BotonRecargar } from "@/components/portal/formularios/BotonRecargar";
 import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { Marca } from "@/components/ui/Marca";
 import { SelectorTema } from "@/components/ui/SelectorTema";
+import { AnuncioDeResultado } from "@/components/verificacion/AnuncioDeResultado";
 import { ComprobarArchivo } from "@/components/verificacion/ComprobarArchivo";
 import { FormularioDeVerificacion } from "@/components/verificacion/FormularioDeVerificacion";
 import {
   codigoDeConsulta,
   verificarCertificado,
+  type ResultadoDeVerificacion,
   type VerificacionPublica,
 } from "@/lib/api/verificacion";
 import { textoDeMinutos } from "@/lib/api/limite";
@@ -34,9 +36,37 @@ export const metadata: Metadata = metadatosDePagina({
 type Props = PageProps<"/verificar">;
 
 const RUTA_VERIFICAR = "/verificar";
+const SIN_SERVICIO = {
+  titulo: "No pudimos consultar el certificado",
+  texto: "El servidor de TIPI 3.0 no responde en este momento. Vuelve a intentarlo en unos minutos.",
+};
+const DEMASIADAS_CONSULTAS = "Demasiadas consultas seguidas";
+const NO_ENCONTRADO = "No encontramos ese certificado";
 
 function nombreDeTipo(tipo?: TipoCertificado): string | null {
   return tipo ? NOMBRES_DE_TIPO_DE_CERTIFICADO[tipo] : null;
+}
+
+function resumenDe(resultado: ResultadoDeVerificacion): string {
+  switch (resultado.estado) {
+    case "sin-servicio":
+      return `${SIN_SERVICIO.titulo}. ${SIN_SERVICIO.texto}`;
+    case "limitado":
+      return `${DEMASIADAS_CONSULTAS}. Espera ${textoDeMinutos(resultado.minutos)} y vuelve a verificar el certificado.`;
+    case "rechazado":
+      return `${NO_ENCONTRADO}. ${resultado.mensaje}`;
+    case "ok": {
+      const { valido, tipo, institucionNombre } = resultado.datos;
+      const nombre = nombreDeTipo(tipo);
+      return [
+        valido ? "Certificado válido." : "Certificado anulado.",
+        nombre ? `Tipo: ${nombre}.` : null,
+        institucionNombre ? `Institución: ${institucionNombre}.` : null,
+      ]
+        .filter((parte) => parte !== null)
+        .join(" ");
+    }
+  }
 }
 
 function CertificadoValido({ datos }: { datos: VerificacionPublica }) {
@@ -113,7 +143,7 @@ function Aviso({
   accion?: ReactNode;
 }) {
   return (
-    <section role="alert" className="rounded-pieza bg-superficie p-6 sm:p-8">
+    <section className="rounded-pieza bg-superficie p-6 sm:p-8">
       <p className="flex items-center gap-2.5 font-medium">
         {icono}
         {titulo}
@@ -124,17 +154,15 @@ function Aviso({
   );
 }
 
-async function Resultado({ codigo }: { codigo: string }) {
-  const resultado = await verificarCertificado(codigo);
-
+function Resultado({ resultado }: { resultado: ResultadoDeVerificacion }) {
   if (resultado.estado === "sin-servicio") {
     return (
       <Aviso
         icono={<CircleAlert aria-hidden="true" size={22} className="text-aviso" />}
-        titulo="No pudimos consultar el certificado"
+        titulo={SIN_SERVICIO.titulo}
         accion={<BotonRecargar />}
       >
-        El servidor de TIPI 3.0 no responde en este momento. Vuelve a intentarlo en unos minutos.
+        {SIN_SERVICIO.texto}
       </Aviso>
     );
   }
@@ -143,7 +171,7 @@ async function Resultado({ codigo }: { codigo: string }) {
     return (
       <Aviso
         icono={<Clock aria-hidden="true" size={22} className="text-aviso" />}
-        titulo="Demasiadas consultas seguidas"
+        titulo={DEMASIADAS_CONSULTAS}
         accion={<BotonRecargar />}
       >
         Hay muchas consultas desde esta conexión en poco tiempo. Espera{" "}
@@ -157,7 +185,7 @@ async function Resultado({ codigo }: { codigo: string }) {
     return (
       <Aviso
         icono={<CircleX aria-hidden="true" size={22} className="text-error" />}
-        titulo="No encontramos ese certificado"
+        titulo={NO_ENCONTRADO}
       >
         {resultado.mensaje} Revisa que lo hayas copiado completo; las letras O, I y L se leen
         como 0, 1 y 1.
@@ -187,6 +215,7 @@ function Indicaciones() {
 
 async function Contenido({ searchParams }: Pick<Props, "searchParams">) {
   const codigo = codigoDeConsulta((await searchParams).codigo);
+  const resultado = codigo ? await verificarCertificado(codigo) : null;
 
   return (
     <div className="grid gap-12 lg:grid-cols-12 lg:gap-6">
@@ -196,14 +225,14 @@ async function Contenido({ searchParams }: Pick<Props, "searchParams">) {
           Comprueba si un certificado de un club TIPI 3.0 es auténtico y sigue vigente. No
           necesitas una cuenta.
         </p>
-        <FormularioDeVerificacion key={codigo} ruta={RUTA_VERIFICAR} codigo={codigo} />
+        <FormularioDeVerificacion ruta={RUTA_VERIFICAR} codigo={codigo} />
       </div>
       <div className="lg:col-span-6 lg:col-start-7">
-        {codigo ? (
-          <Resultado codigo={codigo} />
-        ) : (
-          <Indicaciones />
-        )}
+        <AnuncioDeResultado
+          respuesta={crypto.randomUUID()}
+          texto={resultado ? resumenDe(resultado) : ""}
+        />
+        {resultado ? <Resultado resultado={resultado} /> : <Indicaciones />}
       </div>
     </div>
   );

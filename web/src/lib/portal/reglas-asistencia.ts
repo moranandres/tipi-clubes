@@ -46,6 +46,53 @@ export function contarCorrecciones(
     .length;
 }
 
+function mismoRegistro(uno: RegistroEnPlanilla, otro: RegistroEnPlanilla): boolean {
+  return uno.estado === otro.estado && uno.observacion.trim() === otro.observacion.trim();
+}
+
+export function mismosRegistros(
+  unos: readonly RegistroEnPlanilla[],
+  otros: readonly RegistroEnPlanilla[],
+): boolean {
+  return (
+    unos.length === otros.length &&
+    unos.every((registro, indice) => {
+      const otro = otros[indice];
+      return registro.estudianteId === otro.estudianteId && mismoRegistro(registro, otro);
+    })
+  );
+}
+
+export type PlanillaAlDia = {
+  registros: RegistroEnPlanilla[];
+  sinGuardar: ReadonlySet<number>;
+  huboCambioAjeno: boolean;
+};
+
+export function ponerPlanillaAlDia(
+  enPantalla: readonly RegistroEnPlanilla[],
+  conocidos: readonly RegistroEnPlanilla[],
+  guardados: readonly RegistroEnPlanilla[],
+): PlanillaAlDia {
+  const locales = new Map(enPantalla.map((registro) => [registro.estudianteId, registro]));
+  const anteriores = new Map(conocidos.map((registro) => [registro.estudianteId, registro]));
+  const sinGuardar = new Set<number>();
+  let huboCambioAjeno = false;
+
+  const registros = guardados.map((guardado) => {
+    const local = locales.get(guardado.estudianteId);
+    const anterior = anteriores.get(guardado.estudianteId);
+    if (!local || !anterior || mismoRegistro(local, anterior) || mismoRegistro(local, guardado)) {
+      return guardado;
+    }
+    sinGuardar.add(guardado.estudianteId);
+    huboCambioAjeno ||= !mismoRegistro(anterior, guardado);
+    return local;
+  });
+
+  return { registros, sinGuardar, huboCambioAjeno };
+}
+
 export function contarEstados(registros: readonly RegistroEnPlanilla[]): Conteo {
   const conteo: Conteo = { PRESENTE: 0, ATRASADO: 0, AUSENTE: 0, JUSTIFICADO: 0, pendientes: 0 };
   for (const registro of registros) {

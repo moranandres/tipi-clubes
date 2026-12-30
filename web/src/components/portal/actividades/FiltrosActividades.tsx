@@ -16,12 +16,12 @@ import {
   rutaDeActividades,
   type FiltrosActividades as Filtros,
 } from "@/lib/portal/filtros-actividades";
-import type { OpcionDeFormulario } from "@/lib/portal/opciones";
+import { ayudaDeClubes, type ClubesParaFiltro, type OpcionDeFormulario } from "@/lib/portal/opciones";
 
 type Props = {
   filtros: Filtros;
   instituciones: OpcionDeFormulario[] | null;
-  clubes: OpcionDeFormulario[];
+  clubes: ClubesParaFiltro;
   cursos: OpcionDeFormulario[];
 };
 
@@ -68,7 +68,8 @@ export function FiltrosActividades({ filtros, instituciones, clubes, cursos }: P
         nombre="club"
         etiqueta="Club"
         valor={filtros.club ? String(filtros.club) : ""}
-        opciones={clubes}
+        opciones={clubes.opciones}
+        ayuda={ayudaDeClubes(clubes.hayMas, instituciones !== null && !filtros.institucion)}
         textoDeTodos="Todos"
         className="md:w-56"
         alCambiar={(valor) => cambiar({ club: valor ? Number(valor) : null, curso: null })}

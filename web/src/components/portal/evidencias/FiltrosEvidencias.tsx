@@ -16,12 +16,12 @@ import {
   type EstadoEvidencia,
   type FiltrosEvidencias as Filtros,
 } from "@/lib/portal/filtros-evidencias";
-import type { OpcionDeFormulario } from "@/lib/portal/opciones";
+import { ayudaDeClubes, type ClubesParaFiltro, type OpcionDeFormulario } from "@/lib/portal/opciones";
 
 type Props = {
   filtros: Filtros;
   instituciones: OpcionDeFormulario[] | null;
-  clubes: OpcionDeFormulario[];
+  clubes: ClubesParaFiltro;
 };
 
 const OPCIONES_DE_ESTADO = [{ valor: "RETIRADA", texto: "Retiradas" }];
@@ -61,7 +61,8 @@ export function FiltrosEvidencias({ filtros, instituciones, clubes }: Props) {
         nombre="club"
         etiqueta="Club"
         valor={filtros.club ? String(filtros.club) : ""}
-        opciones={clubes}
+        opciones={clubes.opciones}
+        ayuda={ayudaDeClubes(clubes.hayMas, instituciones !== null && !filtros.institucion)}
         textoDeTodos="Todos"
         className="md:min-w-[14rem] md:flex-1"
         alCambiar={(valor) => cambiar({ club: valor ? Number(valor) : null })}

@@ -86,7 +86,7 @@ async function Filtros({ parametros }: PropsConParametros) {
     <FiltrosCertificados
       filtros={filtros}
       instituciones={instituciones ? opcionesConNombre(instituciones) : null}
-      clubes={opcionesConNombre(clubes)}
+      clubes={clubes}
       minima={soloVeDatosMinimos(usuario?.rol)}
     />
   );

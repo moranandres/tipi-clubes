@@ -21,11 +21,11 @@ const DIRECCIONES_POR_RED = 254;
 const SALTO_POR_CORRIDA = 300;
 const RAIZ_DEL_REPOSITORIO = fileURLToPath(new URL("../../../../", import.meta.url));
 
-export function prepararVariables(): void {
+export function prepararVariables(carpeta = "pp"): void {
   if (!process.env["TIPI_EVIDENCIAS"]) {
     const ahora = new Date();
     const sello = `${fechaDe(ahora)}_${horaDe(ahora).replaceAll(":", "-")}`;
-    process.env["TIPI_EVIDENCIAS"] = join(homedir(), "Documents", "TIPI-evidencias-abet", "pp", sello);
+    process.env["TIPI_EVIDENCIAS"] = join(homedir(), "Documents", "TIPI-evidencias-abet", carpeta, sello);
   }
 }
 

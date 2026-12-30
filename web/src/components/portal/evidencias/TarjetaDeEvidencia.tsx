@@ -72,10 +72,10 @@ function Estudiantes({ evidencia, minima }: { evidencia: Evidencia; minima: bool
             <li
               key={estudiante.estudianteId}
               className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-sm ${
-                sinAutorizacion ? "bg-error/15 text-error" : "bg-superficie-alta"
+                sinAutorizacion ? "bg-error/15" : "bg-superficie-alta"
               }`}
             >
-              {sinAutorizacion ? <TriangleAlert aria-hidden="true" size={14} className="shrink-0" /> : null}
+              {sinAutorizacion ? <TriangleAlert aria-hidden="true" size={14} className="shrink-0 text-error" /> : null}
               <span className={`truncate ${identidad.codigo ? "" : "cifras"}`}>{identidad.principal}</span>
               {sinAutorizacion ? <span className="sr-only">, autorización de imagen no vigente</span> : null}
             </li>

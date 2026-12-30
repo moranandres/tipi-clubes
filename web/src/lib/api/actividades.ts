@@ -8,6 +8,7 @@ import {
   type FichaDeActividad,
   type FiltrosActividades,
 } from "@/lib/portal/filtros-actividades";
+import { LIMITE_DE_CLUBES, opcionesConNombre, type ClubesParaFiltro } from "@/lib/portal/opciones";
 import { api, type Esquemas } from "./cliente";
 import {
   TAMANO_MAXIMO_DE_PAGINA,
@@ -25,7 +26,6 @@ export type Actividad = Esquemas["ActividadResponse"];
 export type Reprogramacion = Esquemas["ReprogramacionResponse"];
 export type Contenido = Esquemas["ContenidoResponse"];
 export type ContenidoAsignado = Esquemas["ContenidoResumen"];
-export type OpcionDeClub = Esquemas["ClubOpcionResponse"];
 export type OpcionesDeClubes = Esquemas["OpcionesResponseClubOpcionResponse"];
 
 export type ConsultaDeSesiones = {
@@ -36,7 +36,6 @@ export type ConsultaDeSesiones = {
   pagina: number;
 };
 
-const LIMITE_DE_CLUBES = 50;
 const ESTADO_EJECUTADA: EstadoActividad = "EJECUTADA";
 const FICHA_POR_REGISTRAR: FichaDeActividad = "POR_REGISTRAR";
 
@@ -181,8 +180,13 @@ export const consultarOpcionesDeClubes = cache(
 export async function listarOpcionesDeClubes(
   institucion: number | null,
   periodo: number | null = null,
-): Promise<OpcionDeClub[]> {
-  return (await consultarOpcionesDeClubes(institucion, periodo))?.opciones ?? [];
+): Promise<ClubesParaFiltro> {
+  const respuesta = await consultarOpcionesDeClubes(institucion, periodo);
+
+  return {
+    opciones: opcionesConNombre(respuesta?.opciones ?? []),
+    hayMas: respuesta?.hayMas ?? false,
+  };
 }
 
 export const listarCursosDeClub = cache(async (clubId: number): Promise<Curso[] | null> => {

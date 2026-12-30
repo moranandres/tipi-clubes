@@ -21,6 +21,7 @@ async function prepararVacio(e: Caso, modo: "montar" | "retirar"): Promise<void>
     carpetaDelEnsayo(),
     "-Proyecto",
     e.ensayo.proyecto,
+    ...(modo === "montar" ? ["-Version", e.ensayo.version, "-Commit", e.ensayo.commit] : []),
   ]);
   if (codigo !== 0) {
     throw new Error(`preparar-ensayo.ps1 ${modo} -Vacio terminó con el código ${codigo}. ${texto.trim().split(/\r?\n/).at(-1) ?? ""}`);
