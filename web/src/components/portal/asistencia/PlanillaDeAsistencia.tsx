@@ -21,11 +21,13 @@ import {
 import {
   CAMPO_DE_MOTIVO,
   LIMITES_DE_ASISTENCIA,
+  MENSAJE_SIN_CAMBIOS,
   contarCorrecciones,
   contarEstados,
   hayProblemas,
   mismosRegistros,
   ponerPlanillaAlDia,
+  registrosSinGuardar,
   validarPlanilla,
   type RegistroEnPlanilla,
 } from "@/lib/portal/reglas-asistencia";
@@ -62,6 +64,10 @@ function registroDe(fila: FilaVisible): RegistroEnPlanilla {
   return { estudianteId: fila.estudianteId, estado: fila.estado, observacion: fila.observacion };
 }
 
+function porEstudiante(registros: readonly RegistroEnPlanilla[]): Map<number, RegistroEnPlanilla> {
+  return new Map(registros.map((registro) => [registro.estudianteId, registro]));
+}
+
 export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
   const id = useId();
   const formulario = useRef<HTMLFormElement>(null);
@@ -76,13 +82,11 @@ export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
   const [errorDeMotivo, setErrorDeMotivo] = useState<string | undefined>();
   const { pendiente, aviso, enviar, avisar, limpiarAviso } = useEnvio();
 
-  const originales = useMemo(
-    () => new Map(guardados.map((registro) => [registro.estudianteId, registro])),
-    [guardados],
-  );
+  const originales = useMemo(() => porEstudiante(conocidos), [conocidos]);
 
   if (!mismosRegistros(guardados, vistos)) {
     const alDia = ponerPlanillaAlDia(registros, conocidos, guardados);
+    const actuales = porEstudiante(guardados);
     setVistos(guardados);
     setConocidos(guardados);
     setRegistros(alDia.registros);
@@ -90,8 +94,8 @@ export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
     setErrores((previos) =>
       Object.fromEntries(Object.entries(previos).filter(([clave]) => alDia.sinGuardar.has(Number(clave)))),
     );
-    setAbiertos((previos) => new Set([...previos].filter((clave) => originales.has(clave))));
-    if (contarCorrecciones(alDia.registros, originales) === 0) {
+    setAbiertos((previos) => new Set([...previos].filter((clave) => actuales.has(clave))));
+    if (contarCorrecciones(alDia.registros, actuales) === 0) {
       setMotivo("");
       setErrorDeMotivo(undefined);
     }
@@ -136,7 +140,13 @@ export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
       return;
     }
 
-    const validacion = validarPlanilla(registros, originales, motivo);
+    const cambios = registrosSinGuardar(registros, originales);
+    if (cambios.length === 0 && conteo.pendientes < registros.length) {
+      avisar("exito", MENSAJE_SIN_CAMBIOS);
+      return;
+    }
+
+    const validacion = validarPlanilla(cambios, originales, motivo);
     if (hayProblemas(validacion)) {
       setErrores(validacion.porEstudiante);
       setErrorDeMotivo(validacion.motivo);
@@ -153,12 +163,11 @@ export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
     }
 
     limpiarAviso();
-    const enviados = registros.filter((registro) => registro.estado);
     enviar(
-      () => registrarAsistencia(actividadId, enviados, correcciones > 0 ? motivo : ""),
+      () => registrarAsistencia(actividadId, cambios, correcciones > 0 ? motivo : ""),
       (resultado) => {
         if (resultado.ok) {
-          const confirmados = new Map(enviados.map((registro) => [registro.estudianteId, registro]));
+          const confirmados = porEstudiante(cambios);
           setConocidos((previos) =>
             previos.map((registro) => confirmados.get(registro.estudianteId) ?? registro),
           );

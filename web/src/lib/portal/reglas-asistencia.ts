@@ -21,6 +21,7 @@ export const LIMITES_DE_ASISTENCIA = {
 } as const;
 
 export const CAMPO_DE_MOTIVO = "motivoCorreccion";
+export const MENSAJE_SIN_CAMBIOS = "No hay cambios por guardar.";
 
 const ESTADO_JUSTIFICADO: EstadoAsistencia = "JUSTIFICADO";
 
@@ -61,6 +62,16 @@ export function mismosRegistros(
       return registro.estudianteId === otro.estudianteId && mismoRegistro(registro, otro);
     })
   );
+}
+
+export function registrosSinGuardar(
+  registros: readonly RegistroEnPlanilla[],
+  originales: ReadonlyMap<number, RegistroEnPlanilla>,
+): RegistroEnPlanilla[] {
+  return registros.filter((registro) => {
+    const original = originales.get(registro.estudianteId);
+    return registro.estado && (!original || !mismoRegistro(registro, original));
+  });
 }
 
 export type PlanillaAlDia = {
