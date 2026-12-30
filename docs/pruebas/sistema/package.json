@@ -12,6 +12,7 @@
     "contenedores": "node apoyo/jornada.ts contenedores",
     "nocturno": "node apoyo/jornada.ts nocturno",
     "produccion": "node apoyo/jornada.ts produccion",
+    "defectos": "playwright test --config playwright.defectos.config.ts",
     "listar": "playwright test --list --reporter=list",
     "tipos": "tsc --noEmit"
   },

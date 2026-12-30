@@ -161,20 +161,21 @@ export class Caso {
     private readonly datosDeCorrida: Corrida,
     private readonly contexto: APIRequestContext,
     abrirNavegador: AbrirNavegador,
+    posicion: number,
   ) {
     this.buzon = new Buzon(ensayo);
     this.contenedores = new Contenedores(ensayo);
     this.accesos = new Accesos(this.contenedores);
     this.portal = new Portal(this, abrirNavegador);
-    this.ip = direccionDelCaso(fichas.indexOf(ficha), datosDeCorrida);
+    this.ip = direccionDelCaso(posicion, datosDeCorrida);
     this.corrida = datosDeCorrida.codigo;
     this.corto = ficha.id.replace(/^CU-(\d+)-EE-(\d+)-PP-(\d+)$/, "$1-$2-$3");
   }
 
-  static async abrir(ficha: Ficha, abrirNavegador: AbrirNavegador): Promise<Caso> {
+  static async abrir(ficha: Ficha, abrirNavegador: AbrirNavegador, posicion = fichas.indexOf(ficha)): Promise<Caso> {
     const ensayo = leerEnsayo();
     reservar(...Object.values(ensayo.cuentas).map((cuenta) => cuenta.clave));
-    return new Caso(ficha, ensayo, leerCorrida(), await request.newContext({ ignoreHTTPSErrors: true }), abrirNavegador);
+    return new Caso(ficha, ensayo, leerCorrida(), await request.newContext({ ignoreHTTPSErrors: true }), abrirNavegador, posicion);
   }
 
   nombre(texto: string): string {

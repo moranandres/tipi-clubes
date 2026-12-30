@@ -10,6 +10,8 @@ param(
     [int]$PuertoHttp = 8088,
     [int]$PuertoApi = 18080,
     [int]$PuertoBuzon = 18025,
+    [string]$Version,
+    [string]$Commit,
     [switch]$Vacio
 )
 
@@ -31,10 +33,12 @@ if ($Vacio) {
     $CronDeAvisos = '0 * * * * *'
     $ModoVacio = ' -Vacio'
 }
+$VersionPedida = $Version
+$CommitPedido = $Commit
 $Etiqueta = 'v1.3.0'
 $Version = '1.3.0'
 $Commit = '8c4b723056cae061f5bb872b1f41582d7f5336bc'
-$VersionImagenes = '8c4b723'
+$VersionImagenes = $Commit.Substring(0, 7)
 $VersionFlyway = '28'
 $Base = 'tipi_ensayo'
 $UsuarioBase = 'tipi'
@@ -67,7 +71,7 @@ $VariablesDelEntorno = @('TIPI_VERSION', 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGR
 function Show-UsoEnsayo {
     $lineas = @(
         'Uso, desde cualquier carpeta:',
-        '  docs\pruebas\sistema\preparar-ensayo.ps1 montar       [-Vacio] [-Carpeta ruta]',
+        '  docs\pruebas\sistema\preparar-ensayo.ps1 montar       [-Vacio] [-Carpeta ruta] [-Version x.y.z -Commit commit]',
         '  docs\pruebas\sistema\preparar-ensayo.ps1 estado       [-Vacio] [-Carpeta ruta]',
         '  docs\pruebas\sistema\preparar-ensayo.ps1 restablecer  [-Vacio] [-Carpeta ruta]',
         '  docs\pruebas\sistema\preparar-ensayo.ps1 retirar      [-Vacio] [-Carpeta ruta]',
@@ -81,6 +85,10 @@ function Show-UsoEnsayo {
         'montar sobre un ensayo que ya funciona solo informa su estado. restablecer vuelve a iniciar los contenedores con',
         'su configuración original, sin tocar los datos. retirar borra los contenedores, los volúmenes, la red y los',
         'archivos del ensayo, y también los del ensayo vacío: las imágenes y las evidencias se conservan.',
+        '',
+        '-Version y -Commit van juntos y montan otra versión: las imágenes se construyen desde ese commit de este',
+        'repositorio, sin necesidad de una etiqueta, y llevan como nombre sus siete primeros caracteres. cuentas.json guarda',
+        'la versión y el commit, y los demás modos los toman de ahí.',
         '',
         '-Vacio usa otro ensayo, sin datos ni portal, con el proyecto y la carpeta terminados en vacio y los puertos cien',
         'números más arriba. Revisa cada minuto si falta un respaldo. Lo usa un solo caso, que lo monta y lo retira.',
@@ -144,6 +152,46 @@ function Assert-Requisitos {
     $repositorio = [IO.Path]::GetFullPath($RaizRepositorio).TrimEnd('\') + '\'
     if ($completa.StartsWith($repositorio, [StringComparison]::OrdinalIgnoreCase)) {
         Stop-Ensayo -Codigo 2 -Lineas @('La carpeta del ensayo guarda claves y no puede estar dentro del repositorio.')
+    }
+}
+
+function Set-VersionPedida {
+    if (-not $VersionPedida -and -not $CommitPedido) {
+        return
+    }
+    if ($Modo -ne 'montar') {
+        Stop-Ensayo -Codigo 2 -Lineas @('-Version y -Commit solo se usan con el modo montar; los demás leen cuentas.json.')
+    }
+    if ($VersionPedida -notmatch '^\d+\.\d+\.\d+$' -or $CommitPedido -notmatch '^[0-9a-fA-F]{7,40}$') {
+        Stop-Ensayo -Codigo 2 -Lineas @('Indique las dos: -Version con tres números, como 1.3.1, y -Commit con 7 a 40 caracteres del commit.')
+    }
+    $anterior = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $completo = "$(& git -C $RaizRepositorio rev-parse --verify --quiet "$CommitPedido^{commit}" 2>$null)".Trim()
+    $ErrorActionPreference = $anterior
+    if (-not $completo) {
+        Stop-Ensayo -Codigo 2 -Lineas @("El commit $CommitPedido no está en este repositorio. Ejecute git fetch origin y vuelva a intentarlo.")
+    }
+    $script:Etiqueta = ''
+    $script:Version = $VersionPedida
+    $script:Commit = $completo
+    $script:VersionImagenes = $completo.Substring(0, 7)
+}
+
+function Get-VersionMontada {
+    if (-not (Test-Path -LiteralPath $ArchivoCuentas)) {
+        return $null
+    }
+    $montada = [IO.File]::ReadAllText($ArchivoCuentas, $Codificacion) | ConvertFrom-Json
+    return @{ Version = $montada.version; Commit = $montada.commit; Imagenes = $montada.commit.Substring(0, 7) }
+}
+
+function Set-VersionMontada {
+    $montada = Get-VersionMontada
+    if ($montada) {
+        $script:Version = $montada.Version
+        $script:Commit = $montada.Commit
+        $script:VersionImagenes = $montada.Imagenes
     }
 }
 
@@ -358,14 +406,21 @@ function Initialize-Imagenes {
         Write-Paso "Imágenes $VersionImagenes presentes; no se construye nada."
         return
     }
-    Write-Paso "Construyendo las imágenes $VersionImagenes desde una copia de $Etiqueta. Tarda varios minutos."
+    $origen = if ($Etiqueta) { $Etiqueta } else { "$VersionImagenes, versión $Version" }
+    Write-Paso "Construyendo las imágenes $VersionImagenes desde una copia de $origen. Tarda varios minutos."
     $anterior = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    & git clone --quiet --no-hardlinks --branch $Etiqueta --depth 1 ([Uri]$RaizRepositorio).AbsoluteUri $CarpetaFuente 2>&1 | Out-Null
+    if ($Etiqueta) {
+        & git clone --quiet --no-hardlinks --branch $Etiqueta --depth 1 ([Uri]$RaizRepositorio).AbsoluteUri $CarpetaFuente 2>&1 | Out-Null
+    }
+    else {
+        & git clone --quiet --shared --no-checkout $RaizRepositorio $CarpetaFuente 2>&1 | Out-Null
+        & git -C $CarpetaFuente checkout --quiet --detach $Commit 2>&1 | Out-Null
+    }
     $commitCopia = "$(& git -C $CarpetaFuente rev-parse HEAD 2>$null)".Trim()
     $ErrorActionPreference = $anterior
     if ($commitCopia -ne $Commit) {
-        throw "La copia de $Etiqueta no está en el commit $VersionImagenes. Ejecute git fetch --tags y vuelva a intentarlo."
+        throw "La copia de $origen no está en el commit $VersionImagenes. Ejecute git fetch --tags y vuelva a intentarlo."
     }
     $construccion = Invoke-Docker -Mostrar -Argumentos @('compose', '-p', $Proyecto, '--env-file', $ArchivoEntorno, '-f',
         (Join-Path $CarpetaFuente 'docker-compose.prod.yml'), 'build', 'backend', 'web')
@@ -543,6 +598,11 @@ function Wait-Api {
 function Install-Ensayo {
     $recursos = Get-RecursosEnsayo
     if ($recursos.Contenedores.Count -gt 0) {
+        $montada = Get-VersionMontada
+        if ($montada -and $montada.Commit -ne $Commit) {
+            Stop-Ensayo -Codigo 3 -Lineas @("Ya hay un ensayo de la versión $($montada.Version) ($($montada.Imagenes)) y se pidió la $Version ($VersionImagenes).",
+                'No se cambió nada. Use el modo retirar y vuelva a montarlo.')
+        }
         Write-Host 'El ensayo ya está montado; no se cambió nada.'
         if (Show-EstadoEnsayo) {
             exit 0
@@ -676,6 +736,10 @@ $codificacionAnterior = [Console]::OutputEncoding
 try {
     [Console]::OutputEncoding = $Codificacion
     Assert-Requisitos
+    Set-VersionPedida
+    if ($Modo -ne 'montar') {
+        Set-VersionMontada
+    }
     switch ($Modo) {
         'montar' { Install-Ensayo }
         'estado' {
