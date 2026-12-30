@@ -5,9 +5,11 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { DatoFijo } from "@/components/portal/formularios/DatoFijo";
 import {
   enfocarPrimerInvalido,
+  ignorarIntroMantenida,
   repartirErrores,
   useAlOcultar,
   useCampos,
+  useEnfoque,
   useEnvio,
   useReinicioTrasCrear,
 } from "@/components/portal/formularios/ganchos";
@@ -57,7 +59,7 @@ export function FormularioEstudiante({
 }: Props) {
   const esNuevo = estudianteId === null;
   const idHomonimo = useId();
-  const formulario = useRef<HTMLFormElement>(null);
+  const { contenedor: formulario, enfocar } = useEnfoque<HTMLFormElement>();
   const confirmacion = useRef<HTMLDivElement>(null);
   const [homonimo, setHomonimo] = useState<string | null>(null);
   const { valores, errores, cambiar, setValores, setErrores } = useCampos(iniciales);
@@ -90,6 +92,9 @@ export function FormularioEstudiante({
         reiniciarAlSalir();
         navegar(resultado.destino);
         return;
+      }
+      if (homonimo) {
+        enfocar('[type="submit"]');
       }
       avisar("exito", resultado.mensaje);
       return;
@@ -243,7 +248,10 @@ export function FormularioEstudiante({
           </div>
         </div>
       ) : (
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div
+          onKeyDown={ignorarIntroMantenida}
+          className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center"
+        >
           <Boton type="submit" cargando={pendiente} textoCargando="Guardando">
             <Save aria-hidden="true" size={16} />
             {esNuevo ? "Registrar estudiante" : "Guardar cambios"}

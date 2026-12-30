@@ -1,9 +1,10 @@
 "use client";
 
 import { Archive, PencilLine, Save } from "lucide-react";
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   enfocarPrimerInvalido,
+  ignorarIntroMantenida,
   repartirErrores,
   useAlOcultar,
   useCampos,
@@ -44,12 +45,6 @@ type Props = {
   estudianteIds: number[];
   candidatos: CandidatoDeEvidencia[];
 };
-
-function ignorarIntroMantenida(evento: KeyboardEvent) {
-  if (evento.key === "Enter" && evento.repeat) {
-    evento.preventDefault();
-  }
-}
 
 type Modo = "cerrado" | "editar" | "retirar";
 

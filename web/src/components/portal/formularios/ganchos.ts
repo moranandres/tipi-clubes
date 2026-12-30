@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import {
   MENSAJE_SIN_CONEXION,
   accionFallida,
@@ -187,6 +187,12 @@ export function useEnfoque<E extends HTMLElement>() {
   }
 
   return { contenedor, enfocar };
+}
+
+export function ignorarIntroMantenida(evento: KeyboardEvent) {
+  if (evento.key === "Enter" && evento.repeat) {
+    evento.preventDefault();
+  }
 }
 
 export function repartirErrores<C extends string>(

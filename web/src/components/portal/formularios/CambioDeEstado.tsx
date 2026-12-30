@@ -6,7 +6,7 @@ import { CampoTextoLargo } from "@/components/ui/CampoTextoLargo";
 import { ETIQUETA_CONTROL, MENSAJE_CONTROL } from "@/components/ui/estilos-control";
 import type { ResultadoDeAccion } from "@/lib/acciones/resultado";
 import { LONGITUD_MAXIMA_DE_MOTIVO } from "@/lib/portal/reglas-clubes";
-import { enfocarPrimerInvalido, useAlOcultar, useEnvio } from "./ganchos";
+import { enfocarPrimerInvalido, useAlOcultar, useEnfoque, useEnvio } from "./ganchos";
 import { ZonaDeAviso } from "./ZonaDeAviso";
 
 export type OpcionDeCambio = {
@@ -51,6 +51,7 @@ export function CambioDeEstado({
   const [errorDeEleccion, setErrorDeEleccion] = useState<string | undefined>();
   const [errorDeMotivo, setErrorDeMotivo] = useState<string | undefined>();
   const { pendiente, aviso, enviar, avisar, limpiarAviso } = useEnvio();
+  const { contenedor, enfocar } = useEnfoque<HTMLElement>();
 
   useAlOcultar(() => {
     setElegido(null);
@@ -94,6 +95,7 @@ export function CambioDeEstado({
         if (resultado.ok) {
           setElegido(null);
           setMotivo("");
+          enfocar("[data-sin-opciones]");
           avisar("exito", resultado.mensaje);
           return;
         }
@@ -107,8 +109,13 @@ export function CambioDeEstado({
   }
 
   return (
-    <section aria-labelledby={idTitulo} className="rounded-pieza border border-linea p-5">
-      <h2 id={idTitulo} className="text-lg font-medium">
+    <section ref={contenedor} aria-labelledby={idTitulo} className="rounded-pieza border border-linea p-5">
+      <h2
+        id={idTitulo}
+        tabIndex={-1}
+        data-sin-opciones={opciones.length === 0 ? "" : undefined}
+        className="text-lg font-medium"
+      >
         {titulo}
       </h2>
       <p className="mt-3 text-sm text-tenue">Estado actual</p>

@@ -207,7 +207,8 @@ export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
         <Boton
           variante="secundario"
           textoCargando=""
-          disabled={conteo.pendientes === 0 || pendiente}
+          disabled={pendiente}
+          aria-disabled={conteo.pendientes === 0}
           onClick={marcarPendientes}
           className="shrink-0"
         >

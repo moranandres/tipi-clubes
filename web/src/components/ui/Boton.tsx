@@ -33,12 +33,13 @@ export function Boton({
   className = "",
   type = "button",
   onClick,
+  "aria-disabled": inactivo,
   funcionaSinJavaScript = false,
   avisoSinJavaScript = type === "submit",
   ...resto
 }: Props) {
   function alPulsar(evento: MouseEvent<HTMLButtonElement>) {
-    if (cargando) {
+    if (cargando || inactivo) {
       evento.preventDefault();
       return;
     }
@@ -51,8 +52,8 @@ export function Boton({
       type={type}
       onClick={alPulsar}
       aria-busy={cargando}
-      aria-disabled={cargando || undefined}
-      className={`${BASE_BOTON} ${TAMANOS_BOTON[tamano]} ${VARIANTES_BOTON[variante]} disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress ${funcionaSinJavaScript ? "" : "sin-js:hidden"} ${className}`}
+      aria-disabled={cargando || inactivo || undefined}
+      className={`${BASE_BOTON} ${TAMANOS_BOTON[tamano]} ${VARIANTES_BOTON[variante]} disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress ${inactivo ? "pointer-events-none opacity-50 aria-disabled:active:scale-100" : ""} ${funcionaSinJavaScript ? "" : "sin-js:hidden"} ${className}`}
     >
       <span className="grid">
         <span
