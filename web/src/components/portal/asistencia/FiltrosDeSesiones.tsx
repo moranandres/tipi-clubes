@@ -14,13 +14,13 @@ import {
   rutaDeSesiones,
   type FiltrosSesiones,
 } from "@/lib/portal/filtros-asistencia";
-import type { OpcionDeFormulario } from "@/lib/portal/opciones";
+import { ayudaDeClubes, type ClubesParaFiltro, type OpcionDeFormulario } from "@/lib/portal/opciones";
 
 type Props = {
   base: string;
   filtros: FiltrosSesiones;
   instituciones: OpcionDeFormulario[] | null;
-  clubes: OpcionDeFormulario[];
+  clubes: ClubesParaFiltro;
 };
 
 export function FiltrosDeSesiones({ base, filtros, instituciones, clubes }: Props) {
@@ -57,7 +57,8 @@ export function FiltrosDeSesiones({ base, filtros, instituciones, clubes }: Prop
         nombre="club"
         etiqueta="Club"
         valor={filtros.club ? String(filtros.club) : ""}
-        opciones={clubes}
+        opciones={clubes.opciones}
+        ayuda={ayudaDeClubes(clubes.hayMas, instituciones !== null && !filtros.institucion)}
         textoDeTodos="Todos"
         className="md:min-w-[16rem] md:flex-1"
         alCambiar={(valor) => cambiar({ club: valor ? Number(valor) : null })}

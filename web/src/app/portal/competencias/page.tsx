@@ -98,7 +98,7 @@ async function Filtros({ parametros }: PropsConParametros) {
     <FiltrosParticipaciones
       filtros={filtros}
       instituciones={instituciones ? opcionesConNombre(instituciones) : null}
-      clubes={opcionesConNombre(clubes)}
+      clubes={clubes}
       competencias={opcionesConNombre(competencias ?? [])}
       ediciones={(ediciones ?? []).map((edicion) => ({
         valor: String(edicion.id),

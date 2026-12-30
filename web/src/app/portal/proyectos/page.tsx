@@ -69,7 +69,7 @@ async function Filtros({ parametros }: PropsConParametros) {
     <FiltrosProyectos
       filtros={filtros}
       instituciones={instituciones ? opcionesConNombre(instituciones) : null}
-      clubes={opcionesConNombre(clubes)}
+      clubes={clubes}
       periodos={opcionesConNombre(periodos ?? [])}
     />
   );

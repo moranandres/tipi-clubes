@@ -5,6 +5,11 @@ export type OpcionDeFormulario = {
   texto: string;
 };
 
+export type ClubesParaFiltro = {
+  opciones: OpcionDeFormulario[];
+  hayMas: boolean;
+};
+
 export type OpcionDeCurso = OpcionDeFormulario & {
   nivel: string;
 };
@@ -45,6 +50,8 @@ type InscripcionParaOpcion = {
   periodoNombre?: string;
 };
 
+export const LIMITE_DE_CLUBES = 50;
+
 const SEPARADOR = " · ";
 
 function unir(partes: (string | undefined | null)[]): string {
@@ -71,6 +78,14 @@ export function opcionesConNombre(registros: readonly RegistroConNombre[]): Opci
       valor: String(registro.id),
       texto: registro.nombre ?? "Sin nombre",
     }));
+}
+
+export function ayudaDeClubes(hayMas: boolean, puedeElegirInstitucion: boolean): string | undefined {
+  if (!hayMas) {
+    return undefined;
+  }
+  const aviso = `Solo se muestran los primeros ${LIMITE_DE_CLUBES} clubes.`;
+  return puedeElegirInstitucion ? `${aviso} Elige una institución para acortar la lista.` : aviso;
 }
 
 export function opcionesDeEstudiantes(

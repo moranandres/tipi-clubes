@@ -18,12 +18,12 @@ import {
   type FiltrosCertificados as Filtros,
   type TipoCertificado,
 } from "@/lib/portal/filtros-certificados";
-import type { OpcionDeFormulario } from "@/lib/portal/opciones";
+import { ayudaDeClubes, type ClubesParaFiltro, type OpcionDeFormulario } from "@/lib/portal/opciones";
 
 type Props = {
   filtros: Filtros;
   instituciones: OpcionDeFormulario[] | null;
-  clubes: OpcionDeFormulario[];
+  clubes: ClubesParaFiltro;
   minima: boolean;
 };
 
@@ -68,7 +68,8 @@ export function FiltrosCertificados({ filtros, instituciones, clubes, minima }: 
         nombre="club"
         etiqueta="Club"
         valor={filtros.club ? String(filtros.club) : ""}
-        opciones={clubes}
+        opciones={clubes.opciones}
+        ayuda={ayudaDeClubes(clubes.hayMas, instituciones !== null && !filtros.institucion)}
         textoDeTodos="Todos"
         className="md:w-52"
         alCambiar={(valor) => cambiar({ club: valor ? Number(valor) : null })}

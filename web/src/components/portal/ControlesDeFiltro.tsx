@@ -144,6 +144,7 @@ export function Selector({
   opciones,
   alCambiar,
   textoDeTodos,
+  ayuda,
   className = "md:w-48",
 }: {
   nombre: string;
@@ -152,33 +153,43 @@ export function Selector({
   opciones: { valor: string; texto: string }[];
   alCambiar: (valor: string) => void;
   textoDeTodos: string;
+  ayuda?: string;
   className?: string;
 }) {
   const id = useId();
+  const idAyuda = `${id}-ayuda`;
 
   return (
-    <div className={className}>
-      <label htmlFor={id} className={ETIQUETA_CONTROL}>
-        {etiqueta}
-      </label>
-      <div className="relative mt-2">
-        <select
-          id={id}
-          name={nombre}
-          value={valor}
-          onChange={(evento) => alCambiar(evento.target.value)}
-          className={`${CONTROL} h-11 appearance-none truncate pr-10`}
-        >
-          <option value="">{textoDeTodos}</option>
-          {opciones.map((opcion) => (
-            <option key={opcion.valor} value={opcion.valor}>
-              {opcion.texto}
-            </option>
-          ))}
-        </select>
-        <ChevronDown aria-hidden="true" size={18} className={`${ICONO_EN_CAMPO} right-3`} />
+    <>
+      <div className={className}>
+        <label htmlFor={id} className={ETIQUETA_CONTROL}>
+          {etiqueta}
+        </label>
+        <div className="relative mt-2">
+          <select
+            id={id}
+            name={nombre}
+            value={valor}
+            onChange={(evento) => alCambiar(evento.target.value)}
+            aria-describedby={ayuda ? idAyuda : undefined}
+            className={`${CONTROL} h-11 appearance-none truncate pr-10`}
+          >
+            <option value="">{textoDeTodos}</option>
+            {opciones.map((opcion) => (
+              <option key={opcion.valor} value={opcion.valor}>
+                {opcion.texto}
+              </option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden="true" size={18} className={`${ICONO_EN_CAMPO} right-3`} />
+        </div>
       </div>
-    </div>
+      {ayuda ? (
+        <p id={idAyuda} className="-mt-2 text-sm text-tenue md:order-last md:basis-[calc(100%-10rem)] md:self-center">
+          {ayuda}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -263,7 +274,7 @@ export function BotonQuitarFiltros({
       href={href}
       alPulsar={alPulsar}
       oculto={!visible}
-      className={`inline-flex h-11 shrink-0 select-none items-center justify-center gap-2 rounded-control px-3 text-[0.9375rem] font-medium text-tenue transition-[transform,background-color,color,opacity] duration-150 ease-salida hover:bg-superficie hover:text-tinta active:scale-[0.97] ${visible ? "" : "pointer-events-none opacity-0"}`}
+      className={`inline-flex h-11 shrink-0 select-none items-center justify-center gap-2 rounded-control px-3 text-[0.9375rem] font-medium text-tenue transition-[transform,background-color,color,opacity] duration-150 ease-salida hover:bg-superficie hover:text-tinta active:scale-[0.97] md:order-last ${visible ? "" : "pointer-events-none opacity-0"}`}
     >
       <X aria-hidden="true" size={16} />
       Quitar filtros

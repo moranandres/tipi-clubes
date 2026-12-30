@@ -10,12 +10,12 @@ import {
   type FiltrosProyectos as Filtros,
   type TipoProyecto,
 } from "@/lib/portal/filtros-proyectos";
-import type { OpcionDeFormulario } from "@/lib/portal/opciones";
+import { ayudaDeClubes, type ClubesParaFiltro, type OpcionDeFormulario } from "@/lib/portal/opciones";
 
 type Props = {
   filtros: Filtros;
   instituciones: OpcionDeFormulario[] | null;
-  clubes: OpcionDeFormulario[];
+  clubes: ClubesParaFiltro;
   periodos: OpcionDeFormulario[];
 };
 
@@ -54,7 +54,8 @@ export function FiltrosProyectos({ filtros, instituciones, clubes, periodos }: P
         nombre="club"
         etiqueta="Club"
         valor={filtros.club ? String(filtros.club) : ""}
-        opciones={clubes}
+        opciones={clubes.opciones}
+        ayuda={ayudaDeClubes(clubes.hayMas, instituciones !== null && !filtros.institucion)}
         textoDeTodos="Todos"
         className="md:min-w-[14rem] md:flex-1"
         alCambiar={(valor) => cambiar({ club: numeroDe(valor) })}

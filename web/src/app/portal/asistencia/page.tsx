@@ -58,7 +58,7 @@ async function Filtros({ parametros }: PropsConParametros) {
       base={RUTA_ASISTENCIA}
       filtros={filtros}
       instituciones={instituciones ? opcionesConNombre(instituciones) : null}
-      clubes={opcionesConNombre(clubes)}
+      clubes={clubes}
     />
   );
 }
