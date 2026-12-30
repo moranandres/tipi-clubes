@@ -4,7 +4,7 @@ import { Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { Boton } from "@/components/ui/Boton";
 import type { ResultadoDeAccion } from "@/lib/acciones/resultado";
-import { useAlOcultar, useEnvio } from "./ganchos";
+import { useAlOcultar, useEnfoque, useEnvio } from "./ganchos";
 import { ZonaDeAviso } from "./ZonaDeAviso";
 
 type Props = {
@@ -25,8 +25,19 @@ export function ConfirmarEliminacion({
   const idTitulo = useId();
   const [confirmando, setConfirmando] = useState(false);
   const { pendiente, aviso, enviar, navegar, avisar, limpiarAviso } = useEnvio();
+  const { contenedor, enfocar } = useEnfoque<HTMLDivElement>();
 
   useAlOcultar(() => setConfirmando(false));
+
+  function abrir() {
+    setConfirmando(true);
+    enfocar("[data-conservar]");
+  }
+
+  function cerrar() {
+    setConfirmando(false);
+    enfocar("[data-eliminar]");
+  }
 
   function alConfirmar() {
     limpiarAviso();
@@ -35,7 +46,7 @@ export function ConfirmarEliminacion({
         navegar(resultado.destino);
         return;
       }
-      setConfirmando(false);
+      cerrar();
       if (!resultado.ok) {
         avisar("error", resultado.mensaje);
       }
@@ -48,7 +59,7 @@ export function ConfirmarEliminacion({
         {titulo}
       </h2>
       <p className="mt-2 text-[0.9375rem] text-tenue">{descripcion}</p>
-      <div className="mt-4 flex h-11 items-center gap-2">
+      <div ref={contenedor} className="mt-4 flex h-11 items-center gap-2">
         {confirmando ? (
           <div role="group" aria-label={etiquetaDeConfirmacion} className="flex w-full gap-2">
             <Boton
@@ -61,16 +72,17 @@ export function ConfirmarEliminacion({
               Sí, eliminar
             </Boton>
             <Boton
+              data-conservar=""
               variante="secundario"
               disabled={pendiente}
               className="flex-1"
-              onClick={() => setConfirmando(false)}
+              onClick={cerrar}
             >
               No, conservar
             </Boton>
           </div>
         ) : (
-          <Boton avisoSinJavaScript variante="peligro" className="w-full" onClick={() => setConfirmando(true)}>
+          <Boton avisoSinJavaScript data-eliminar="" variante="peligro" className="w-full" onClick={abrir}>
             <Trash2 aria-hidden="true" size={16} />
             {etiqueta}
           </Boton>
