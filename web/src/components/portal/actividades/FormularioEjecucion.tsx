@@ -3,10 +3,12 @@
 import { CircleCheckBig, Save } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
 import {
+  claveDeLista,
   enfocarPrimerInvalido,
   repartirErrores,
   useCampos,
   useEnvio,
+  useValorGuardado,
 } from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
@@ -43,7 +45,7 @@ export function FormularioEjecucion({
   const idTitulo = useId();
   const formulario = useRef<HTMLFormElement>(null);
   const { valores, errores, cambiar, setErrores } = useCampos(iniciales);
-  const [elegidos, setElegidos] = useState<number[]>(contenidosIniciales);
+  const [elegidos, setElegidos] = useValorGuardado(contenidosIniciales, claveDeLista);
   const [errorDeContenidos, setErrorDeContenidos] = useState<string | undefined>();
   const { pendiente, aviso, enviar, navegar, avisar, limpiarAviso } = useEnvio();
 

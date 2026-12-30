@@ -4,11 +4,13 @@ import { CalendarClock, Save } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { DatoFijo } from "@/components/portal/formularios/DatoFijo";
 import {
+  claveDeLista,
   enfocarPrimerInvalido,
   repartirErrores,
   useCampos,
   useEnvio,
   useReinicioTrasCrear,
+  useValorGuardado,
 } from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
@@ -79,7 +81,7 @@ export function FormularioActividad({
     iniciales,
     CAMPOS_VINCULADOS,
   );
-  const [elegidos, setElegidos] = useState<number[]>(contenidosIniciales);
+  const [elegidos, setElegidos] = useValorGuardado(contenidosIniciales, claveDeLista);
   const [errorDeContenidos, setErrorDeContenidos] = useState<string | undefined>();
   const { pendiente, aviso, enviar, navegar, avisar, limpiarAviso } = useEnvio();
   const reiniciarAlSalir = useReinicioTrasCrear(() => {
@@ -131,6 +133,7 @@ export function FormularioActividad({
             navegar(resultado.destino);
             return;
           }
+          cambiar("motivoReprogramacion", "");
           avisar("exito", resultado.mensaje, resultado.avisos);
           return;
         }

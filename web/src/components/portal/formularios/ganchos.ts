@@ -8,6 +8,8 @@ import {
   type ErroresDeCampos,
   type ResultadoDeAccion,
 } from "@/lib/acciones/resultado";
+import { anunciarCambioAjeno } from "@/lib/portal/cambios-ajenos";
+import { mismoTexto, ponerCamposAlDia, type GruposDeCampos } from "@/lib/portal/campos-al-dia";
 
 export type Aviso = {
   tipo: "exito" | "error";
@@ -30,12 +32,37 @@ export function useAlOcultar(limpiar: () => void) {
   }, []);
 }
 
+function useAnuncioDeCambioAjeno(hayConflicto: boolean) {
+  useEffect(() => (hayConflicto ? anunciarCambioAjeno() : undefined), [hayConflicto]);
+}
+
 export function useCampos<D extends Record<string, string>>(
   iniciales: D,
-  vinculados: readonly (readonly (keyof D)[])[] = [],
+  vinculados: GruposDeCampos<D> = [],
+  dependientes: GruposDeCampos<D> = vinculados,
 ) {
   const [valores, setValores] = useState(iniciales);
+  const [conocidos, setConocidos] = useState(iniciales);
+  const [enConflicto, setEnConflicto] = useState<readonly (keyof D)[]>([]);
   const [errores, setErrores] = useState<Partial<Record<keyof D, string>>>({});
+
+  if (Object.keys(iniciales).some((campo) => iniciales[campo] !== conocidos[campo])) {
+    const alDia = ponerCamposAlDia(valores, conocidos, iniciales, dependientes, enConflicto);
+    setConocidos(iniciales);
+    setValores(alDia.valores);
+    setEnConflicto(alDia.enConflicto);
+    setErrores((previos) => {
+      const siguientes = { ...previos };
+      for (const campo of Object.keys(previos) as (keyof D)[]) {
+        if (alDia.valores[campo] !== valores[campo]) {
+          siguientes[campo] = undefined;
+        }
+      }
+      return siguientes;
+    });
+  }
+
+  useAnuncioDeCambioAjeno(enConflicto.some((campo) => !mismoTexto(valores[campo], conocidos[campo])));
 
   function cambiar(campo: keyof D, valor: string) {
     const afectados = [
@@ -56,6 +83,29 @@ export function useCampos<D extends Record<string, string>>(
   }
 
   return { valores, errores, cambiar, setValores, setErrores };
+}
+
+export function useValorGuardado<T>(guardado: T, claveDe: (valor: T) => string) {
+  const [valor, setValor] = useState(guardado);
+  const [conocido, setConocido] = useState(guardado);
+  const [enConflicto, setEnConflicto] = useState(false);
+
+  if (claveDe(guardado) !== claveDe(conocido)) {
+    const seConserva = claveDe(valor) !== claveDe(conocido) && claveDe(valor) !== claveDe(guardado);
+    setConocido(guardado);
+    setEnConflicto(seConserva);
+    if (!seConserva) {
+      setValor(guardado);
+    }
+  }
+
+  useAnuncioDeCambioAjeno(enConflicto && claveDe(valor) !== claveDe(conocido));
+
+  return [valor, setValor] as const;
+}
+
+export function claveDeLista(ids: readonly number[]): string {
+  return [...ids].sort((uno, otro) => uno - otro).join(",");
 }
 
 export function useEnvio() {

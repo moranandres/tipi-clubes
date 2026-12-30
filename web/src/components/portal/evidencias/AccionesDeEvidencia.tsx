@@ -75,7 +75,21 @@ export function AccionesDeEvidencia({
   const [errorDeMotivo, setErrorDeMotivo] = useState<string | undefined>();
   const { pendiente, aviso, enviar, avisar, limpiarAviso } = useEnvio();
 
-  useAlOcultar(() => setModo("cerrado"));
+  function restablecer() {
+    setValores(iniciales);
+    setErrores({});
+    setEstudiantes(estudianteIds);
+    setErrorDeEstudiantes(undefined);
+    setMotivo("");
+    setErrorDeMotivo(undefined);
+  }
+
+  function cerrar() {
+    restablecer();
+    setModo("cerrado");
+  }
+
+  useAlOcultar(cerrar);
 
   const esFotografia = tipo === "FOTOGRAFIA";
   const sinIdentificables = esFotografia && valores.sinEstudiantes === MARCA_AFIRMATIVA;
@@ -86,12 +100,7 @@ export function AccionesDeEvidencia({
 
   function abrir(siguiente: Modo) {
     limpiarAviso();
-    setValores(iniciales);
-    setErrores({});
-    setEstudiantes(estudianteIds);
-    setErrorDeEstudiantes(undefined);
-    setMotivo("");
-    setErrorDeMotivo(undefined);
+    restablecer();
     setModo(siguiente);
     requestAnimationFrame(() => formulario.current?.querySelector<HTMLElement>("input, textarea")?.focus());
   }
@@ -247,7 +256,7 @@ export function AccionesDeEvidencia({
             textoCargando=""
             disabled={pendiente}
             className="flex-1 sm:flex-none"
-            onClick={() => setModo("cerrado")}
+            onClick={cerrar}
           >
             Volver
           </Boton>
@@ -283,7 +292,7 @@ export function AccionesDeEvidencia({
             textoCargando=""
             disabled={pendiente}
             className="flex-1 sm:flex-none"
-            onClick={() => setModo("cerrado")}
+            onClick={cerrar}
           >
             Volver
           </Boton>

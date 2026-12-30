@@ -60,7 +60,11 @@ export async function registrarAsistencia(
   );
 
   if (!respuesta.datos) {
-    return falloConDatosAlDia(respuesta, PISTAS);
+    const fallo = falloConDatosAlDia(respuesta, PISTAS);
+    if (fallo.errores[CAMPO_DE_MOTIVO]) {
+      revalidarPortal();
+    }
+    return fallo;
   }
 
   revalidarPortal();
