@@ -5,6 +5,7 @@ import {
   AvisoNoEncontrado,
   AvisoSinServicio,
 } from "@/components/portal/formularios/AvisosDeGestion";
+import { AvisosPendientes } from "@/components/portal/formularios/AvisosPendientes";
 import {
   AvisoDeResultado,
   COLUMNAS_DE_GESTION,
@@ -52,6 +53,7 @@ const ESTADO_PENDIENTE = "PENDIENTE";
 const SIN_LIMITE = "sin límite";
 
 const AVISOS: Record<string, string> = {
+  registrada: "La solicitud de retiro se registró y queda pendiente de resolución.",
   aprobado: "El retiro se aprobó. El estudiante salió del club y su cupo quedó libre.",
   rechazado: "El retiro se rechazó. El estudiante sigue en el club.",
   cancelado: "El retiro se canceló. El estudiante sigue en el club.",
@@ -185,6 +187,7 @@ async function Contenido({ params, searchParams }: Props) {
         detalle={[identidad.codigo, retiro.clubNombre, retiro.institucionNombre].filter(Boolean).join(" · ")}
       />
       {aviso ? <AvisoDeResultado>{aviso}</AvisoDeResultado> : null}
+      <AvisosPendientes key={`avisos-${id}`} destino={ruta} />
       <div className={conPanel ? COLUMNAS_DE_GESTION : "mt-8 max-w-[52rem]"}>
         <div className="flex min-w-0 flex-col gap-10">
           <section aria-labelledby="avance">

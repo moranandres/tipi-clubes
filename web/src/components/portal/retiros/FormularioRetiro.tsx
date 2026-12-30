@@ -16,6 +16,7 @@ import { CampoTextoLargo } from "@/components/ui/CampoTextoLargo";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { MENSAJE_REVISAR_CAMPOS } from "@/lib/acciones/resultado";
 import { consultarIntegrantesDeClub, crearRetiro } from "@/lib/acciones/retiros";
+import { dejarAvisos } from "@/lib/portal/avisos-pendientes";
 import { RUTA_RETIROS } from "@/lib/portal/filtros-retiros";
 import type { OpcionDeFormulario } from "@/lib/portal/opciones";
 import {
@@ -118,6 +119,7 @@ export function FormularioRetiro({ clubes, iniciales, integrantesIniciales }: Pr
       (resultado) => {
         if (resultado.ok) {
           if (resultado.destino) {
+            dejarAvisos(resultado.destino, resultado.avisos);
             reiniciarAlSalir();
             navegar(resultado.destino);
             return;
