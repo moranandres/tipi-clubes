@@ -6,7 +6,7 @@ import { CampoTextoLargo } from "@/components/ui/CampoTextoLargo";
 import type { VarianteBoton } from "@/components/ui/estilos-boton";
 import type { ResultadoDeAccion } from "@/lib/acciones/resultado";
 import { LIMITES_DE_SOLICITUD, errorDeMotivo } from "@/lib/portal/reglas-solicitudes";
-import { enfocarPrimerInvalido, useAlOcultar, useEnvio } from "./ganchos";
+import { enfocarPrimerInvalido, useAlOcultar, useEnfoque, useEnvio } from "./ganchos";
 import { ZonaDeAviso } from "./ZonaDeAviso";
 
 type Props = {
@@ -44,12 +44,9 @@ export function ResolverConMotivo({
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | undefined>();
   const { pendiente, aviso, enviar, navegar, avisar, limpiarAviso } = useEnvio();
+  const { contenedor, enfocar } = useEnfoque<HTMLElement>();
 
-  useAlOcultar(() => {
-    setAbierto(false);
-    setMotivo("");
-    setError(undefined);
-  });
+  useAlOcultar(restablecer);
 
   function abrir() {
     setAbierto(true);
@@ -57,10 +54,15 @@ export function ResolverConMotivo({
     requestAnimationFrame(() => formulario.current?.querySelector("textarea")?.focus());
   }
 
-  function cerrar() {
+  function restablecer() {
     setAbierto(false);
     setMotivo("");
     setError(undefined);
+  }
+
+  function cerrar() {
+    restablecer();
+    enfocar("[data-abrir]");
   }
 
   function alEnviar(evento: FormEvent<HTMLFormElement>) {
@@ -101,7 +103,7 @@ export function ResolverConMotivo({
   const longitud = motivo.trim().length;
 
   return (
-    <section aria-labelledby={idTitulo} className="rounded-pieza border border-linea p-5">
+    <section ref={contenedor} aria-labelledby={idTitulo} className="rounded-pieza border border-linea p-5">
       <h2 id={idTitulo} className="text-lg font-medium">
         {titulo}
       </h2>
@@ -145,7 +147,7 @@ export function ResolverConMotivo({
           </div>
         </form>
       ) : (
-        <Boton avisoSinJavaScript variante={variante} textoCargando="" className="mt-4 w-full" onClick={abrir}>
+        <Boton avisoSinJavaScript data-abrir="" variante={variante} textoCargando="" className="mt-4 w-full" onClick={abrir}>
           {icono}
           {etiqueta}
         </Boton>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { BadgeCheck, FileBadge } from "lucide-react";
 import { useId, useState } from "react";
-import { useAlOcultar, useEnvio } from "@/components/portal/formularios/ganchos";
+import { useAlOcultar, useEnfoque, useEnvio } from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
 import { emitirCertificado } from "@/lib/acciones/certificados";
@@ -23,11 +23,22 @@ export function PanelDeEmision({ titulo, descripcion, origenId, opciones, compac
   const [confirmando, setConfirmando] = useState<TipoCertificado | null>(null);
   const [enCurso, setEnCurso] = useState<TipoCertificado | null>(null);
   const { pendiente, aviso, enviar, navegar, avisar, limpiarAviso } = useEnvio();
+  const { contenedor, enfocar } = useEnfoque<HTMLUListElement>();
 
   useAlOcultar(() => {
     setConfirmando(null);
     setEnCurso(null);
   });
+
+  function abrir(tipo: TipoCertificado) {
+    setConfirmando(tipo);
+    enfocar("[data-conservar]");
+  }
+
+  function cerrar(tipo: TipoCertificado) {
+    setConfirmando(null);
+    enfocar(`[data-emitir="${tipo}"]`);
+  }
 
   function emitir(tipo: TipoCertificado) {
     limpiarAviso();
@@ -39,7 +50,7 @@ export function PanelDeEmision({ titulo, descripcion, origenId, opciones, compac
           navegar(resultado.destino);
           return;
         }
-        setConfirmando(null);
+        cerrar(tipo);
         setEnCurso(null);
         avisar(resultado.ok ? "exito" : "error", resultado.mensaje);
       },
@@ -47,7 +58,7 @@ export function PanelDeEmision({ titulo, descripcion, origenId, opciones, compac
   }
 
   const lista = (
-    <ul className={`flex flex-col ${compacto ? "gap-2" : "gap-3"}`}>
+    <ul ref={contenedor} className={`flex flex-col ${compacto ? "gap-2" : "gap-3"}`}>
       {opciones.map((opcion) => (
         <li key={opcion.tipo} className="rounded-control bg-superficie p-3.5">
           <p className="font-medium">{opcion.nombre}</p>
@@ -76,12 +87,13 @@ export function PanelDeEmision({ titulo, descripcion, origenId, opciones, compac
                 Sí, emitir
               </Boton>
               <Boton
+                data-conservar=""
                 tamano="compacto"
                 variante="elevado"
                 textoCargando=""
                 disabled={pendiente}
                 className="flex-1"
-                onClick={() => setConfirmando(null)}
+                onClick={() => cerrar(opcion.tipo)}
               >
                 No
               </Boton>
@@ -89,12 +101,13 @@ export function PanelDeEmision({ titulo, descripcion, origenId, opciones, compac
           ) : (
             <Boton
               avisoSinJavaScript
+              data-emitir={opcion.tipo}
               tamano="compacto"
               variante="elevado"
               textoCargando=""
               disabled={pendiente}
               className="mt-3"
-              onClick={() => setConfirmando(opcion.tipo)}
+              onClick={() => abrir(opcion.tipo)}
             >
               <FileBadge aria-hidden="true" size={16} />
               Emitir certificado

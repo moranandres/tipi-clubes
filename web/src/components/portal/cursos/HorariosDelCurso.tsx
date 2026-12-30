@@ -7,6 +7,7 @@ import {
   repartirErrores,
   useAlOcultar,
   useCampos,
+  useEnfoque,
   useEnvio,
 } from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
@@ -86,6 +87,7 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
   );
   const guardado = useEnvio();
   const borrado = useEnvio();
+  const { contenedor, enfocar } = useEnfoque<HTMLElement>();
   const [porEliminar, setPorEliminar] = useState<number | null>(null);
 
   useAlOcultar(() => setPorEliminar(null));
@@ -101,7 +103,7 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
       return;
     }
     if (enEdicion === horario.id) {
-      cancelarEdicion();
+      dejarDeEditar();
       return;
     }
     setElegido(horario.id);
@@ -114,10 +116,25 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
     });
   }
 
-  function cancelarEdicion() {
+  function dejarDeEditar() {
     setElegido(null);
     setErrores({});
     setValores(HORARIO_VACIO);
+  }
+
+  function cancelarEdicion() {
+    dejarDeEditar();
+    enfocar(`[data-editar="${enEdicion}"]`);
+  }
+
+  function pedirConfirmacion(id: number) {
+    setPorEliminar(id);
+    enfocar("[data-conservar]");
+  }
+
+  function conservar(id: number) {
+    setPorEliminar(null);
+    enfocar(`[data-eliminar="${id}"]`);
   }
 
   function alEnviar(evento: FormEvent<HTMLFormElement>) {
@@ -166,22 +183,24 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
     borrado.enviar(
       () => eliminarHorario(cursoId, id),
       (resultado) => {
-        setPorEliminar(null);
         if (resultado.ok) {
+          setPorEliminar(null);
+          enfocar("h2");
           if (enEdicion === id) {
-            cancelarEdicion();
+            dejarDeEditar();
           }
           borrado.avisar("exito", resultado.mensaje);
           return;
         }
+        conservar(id);
         borrado.avisar("error", resultado.mensaje);
       },
     );
   }
 
   return (
-    <section aria-labelledby={idTitulo}>
-      <h2 id={idTitulo} className="text-lg font-medium">
+    <section ref={contenedor} aria-labelledby={idTitulo}>
+      <h2 id={idTitulo} tabIndex={-1} className="text-lg font-medium">
         Horario semanal
       </h2>
       <p className="mt-1.5 text-[0.9375rem] text-tenue">
@@ -215,6 +234,7 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
                 {editable ? (
                   confirmando ? (
                     <div
+                      key="confirmacion"
                       role="group"
                       aria-label={`Confirmar la eliminación del horario ${resumenDe(horario)}`}
                       className="flex items-center gap-2"
@@ -230,17 +250,19 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
                         Sí, eliminar
                       </Boton>
                       <Boton
+                        data-conservar=""
                         variante="elevado"
                         tamano="compacto"
                         disabled={borrado.pendiente}
-                        onClick={() => setPorEliminar(null)}
+                        onClick={() => conservar(horario.id ?? 0)}
                       >
                         No
                       </Boton>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2">
+                    <div key="acciones" className="flex items-center gap-2">
                       <Boton
+                        data-editar={horario.id}
                         variante="elevado"
                         tamano="compacto"
                         aria-pressed={editando}
@@ -252,6 +274,7 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
                         <span className="sr-only"> el horario {resumenDe(horario)}</span>
                       </Boton>
                       <Boton
+                        data-eliminar={horario.id}
                         variante="peligro"
                         tamano="compacto"
                         disabled={ocupado || unicoHorario}
@@ -260,7 +283,7 @@ export function HorariosDelCurso({ cursoId, horarios, modalidad, editable, enCur
                             ? "Un curso en marcha debe conservar al menos un horario."
                             : undefined
                         }
-                        onClick={() => setPorEliminar(horario.id ?? null)}
+                        onClick={() => pedirConfirmacion(horario.id ?? 0)}
                       >
                         <Trash2 aria-hidden="true" size={14} />
                         Eliminar

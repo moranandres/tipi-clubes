@@ -1,12 +1,13 @@
 "use client";
 
 import { Archive, PencilLine, Save } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   enfocarPrimerInvalido,
   repartirErrores,
   useAlOcultar,
   useCampos,
+  useEnfoque,
   useEnvio,
 } from "@/components/portal/formularios/ganchos";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
@@ -44,6 +45,12 @@ type Props = {
   candidatos: CandidatoDeEvidencia[];
 };
 
+function ignorarIntroMantenida(evento: KeyboardEvent) {
+  if (evento.key === "Enter" && evento.repeat) {
+    evento.preventDefault();
+  }
+}
+
 type Modo = "cerrado" | "editar" | "retirar";
 
 export function AccionesDeEvidencia({
@@ -74,6 +81,7 @@ export function AccionesDeEvidencia({
   const [motivo, setMotivo] = useState("");
   const [errorDeMotivo, setErrorDeMotivo] = useState<string | undefined>();
   const { pendiente, aviso, enviar, avisar, limpiarAviso } = useEnvio();
+  const { contenedor, enfocar } = useEnfoque<HTMLDivElement>();
 
   function restablecer() {
     setValores(iniciales);
@@ -90,6 +98,11 @@ export function AccionesDeEvidencia({
   }
 
   useAlOcultar(cerrar);
+
+  function volver(boton: Exclude<Modo, "cerrado">) {
+    cerrar();
+    enfocar(`[data-abrir="${boton}"]`);
+  }
 
   const esFotografia = tipo === "FOTOGRAFIA";
   const sinIdentificables = esFotografia && valores.sinEstudiantes === MARCA_AFIRMATIVA;
@@ -134,6 +147,7 @@ export function AccionesDeEvidencia({
       (resultado) => {
         if (resultado.ok) {
           setModo("cerrado");
+          enfocar('[data-abrir="editar"]');
           avisar("exito", resultado.mensaje);
           return;
         }
@@ -265,7 +279,7 @@ export function AccionesDeEvidencia({
             textoCargando=""
             disabled={pendiente}
             className="flex-1 sm:flex-none"
-            onClick={cerrar}
+            onClick={() => volver("editar")}
           >
             Volver
           </Boton>
@@ -301,7 +315,7 @@ export function AccionesDeEvidencia({
             textoCargando=""
             disabled={pendiente}
             className="flex-1 sm:flex-none"
-            onClick={cerrar}
+            onClick={() => volver("retirar")}
           >
             Volver
           </Boton>
@@ -312,14 +326,27 @@ export function AccionesDeEvidencia({
   }
 
   return (
-    <div>
+    <div ref={contenedor} onKeyDown={ignorarIntroMantenida}>
       <div className="flex flex-wrap gap-2">
-        <Boton avisoSinJavaScript variante="secundario" tamano="compacto" textoCargando="" onClick={() => abrir("editar")}>
+        <Boton
+          avisoSinJavaScript
+          data-abrir="editar"
+          variante="secundario"
+          tamano="compacto"
+          textoCargando=""
+          onClick={() => abrir("editar")}
+        >
           <PencilLine aria-hidden="true" size={16} />
           Editar
           <span className="sr-only"> {titulo}</span>
         </Boton>
-        <Boton variante="peligro" tamano="compacto" textoCargando="" onClick={() => abrir("retirar")}>
+        <Boton
+          data-abrir="retirar"
+          variante="peligro"
+          tamano="compacto"
+          textoCargando=""
+          onClick={() => abrir("retirar")}
+        >
           <Archive aria-hidden="true" size={16} />
           Retirar
           <span className="sr-only"> {titulo}</span>

@@ -163,6 +163,32 @@ export function useReinicioTrasCrear(reiniciar: () => void) {
   };
 }
 
+export function useEnfoque<E extends HTMLElement>() {
+  const contenedor = useRef<E>(null);
+  const pedido = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    pedido.current = null;
+  }, []);
+
+  useEffect(() => {
+    const destino = pedido.current ? contenedor.current?.querySelector<HTMLElement>(pedido.current) : null;
+    if (!destino || destino.matches(":disabled")) {
+      return;
+    }
+    pedido.current = null;
+    if (document.activeElement === document.body) {
+      destino.focus();
+    }
+  });
+
+  function enfocar(selector: string) {
+    pedido.current = selector;
+  }
+
+  return { contenedor, enfocar };
+}
+
 export function repartirErrores<C extends string>(
   errores: ErroresDeCampos,
   camposVisibles: readonly C[],
