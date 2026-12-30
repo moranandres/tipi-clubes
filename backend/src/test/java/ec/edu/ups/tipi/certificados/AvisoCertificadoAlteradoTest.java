@@ -140,7 +140,7 @@ class AvisoCertificadoAlteradoTest {
                 assertThat(cuerpo).doesNotContain(emitido.cedula());
             }
         }
-        assertThat(accionesDelCertificado(emitido.id(), "CORREO_AVISO_CERTIFICADO_ENVIADO")).singleElement()
+        assertThat(esperarAcciones(emitido.id(), "CORREO_AVISO_CERTIFICADO_ENVIADO", 1)).singleElement()
                 .satisfies(fila -> {
                     assertThat(fila).containsEntry("identificador", "sistema");
                     assertThat(fila.get("usuario_id")).isNull();
@@ -223,7 +223,7 @@ class AvisoCertificadoAlteradoTest {
                 assertThat(cuerpo).doesNotContain(emitido.cedula());
             }
         }
-        assertThat(accionesDelCertificado(emitido.id(), "CORREO_AVISO_CERTIFICADO_ENVIADO")).singleElement()
+        assertThat(esperarAcciones(emitido.id(), "CORREO_AVISO_CERTIFICADO_ENVIADO", 1)).singleElement()
                 .satisfies(fila -> {
                     assertThat(fila).containsEntry("identificador", "sistema");
                     assertThat(fila.get("usuario_id")).isNull();
@@ -358,6 +358,20 @@ class AvisoCertificadoAlteradoTest {
         }
         throw new AssertionError("No se registraron " + cantidad + " avisos por correo del certificado " + certificado
                 + " en " + ESPERA_MAXIMA.toSeconds() + " segundos");
+    }
+
+    private List<Map<String, Object>> esperarAcciones(Long certificado, String accion, int cantidad)
+            throws InterruptedException {
+        Instant limite = Instant.now().plus(ESPERA_MAXIMA);
+        while (Instant.now().isBefore(limite)) {
+            List<Map<String, Object>> filas = accionesDelCertificado(certificado, accion);
+            if (filas.size() >= cantidad) {
+                return filas;
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("No se registraron " + cantidad + " filas " + accion + " en la auditoría del certificado "
+                + certificado + " en " + ESPERA_MAXIMA.toSeconds() + " segundos");
     }
 
     private List<Map<String, Object>> accionesDelCertificado(Long certificado, String accion) {

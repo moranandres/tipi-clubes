@@ -12,11 +12,11 @@ import {
   esEnlaceValido,
 } from "@/lib/acceso/reglas-clave";
 import {
-  COOKIE_SESION,
   RUTA_CAMBIO_DE_CLAVE,
   RUTA_PORTAL,
+  borrarSesion,
   esDestinoDelPortal,
-  opcionesCookieSesion,
+  guardarSesion,
 } from "@/lib/sesion/cookie";
 import { LONGITUD_MAXIMA_DE_CREDENCIAL, iniciarSesionEnElServidor } from "@/lib/sesion/inicio";
 import { leerToken } from "@/lib/sesion/usuario";
@@ -111,11 +111,7 @@ export async function cambiarClavePropia(entrada: unknown): Promise<ResultadoDeA
   );
 
   if (resultado.datos?.accessToken) {
-    (await cookies()).set(
-      COOKIE_SESION,
-      resultado.datos.accessToken,
-      opcionesCookieSesion(resultado.datos.expiresInSeconds),
-    );
+    guardarSesion(await cookies(), resultado.datos.accessToken, resultado.datos.expiresInSeconds);
     return accionCorrecta("Tu contraseña quedó actualizada. Entrando al portal…", [], RUTA_PORTAL);
   }
   if (resultado.estado === NO_AUTENTICADO) {
@@ -195,7 +191,7 @@ export async function restablecerClave(entrada: unknown): Promise<ResultadoDeAcc
   );
 
   if (resultado.estado === 204) {
-    (await cookies()).delete(COOKIE_SESION);
+    borrarSesion(await cookies());
     return accionCorrecta("Tu contraseña quedó restablecida. Ya puedes entrar al portal con ella.");
   }
   if (resultado.estado === DATOS_INVALIDOS) {
@@ -265,11 +261,7 @@ export async function entrarSinJavaScript(
     return estadoDe(accionFallida(inicio.mensaje), valores);
   }
 
-  (await cookies()).set(
-    COOKIE_SESION,
-    inicio.token,
-    opcionesCookieSesion(inicio.duracionSegundos),
-  );
+  guardarSesion(await cookies(), inicio.token, inicio.duracionSegundos);
   redirect(inicio.usuario?.debeCambiarPassword ? RUTA_CAMBIO_DE_CLAVE : await destinoTrasEntrar());
 }
 

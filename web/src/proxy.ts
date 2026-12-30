@@ -1,6 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { RUTA_REPORTES } from "@/lib/portal/filtros-reportes";
-import { COOKIE_SESION, RUTA_CAMBIO_DE_CLAVE, RUTA_LOGIN, RUTA_PORTAL, RUTA_SESION_EXPIRADA } from "@/lib/sesion/cookie";
+import {
+  COOKIE_AVISO_SESION,
+  COOKIE_SESION,
+  RUTA_CAMBIO_DE_CLAVE,
+  RUTA_LOGIN,
+  RUTA_PORTAL,
+  RUTA_SESION_EXPIRADA,
+} from "@/lib/sesion/cookie";
 
 const DESCARGA_DE_REPORTE = /^\/portal\/reportes\/[^/]+\/descarga$/;
 
@@ -19,17 +26,16 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const acceso = new URL(
+    request.cookies.has(COOKIE_AVISO_SESION) ? RUTA_SESION_EXPIRADA : RUTA_LOGIN,
+    request.url,
+  );
   if (DESCARGA_DE_REPORTE.test(pathname)) {
-    const expirada = new URL(RUTA_SESION_EXPIRADA, request.url);
-    expirada.searchParams.set("destino", RUTA_REPORTES);
-    return NextResponse.redirect(expirada);
+    acceso.searchParams.set("destino", RUTA_REPORTES);
+  } else if (pathname !== RUTA_PORTAL && pathname !== RUTA_CAMBIO_DE_CLAVE) {
+    acceso.searchParams.set("destino", `${pathname}${search}`);
   }
-
-  const destino = new URL(RUTA_LOGIN, request.url);
-  if (pathname !== RUTA_PORTAL && pathname !== RUTA_CAMBIO_DE_CLAVE) {
-    destino.searchParams.set("destino", `${pathname}${search}`);
-  }
-  return NextResponse.redirect(destino);
+  return NextResponse.redirect(acceso);
 }
 
 export const config = {

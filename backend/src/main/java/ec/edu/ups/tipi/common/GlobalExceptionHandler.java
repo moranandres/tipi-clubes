@@ -9,6 +9,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -20,8 +21,11 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.sql.SQLException;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.BinaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -32,6 +36,12 @@ public class GlobalExceptionHandler {
     private static final String CODIGO_REGLA_NEGOCIO = "23TP1";
     private static final String CODIGO_CARACTER_NO_ADMITIDO = "22021";
     private static final Pattern NOMBRE_DE_RESTRICCION = Pattern.compile("[«\"]([A-Za-z0-9_]+)[»\"]");
+    private static final List<String> REGLAS_OBLIGATORIAS = List.of("NotBlank", "NotNull", "NotEmpty");
+    private static final List<String> OTRAS_REGLAS = List.of("Size", "Min", "DecimalMin", "Max", "DecimalMax",
+            "Digits", "Email", "Pattern");
+    private static final Comparator<FieldError> PRIORIDAD_DE_REGLAS = Comparator
+            .comparingInt(GlobalExceptionHandler::prioridadDe)
+            .thenComparing(FieldError::getDefaultMessage, Comparator.nullsLast(Comparator.naturalOrder()));
     private static final String MENSAJE_INTEGRIDAD =
             "La operación viola una restricción de integridad de datos (por ejemplo, un valor duplicado).";
     private static final String MENSAJE_CARACTER_NO_ADMITIDO =
@@ -63,11 +73,22 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail validacion(MethodArgumentNotValidException ex) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Datos inválidos.");
-        Map<String, String> errores = new LinkedHashMap<>();
+        Map<String, FieldError> elegidos = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
-                .forEach(e -> errores.put(e.getField(), e.getDefaultMessage()));
+                .forEach(e -> elegidos.merge(e.getField(), e, BinaryOperator.minBy(PRIORIDAD_DE_REGLAS)));
+        Map<String, String> errores = new LinkedHashMap<>();
+        elegidos.forEach((campo, error) -> errores.put(campo, error.getDefaultMessage()));
         pd.setProperty("errores", errores);
         return pd;
+    }
+
+    private static int prioridadDe(FieldError error) {
+        String regla = error.getCode();
+        if (REGLAS_OBLIGATORIAS.contains(String.valueOf(regla))) {
+            return 0;
+        }
+        int posicion = OTRAS_REGLAS.indexOf(regla);
+        return posicion < 0 ? OTRAS_REGLAS.size() + 1 : posicion + 1;
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

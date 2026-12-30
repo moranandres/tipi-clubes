@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { COOKIE_SESION, opcionesCookieSesion } from "@/lib/sesion/cookie";
+import { guardarSesion } from "@/lib/sesion/cookie";
 import { iniciarSesionEnElServidor } from "@/lib/sesion/inicio";
 import { esMismoOrigen } from "@/lib/sesion/peticion";
 
@@ -35,6 +35,6 @@ export async function POST(request: NextRequest) {
   }
 
   const respuesta = NextResponse.json({ usuario: inicio.usuario });
-  respuesta.cookies.set(COOKIE_SESION, inicio.token, opcionesCookieSesion(inicio.duracionSegundos));
+  guardarSesion(respuesta.cookies, inicio.token, inicio.duracionSegundos);
   return respuesta;
 }

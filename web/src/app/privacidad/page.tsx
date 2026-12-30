@@ -196,6 +196,11 @@ const SECCIONES: SeccionLegal[] = [
             se borra al cerrar sesión o cuando vence.
           </li>
           <li>
+            Una cookie de aviso, que se crea junto con la de sesión y dura hasta 12 horas. No guarda
+            datos tuyos ni sirve para entrar: solo permite avisarte de que tu sesión terminó. Tampoco
+            es legible desde JavaScript y se borra al cerrar sesión o al restablecer la contraseña.
+          </li>
+          <li>
             Tu preferencia de tema claro u oscuro, guardada en el almacenamiento local de tu
             navegador.
           </li>

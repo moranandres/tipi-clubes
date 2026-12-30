@@ -513,7 +513,7 @@ Los datos ficticios se borran antes de cargar los datos reales de la Zona 8. Los
 | --- | --- | --- | --- |
 | `API_URL` | Sí | `http://localhost:8080` | URL del backend vista desde el servidor de Next.js (en Docker, `http://backend:8080`). Se lee al arrancar, no al compilar. `NEXT_PUBLIC_API_URL` se acepta como respaldo. |
 | `FRONTEND_BASE_URL` | Sí | `http://localhost:3000` | URL pública del sitio; arma la dirección oficial (`canonical`), `og:url` y `og:image`. Se usa dos veces y debe valer lo mismo en ambas: al construir, para las páginas estáticas, y al arrancar, para las que se dibujan en cada petición (por ejemplo, `/` y `/verificar`). |
-| `SESION_COOKIE_SEGURA` | No | Automático | La cookie `tipi_sesion` es `httpOnly` y `SameSite=Lax`, y lleva `Secure` cuando `NODE_ENV=production`. `true` o `false` fuerzan el valor (por ejemplo `false` para probar el build en HTTP fuera de `localhost`). |
+| `SESION_COOKIE_SEGURA` | No | Automático | Las cookies `tipi_sesion` (la sesión) y `tipi_aviso_sesion` (sin datos, dura 12 horas y solo sirve para avisar de que la sesión terminó) son `httpOnly` y `SameSite=Lax`, y llevan `Secure` cuando `NODE_ENV=production`. `true` o `false` fuerzan el valor (por ejemplo `false` para probar el build en HTTP fuera de `localhost`). |
 | `PORT`, `HOSTNAME` | No | `3000`, `0.0.0.0` | Dirección del servidor `standalone`. |
 
 ### Variables del `docker-compose.prod.yml`
