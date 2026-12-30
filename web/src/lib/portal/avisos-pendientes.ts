@@ -2,27 +2,23 @@ const SIN_AVISOS: readonly string[] = [];
 const pendientes = new Map<string, readonly string[]>();
 const oyentes = new Set<() => void>();
 
-function claveDe(destino: string): string {
-  return destino.split("?")[0];
-}
-
 function notificar() {
   oyentes.forEach((oyente) => oyente());
 }
 
 export function dejarAvisos(destino: string, avisos: readonly string[]) {
   if (avisos.length > 0) {
-    pendientes.set(claveDe(destino), avisos);
+    pendientes.set(destino, avisos);
     notificar();
   }
 }
 
 export function avisosPara(destino: string): readonly string[] {
-  return pendientes.get(claveDe(destino)) ?? SIN_AVISOS;
+  return pendientes.get(destino) ?? SIN_AVISOS;
 }
 
 export function olvidarAvisos(destino: string) {
-  if (pendientes.delete(claveDe(destino))) {
+  if (pendientes.delete(destino)) {
     notificar();
   }
 }

@@ -176,9 +176,9 @@ export function TarjetaDeEvidencia({ evidencia, minima, conSesion, acciones }: P
     <article
       id={`evidencia-${evidencia.id}`}
       aria-labelledby={`titulo-evidencia-${evidencia.id}`}
-      className={`flex min-w-0 scroll-mt-24 flex-col rounded-pieza bg-superficie p-4 sm:p-5 ${retirada ? "opacity-75" : ""}`}
+      className={`flex min-w-0 scroll-mt-24 flex-col rounded-pieza p-4 sm:p-5 ${retirada ? "border border-dashed border-linea" : "bg-superficie"}`}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <p className="flex items-center gap-2 text-sm text-tenue">
           <Icono aria-hidden="true" size={16} className="shrink-0" />
           <PuntoDeEstado punto={retirada ? "bg-tenue" : PUNTOS_DE_TIPO_DE_EVIDENCIA[tipo]}>
@@ -188,7 +188,7 @@ export function TarjetaDeEvidencia({ evidencia, minima, conSesion, acciones }: P
         </p>
         <p className="cifras shrink-0 text-sm text-tenue">{fechaCorta(evidencia.fechaEvidencia)}</p>
       </div>
-      <h3 id={`titulo-evidencia-${evidencia.id}`} className="mt-2 break-words font-medium">
+      <h3 id={`titulo-evidencia-${evidencia.id}`} className={`mt-2 break-words font-medium ${retirada ? "text-tenue" : ""}`}>
         {evidencia.titulo}
       </h3>
       {evidencia.descripcion ? (

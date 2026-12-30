@@ -24,7 +24,7 @@ import { ListaDeDatos } from "@/components/portal/ListaDeDatos";
 import { eliminarParticipacion } from "@/lib/acciones/competencias";
 import { listarCertificadosDeEstudiante } from "@/lib/api/certificados";
 import { listarEdiciones, obtenerParticipacion, type Participacion } from "@/lib/api/competencias";
-import { RUTA_COMPETENCIAS } from "@/lib/portal/filtros-competencias";
+import { RUTA_COMPETENCIAS, rutaDeParticipacion } from "@/lib/portal/filtros-competencias";
 import { identidadDe } from "@/lib/portal/identidad";
 import { tieneAlcanceGlobal } from "@/lib/portal/menu";
 import {
@@ -97,7 +97,8 @@ async function Contenido({ params, searchParams }: Props) {
   const registra = puedeRegistrarParticipaciones(usuario.rol);
   const emite = puedeEmitirCertificados(usuario.rol);
   const hoy = hoyEnGuayaquil();
-  const aviso = typeof consulta.aviso === "string" ? AVISOS[consulta.aviso] : undefined;
+  const claveDelAviso = typeof consulta.aviso === "string" ? consulta.aviso : undefined;
+  const aviso = claveDelAviso ? AVISOS[claveDelAviso] : undefined;
 
   const [ediciones, certificados] = await Promise.all([
     participacion.competenciaId ? listarEdiciones(participacion.competenciaId) : null,
@@ -129,7 +130,7 @@ async function Contenido({ params, searchParams }: Props) {
           .join(" · ")}
       />
       {aviso ? <AvisoDeResultado>{aviso}</AvisoDeResultado> : null}
-      <AvisosPendientes key={`avisos-${id}`} destino={`${RUTA_COMPETENCIAS}/${id}`} />
+      <AvisosPendientes key={`avisos-${id}`} destino={rutaDeParticipacion(id, claveDelAviso)} />
       <div className={COLUMNAS_DE_GESTION}>
         <div className="flex min-w-0 flex-col gap-10">
           <section aria-labelledby="resumen-de-participacion">

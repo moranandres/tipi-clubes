@@ -1,7 +1,7 @@
 "use client";
 
 import { Save } from "lucide-react";
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useRef, type FormEvent } from "react";
 import { DatoFijo } from "@/components/portal/formularios/DatoFijo";
 import {
   enfocarPrimerInvalido,
@@ -10,6 +10,7 @@ import {
   useEnvio,
   useReinicioTrasCrear,
 } from "@/components/portal/formularios/ganchos";
+import { useListaDeEleccion, type ListaConsultada } from "@/components/portal/formularios/useListaDeEleccion";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
@@ -23,7 +24,7 @@ import {
 } from "@/lib/acciones/clubes";
 import { MENSAJE_REVISAR_CAMPOS } from "@/lib/acciones/resultado";
 import { RUTA_CLUBES } from "@/lib/portal/filtros-clubes";
-import type { OpcionDeFormulario } from "@/lib/portal/opciones";
+import { AYUDA_DE_ELECCION_AUSENTE, eleccionVigente, type OpcionDeFormulario } from "@/lib/portal/opciones";
 import {
   CAMPOS_DE_CLUB,
   LIMITES_DE_CLUB,
@@ -56,6 +57,12 @@ const CAMPOS_VINCULADOS: readonly (readonly CampoDeClub[])[] = [
 
 const LEYENDA = "text-lg font-medium";
 const REJILLA = "mt-4 grid gap-x-5 gap-y-3";
+const SIN_DOCENTES: OpcionDeFormulario[] = [];
+
+async function consultarDocentes(institucionId: string): Promise<ListaConsultada<OpcionDeFormulario[]>> {
+  const resultado = await consultarDocentesDeInstitucion(institucionId);
+  return resultado.ok ? { ok: true, lista: resultado.docentes } : resultado;
+}
 
 export function FormularioClub({
   clubId,
@@ -70,44 +77,27 @@ export function FormularioClub({
 }: Props) {
   const esNuevo = clubId === null;
   const formulario = useRef<HTMLFormElement>(null);
-  const consulta = useRef(0);
   const { valores, errores, cambiar, setValores, setErrores } = useCampos(iniciales, CAMPOS_VINCULADOS);
   const { pendiente, aviso, enviar, navegar, avisar, limpiarAviso } = useEnvio();
-  const [docentesDisponibles, setDocentesDisponibles] = useState(docentes);
-  const [avisoDeDocentes, setAvisoDeDocentes] = useState<string | undefined>();
-  const [cargandoDocentes, iniciarCarga] = useTransition();
+  const docentesDeInstitucion = useListaDeEleccion({
+    elegido: valores.institucionId,
+    inicial: { de: iniciales.institucionId, lista: docentes },
+    vacia: SIN_DOCENTES,
+    consultar: consultarDocentes,
+    mensajeDeFallo: "No pudimos cargar los docentes. Vuelve a elegir la institución.",
+  });
+  const { lista: docentesDisponibles, aviso: avisoDeDocentes, cargando: cargandoDocentes } = docentesDeInstitucion;
+  const docenteId = eleccionVigente(docentesDisponibles, valores.docenteId);
   const reiniciarAlSalir = useReinicioTrasCrear(() => {
     setValores(iniciales);
     setErrores({});
-    setDocentesDisponibles(docentes);
-    setAvisoDeDocentes(undefined);
+    docentesDeInstitucion.vaciar();
   });
 
   function alElegirInstitucion(institucionId: string) {
     cambiar("institucionId", institucionId);
     cambiar("docenteId", "");
-    setDocentesDisponibles([]);
-    setAvisoDeDocentes(undefined);
-    consulta.current += 1;
-    const turno = consulta.current;
-
-    if (!institucionId) {
-      return;
-    }
-
-    iniciarCarga(async () => {
-      const resultado = await consultarDocentesDeInstitucion(institucionId).catch(() => null);
-      if (turno !== consulta.current) {
-        return;
-      }
-      if (resultado?.ok) {
-        setDocentesDisponibles(resultado.docentes);
-        return;
-      }
-      setAvisoDeDocentes(
-        resultado?.mensaje ?? "No pudimos cargar los docentes. Vuelve a elegir la institución.",
-      );
-    });
+    docentesDeInstitucion.elegir(institucionId);
   }
 
   function ayudaDeDocente(): string | undefined {
@@ -123,6 +113,9 @@ export function FormularioClub({
     if (docentesDisponibles.length === 0) {
       return "La institución no tiene docentes activos registrados.";
     }
+    if (valores.docenteId && !docenteId) {
+      return AYUDA_DE_ELECCION_AUSENTE;
+    }
     return "Solo aparecen docentes activos de la institución.";
   }
 
@@ -132,7 +125,8 @@ export function FormularioClub({
       return;
     }
 
-    const encontrados = validarClub(valores, { esNuevo, integrantesActivos });
+    const datos = { ...valores, docenteId };
+    const encontrados = validarClub(datos, { esNuevo, integrantesActivos });
     if (hayErrores(encontrados)) {
       setErrores(encontrados);
       avisar("error", MENSAJE_REVISAR_CAMPOS);
@@ -142,7 +136,7 @@ export function FormularioClub({
 
     limpiarAviso();
     enviar(
-      () => (esNuevo ? crearClub(valores) : actualizarClub(clubId, valores)),
+      () => (esNuevo ? crearClub(datos) : actualizarClub(clubId, datos)),
       (resultado) => {
         if (resultado.ok) {
           if (resultado.destino) {
@@ -240,7 +234,7 @@ export function FormularioClub({
             required
             opciones={docentesDisponibles}
             textoSinEleccion={cargandoDocentes ? "Cargando docentes" : "Elige un docente"}
-            value={valores.docenteId}
+            value={docenteId}
             disabled={cargandoDocentes || docentesDisponibles.length === 0}
             error={errores.docenteId}
             ayuda={ayudaDeDocente()}

@@ -147,6 +147,14 @@ export function AccionesDeEvidencia({
     );
   }
 
+  function enfocarTarjeta() {
+    const tarjeta = formulario.current?.closest("article");
+    if (tarjeta) {
+      tarjeta.tabIndex = -1;
+      tarjeta.focus({ preventScroll: true });
+    }
+  }
+
   function retirar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (pendiente) {
@@ -162,6 +170,7 @@ export function AccionesDeEvidencia({
       () => retirarEvidencia(evidenciaId, motivo),
       (resultado) => {
         if (resultado.ok) {
+          enfocarTarjeta();
           setModo("cerrado");
           dejarAvisos(anclaDeEvidencia(evidenciaId), [resultado.mensaje]);
           return;

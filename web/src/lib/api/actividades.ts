@@ -8,8 +8,15 @@ import {
   type FichaDeActividad,
   type FiltrosActividades,
 } from "@/lib/portal/filtros-actividades";
-import { LIMITE_DE_CLUBES, opcionesConNombre, type ClubesParaFiltro } from "@/lib/portal/opciones";
+import {
+  LIMITE_DE_CLUBES,
+  conOpcionActual,
+  opcionesConNombre,
+  type ClubesParaFiltro,
+  type OpcionDeFormulario,
+} from "@/lib/portal/opciones";
 import { api, type Esquemas } from "./cliente";
+import { obtenerClub } from "./clubes";
 import {
   TAMANO_MAXIMO_DE_PAGINA,
   conSesion,
@@ -38,6 +45,7 @@ export type ConsultaDeSesiones = {
 
 const ESTADO_EJECUTADA: EstadoActividad = "EJECUTADA";
 const FICHA_POR_REGISTRAR: FichaDeActividad = "POR_REGISTRAR";
+const CLUB_NO_DISPONIBLE = "Club no disponible";
 
 function estadoDe(ficha: FichaDeActividad | null): EstadoActividad | undefined {
   return ESTADOS_DE_ACTIVIDAD.find((estado) => estado === ficha);
@@ -177,14 +185,26 @@ export const consultarOpcionesDeClubes = cache(
   },
 );
 
+async function conClubDelFiltro(
+  opciones: OpcionDeFormulario[],
+  club: number | null,
+): Promise<OpcionDeFormulario[]> {
+  if (!club || opciones.some((opcion) => opcion.valor === String(club))) {
+    return opciones;
+  }
+  const detalle = await obtenerClub(club);
+  const nombre = detalle.estado === "ok" ? detalle.datos.nombre : undefined;
+  return conOpcionActual(opciones, String(club), nombre ?? CLUB_NO_DISPONIBLE);
+}
+
 export async function listarOpcionesDeClubes(
   institucion: number | null,
-  periodo: number | null = null,
+  club: number | null,
 ): Promise<ClubesParaFiltro> {
-  const respuesta = await consultarOpcionesDeClubes(institucion, periodo);
+  const respuesta = await consultarOpcionesDeClubes(institucion);
 
   return {
-    opciones: opcionesConNombre(respuesta?.opciones ?? []),
+    opciones: await conClubDelFiltro(opcionesConNombre(respuesta?.opciones ?? []), club),
     hayMas: respuesta?.hayMas ?? false,
   };
 }

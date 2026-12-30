@@ -1,7 +1,7 @@
 "use client";
 
 import { Save } from "lucide-react";
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useRef, type FormEvent } from "react";
 import { DatoFijo } from "@/components/portal/formularios/DatoFijo";
 import {
   enfocarPrimerInvalido,
@@ -10,6 +10,7 @@ import {
   useEnvio,
   useReinicioTrasCrear,
 } from "@/components/portal/formularios/ganchos";
+import { useListaDeEleccion, type ListaConsultada } from "@/components/portal/formularios/useListaDeEleccion";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
@@ -22,7 +23,7 @@ import {
 } from "@/lib/acciones/docentes";
 import { MENSAJE_REVISAR_CAMPOS } from "@/lib/acciones/resultado";
 import { RUTA_DOCENTES } from "@/lib/portal/filtros-docentes";
-import type { OpcionDeFormulario } from "@/lib/portal/opciones";
+import { AYUDA_DE_ELECCION_AUSENTE, eleccionVigente, type OpcionDeFormulario } from "@/lib/portal/opciones";
 import {
   CAMPOS_DE_DOCENTE,
   LIMITES_DE_DOCENTE,
@@ -46,6 +47,12 @@ const CAMPOS_AL_EDITAR: readonly CampoDeDocente[] = CAMPOS_DE_DOCENTE.filter(
 
 const LEYENDA = "text-lg font-medium";
 const REJILLA = "mt-4 grid gap-x-5 gap-y-3 sm:grid-cols-2";
+const SIN_CUENTAS: OpcionDeFormulario[] = [];
+
+async function consultarCuentas(institucionId: string): Promise<ListaConsultada<OpcionDeFormulario[]>> {
+  const resultado = await consultarCuentasDeInstitucion(institucionId);
+  return resultado.ok ? { ok: true, lista: resultado.cuentas } : resultado;
+}
 
 export function FormularioDocente({
   docenteId,
@@ -56,44 +63,27 @@ export function FormularioDocente({
 }: Props) {
   const esNuevo = docenteId === null;
   const formulario = useRef<HTMLFormElement>(null);
-  const consulta = useRef(0);
   const { valores, errores, cambiar, setValores, setErrores } = useCampos(iniciales);
   const { pendiente, aviso, enviar, navegar, avisar, limpiarAviso } = useEnvio();
-  const [cuentasDisponibles, setCuentasDisponibles] = useState(cuentas);
-  const [avisoDeCuentas, setAvisoDeCuentas] = useState<string | undefined>();
-  const [cargandoCuentas, iniciarCarga] = useTransition();
+  const cuentasDeInstitucion = useListaDeEleccion({
+    elegido: valores.institucionId,
+    inicial: { de: iniciales.institucionId, lista: cuentas },
+    vacia: SIN_CUENTAS,
+    consultar: consultarCuentas,
+    mensajeDeFallo: "No pudimos cargar las cuentas. Vuelve a elegir la institución.",
+  });
+  const { lista: cuentasDisponibles, aviso: avisoDeCuentas, cargando: cargandoCuentas } = cuentasDeInstitucion;
+  const usuarioId = eleccionVigente(cuentasDisponibles, valores.usuarioId);
   const reiniciarAlSalir = useReinicioTrasCrear(() => {
     setValores(iniciales);
     setErrores({});
-    setCuentasDisponibles(cuentas);
-    setAvisoDeCuentas(undefined);
+    cuentasDeInstitucion.vaciar();
   });
 
   function alElegirInstitucion(institucionId: string) {
     cambiar("institucionId", institucionId);
     cambiar("usuarioId", "");
-    setCuentasDisponibles([]);
-    setAvisoDeCuentas(undefined);
-    consulta.current += 1;
-    const turno = consulta.current;
-
-    if (!institucionId) {
-      return;
-    }
-
-    iniciarCarga(async () => {
-      const resultado = await consultarCuentasDeInstitucion(institucionId).catch(() => null);
-      if (turno !== consulta.current) {
-        return;
-      }
-      if (resultado?.ok) {
-        setCuentasDisponibles(resultado.cuentas);
-        return;
-      }
-      setAvisoDeCuentas(
-        resultado?.mensaje ?? "No pudimos cargar las cuentas. Vuelve a elegir la institución.",
-      );
-    });
+    cuentasDeInstitucion.elegir(institucionId);
   }
 
   function ayudaDeCuenta(): string {
@@ -105,6 +95,9 @@ export function FormularioDocente({
     }
     if (instituciones && !valores.institucionId) {
       return "Elige primero la institución.";
+    }
+    if (valores.usuarioId && !usuarioId) {
+      return AYUDA_DE_ELECCION_AUSENTE;
     }
     if (cuentasDisponibles.length === 0) {
       return "No hay cuentas docentes libres en la institución. Puedes vincularla después.";
@@ -118,7 +111,8 @@ export function FormularioDocente({
       return;
     }
 
-    const encontrados = validarDocente(valores, esNuevo);
+    const datos = { ...valores, usuarioId };
+    const encontrados = validarDocente(datos, esNuevo);
     if (hayErrores(encontrados)) {
       setErrores(encontrados);
       avisar("error", MENSAJE_REVISAR_CAMPOS);
@@ -128,7 +122,7 @@ export function FormularioDocente({
 
     limpiarAviso();
     enviar(
-      () => (esNuevo ? crearDocente(valores) : actualizarDocente(docenteId, valores)),
+      () => (esNuevo ? crearDocente(datos) : actualizarDocente(docenteId, datos)),
       (resultado) => {
         if (resultado.ok) {
           if (resultado.destino) {
@@ -241,7 +235,7 @@ export function FormularioDocente({
               name="usuarioId"
               opciones={cuentasDisponibles}
               textoSinEleccion={cargandoCuentas ? "Cargando cuentas" : "Sin cuenta vinculada"}
-              value={valores.usuarioId}
+              value={usuarioId}
               disabled={cargandoCuentas || (Boolean(instituciones) && !valores.institucionId)}
               error={errores.usuarioId}
               ayuda={ayudaDeCuenta()}
