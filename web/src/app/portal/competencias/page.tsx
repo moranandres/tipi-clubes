@@ -89,7 +89,7 @@ async function Filtros({ parametros }: PropsConParametros) {
   const global = tieneAlcanceGlobal(usuario?.rol);
   const [instituciones, clubes, competencias, ediciones] = await Promise.all([
     global ? listarInstitucionesParaFiltro() : null,
-    listarOpcionesDeClubes(global ? filtros.institucion : null),
+    listarOpcionesDeClubes(global ? filtros.institucion : null, filtros.club),
     listarCompetencias(),
     filtros.competencia ? listarEdiciones(filtros.competencia) : null,
   ]);
