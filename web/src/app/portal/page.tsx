@@ -227,62 +227,78 @@ function Rejilla({ tarjetas }: { tarjetas: DatosTarjeta[] }) {
   );
 }
 
+function AvisoSinResumen({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <div role="alert" className="mt-10 max-w-[60ch] rounded-pieza bg-superficie p-6">
+      <h2 className={TITULO_SECCION}>{titulo}</h2>
+      <p className="mt-2 text-tenue">{children}</p>
+    </div>
+  );
+}
+
 async function Pendientes() {
   const resumen = await obtenerResumenPanel();
 
-  if (!resumen) {
+  if (resumen.estado === "denegado") {
+    return <AvisoSinResumen titulo="No hay datos para tu cuenta">{resumen.mensaje}</AvisoSinResumen>;
+  }
+  if (resumen.estado !== "ok") {
     return (
-      <div role="alert" className="mt-10 max-w-[60ch] rounded-pieza bg-superficie p-6">
-        <h2 className={TITULO_SECCION}>No pudimos leer el resumen</h2>
-        <p className="mt-2 text-tenue">
-          El servidor de TIPI 3.0 no responde en este momento. Tu sesión sigue guardada: recarga la
-          página en unos minutos.
-        </p>
-      </div>
+      <AvisoSinResumen titulo="No pudimos leer el resumen">
+        El servidor de TIPI 3.0 no responde en este momento. Tu sesión sigue guardada: recarga la
+        página en unos minutos.
+      </AvisoSinResumen>
     );
   }
 
   return (
-    <Seccion id="titulo-pendientes" titulo="Pendientes" nota={contextoDe(resumen)}>
-      <Rejilla tarjetas={tarjetasDePendientes(resumen)} />
+    <Seccion id="titulo-pendientes" titulo="Pendientes" nota={contextoDe(resumen.datos)}>
+      <Rejilla tarjetas={tarjetasDePendientes(resumen.datos)} />
     </Seccion>
   );
 }
 
 async function Actividad() {
-  const actividad = await obtenerActividadPanel();
+  const [resumen, actividad] = await Promise.all([obtenerResumenPanel(), obtenerActividadPanel()]);
+  if (resumen.estado === "denegado") {
+    return null;
+  }
   return (
     <Seccion id="titulo-actividad" titulo="Actividad del período">
-      <Rejilla tarjetas={tarjetasDeActividad(actividad)} />
+      {actividad.estado === "denegado" ? (
+        <p className="max-w-[60ch] text-tenue">{actividad.mensaje}</p>
+      ) : (
+        <Rejilla tarjetas={tarjetasDeActividad(actividad.datos)} />
+      )}
     </Seccion>
   );
 }
 
 async function Indicadores() {
   const resumen = await obtenerResumenPanel();
-  if (!resumen) {
+  if (resumen.estado !== "ok") {
     return null;
   }
   return (
     <Seccion id="titulo-indicadores" titulo="Indicadores">
-      <Rejilla tarjetas={tarjetasDeIndicadores(resumen)} />
+      <Rejilla tarjetas={tarjetasDeIndicadores(resumen.datos)} />
     </Seccion>
   );
 }
 
 async function Seguimiento() {
   const resumen = await obtenerResumenPanel();
-  if (!resumen) {
+  if (resumen.estado !== "ok") {
     return null;
   }
   return (
     <>
       <Seccion id="titulo-seguimiento" titulo="Seguimiento de clubes">
-        <SemaforoClubes seguimiento={resumen.seguimiento} />
+        <SemaforoClubes seguimiento={resumen.datos.seguimiento} />
       </Seccion>
-      {resumen.generadoEn ? (
+      {resumen.datos.generadoEn ? (
         <p className="mt-6 text-sm text-tenue">
-          Calculado a las {FORMATO_HORA.format(new Date(resumen.generadoEn))}.
+          Calculado a las {FORMATO_HORA.format(new Date(resumen.datos.generadoEn))}.
         </p>
       ) : null}
     </>
