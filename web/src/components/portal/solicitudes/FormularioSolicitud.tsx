@@ -1,7 +1,7 @@
 "use client";
 
 import { Send } from "lucide-react";
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useRef, type FormEvent } from "react";
 import {
   enfocarPrimerInvalido,
   repartirErrores,
@@ -9,6 +9,7 @@ import {
   useEnvio,
   useReinicioTrasCrear,
 } from "@/components/portal/formularios/ganchos";
+import { useListaDeEleccion, type ListaConsultada } from "@/components/portal/formularios/useListaDeEleccion";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
 import { CampoSeleccion } from "@/components/ui/CampoSeleccion";
@@ -18,7 +19,12 @@ import { MENSAJE_REVISAR_CAMPOS } from "@/lib/acciones/resultado";
 import { consultarOpcionesDeClub, crearSolicitud } from "@/lib/acciones/solicitudes";
 import { NIVELES_DE_CURSO, NOMBRES_DE_NIVEL } from "@/lib/portal/filtros-cursos";
 import { RUTA_SOLICITUDES } from "@/lib/portal/filtros-solicitudes";
-import type { OpcionDeCurso, OpcionDeFormulario } from "@/lib/portal/opciones";
+import {
+  AYUDA_DE_ELECCION_AUSENTE,
+  eleccionVigente,
+  type OpcionDeCurso,
+  type OpcionDeFormulario,
+} from "@/lib/portal/opciones";
 import {
   CAMPOS_DE_SOLICITUD,
   LIMITES_DE_SOLICITUD,
@@ -54,19 +60,29 @@ const LEYENDA = "text-lg font-medium";
 const REJILLA = "mt-4 grid gap-x-5 gap-y-3 sm:grid-cols-2";
 const SIN_OPCIONES: OpcionesIniciales = { estudiantes: [], cursos: [] };
 
+async function consultarOpciones(clubId: string): Promise<ListaConsultada<OpcionesIniciales>> {
+  const resultado = await consultarOpcionesDeClub(clubId);
+  return resultado.ok
+    ? { ok: true, lista: { estudiantes: resultado.estudiantes, cursos: resultado.cursos } }
+    : resultado;
+}
+
 export function FormularioSolicitud({ clubes, iniciales, opcionesIniciales }: Props) {
   const formulario = useRef<HTMLFormElement>(null);
-  const consulta = useRef(0);
   const { valores, errores, cambiar, setValores, setErrores } = useCampos(iniciales, CAMPOS_VINCULADOS);
   const { pendiente, aviso, enviar, navegar, avisar, limpiarAviso } = useEnvio();
-  const [opciones, setOpciones] = useState<OpcionesIniciales>(opcionesIniciales ?? SIN_OPCIONES);
-  const [avisoDeOpciones, setAvisoDeOpciones] = useState<string | undefined>();
-  const [cargando, iniciarCarga] = useTransition();
+  const opcionesDelClub = useListaDeEleccion({
+    elegido: valores.clubId,
+    inicial: { de: iniciales.clubId, lista: opcionesIniciales ?? SIN_OPCIONES },
+    vacia: SIN_OPCIONES,
+    consultar: consultarOpciones,
+    mensajeDeFallo: "No pudimos cargar los datos del club. Vuelve a elegirlo.",
+  });
+  const { lista: opciones, aviso: avisoDeOpciones, cargando } = opcionesDelClub;
   const reiniciarAlSalir = useReinicioTrasCrear(() => {
     setValores(iniciales);
     setErrores({});
-    setOpciones(opcionesIniciales ?? SIN_OPCIONES);
-    setAvisoDeOpciones(undefined);
+    opcionesDelClub.vaciar();
   });
 
   const cursosDelNivel = valores.nivel
@@ -75,33 +91,14 @@ export function FormularioSolicitud({ clubes, iniciales, opcionesIniciales }: Pr
   const conConocimientos = pideConocimientos(valores.nivel);
   const conExperiencia = pideExperiencia(valores.nivel);
   const sinClub = !valores.clubId;
+  const estudianteId = eleccionVigente(opciones.estudiantes, valores.estudianteId);
+  const cursoId = eleccionVigente(cursosDelNivel, valores.cursoId);
 
   function alElegirClub(clubId: string) {
     cambiar("clubId", clubId);
     cambiar("estudianteId", "");
     cambiar("cursoId", "");
-    setOpciones(SIN_OPCIONES);
-    setAvisoDeOpciones(undefined);
-    consulta.current += 1;
-    const turno = consulta.current;
-
-    if (!clubId) {
-      return;
-    }
-
-    iniciarCarga(async () => {
-      const resultado = await consultarOpcionesDeClub(clubId).catch(() => null);
-      if (turno !== consulta.current) {
-        return;
-      }
-      if (resultado?.ok) {
-        setOpciones({ estudiantes: resultado.estudiantes, cursos: resultado.cursos });
-        return;
-      }
-      setAvisoDeOpciones(
-        resultado?.mensaje ?? "No pudimos cargar los datos del club. Vuelve a elegirlo.",
-      );
-    });
+    opcionesDelClub.elegir(clubId);
   }
 
   function alElegirNivel(nivel: string) {
@@ -122,6 +119,9 @@ export function FormularioSolicitud({ clubes, iniciales, opcionesIniciales }: Pr
     if (avisoDeOpciones) {
       return avisoDeOpciones;
     }
+    if (valores.estudianteId && !estudianteId) {
+      return AYUDA_DE_ELECCION_AUSENTE;
+    }
     return opciones.estudiantes.length === 0
       ? "La institución del club no tiene estudiantes activos. Regístralos en Estudiantes."
       : "Solo aparecen estudiantes activos de la institución del club.";
@@ -130,6 +130,9 @@ export function FormularioSolicitud({ clubes, iniciales, opcionesIniciales }: Pr
   function ayudaDeCurso(): string {
     if (sinClub || cargando) {
       return "Opcional. Elige primero el club.";
+    }
+    if (valores.cursoId && !cursoId) {
+      return AYUDA_DE_ELECCION_AUSENTE;
     }
     if (opciones.cursos.length === 0) {
       return "El club no tiene cursos abiertos; la solicitud será solo para el club.";
@@ -146,7 +149,8 @@ export function FormularioSolicitud({ clubes, iniciales, opcionesIniciales }: Pr
       return;
     }
 
-    const encontrados = validarSolicitud(valores);
+    const datos = { ...valores, estudianteId, cursoId };
+    const encontrados = validarSolicitud(datos);
     if (hayErrores(encontrados)) {
       setErrores(encontrados);
       avisar("error", MENSAJE_REVISAR_CAMPOS);
@@ -156,7 +160,7 @@ export function FormularioSolicitud({ clubes, iniciales, opcionesIniciales }: Pr
 
     limpiarAviso();
     enviar(
-      () => crearSolicitud(valores),
+      () => crearSolicitud(datos),
       (resultado) => {
         if (resultado.ok) {
           if (resultado.destino) {
@@ -205,7 +209,7 @@ export function FormularioSolicitud({ clubes, iniciales, opcionesIniciales }: Pr
             aria-busy={cargando || undefined}
             opciones={opciones.estudiantes}
             textoSinEleccion={cargando ? "Cargando estudiantes" : "Elige un estudiante"}
-            value={valores.estudianteId}
+            value={estudianteId}
             error={errores.estudianteId}
             ayuda={ayudaDeEstudiante()}
             onChange={(evento) => cambiar("estudianteId", evento.target.value)}
@@ -227,7 +231,7 @@ export function FormularioSolicitud({ clubes, iniciales, opcionesIniciales }: Pr
             disabled={sinClub || cargando || cursosDelNivel.length === 0}
             opciones={cursosDelNivel}
             textoSinEleccion="Solo el club"
-            value={valores.cursoId}
+            value={cursoId}
             error={errores.cursoId}
             ayuda={ayudaDeCurso()}
             onChange={(evento) => cambiar("cursoId", evento.target.value)}

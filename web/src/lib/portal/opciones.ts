@@ -147,6 +147,12 @@ export function opcionesDeClubesInscritos(
     }));
 }
 
+export const AYUDA_DE_ELECCION_AUSENTE = "Lo que habías elegido ya no está disponible.";
+
+export function eleccionVigente(opciones: readonly OpcionDeFormulario[], valor: string): string {
+  return opciones.some((opcion) => opcion.valor === valor) ? valor : "";
+}
+
 export function conOpcionActual(
   opciones: OpcionDeFormulario[],
   valor: string,

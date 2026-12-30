@@ -1,7 +1,7 @@
 "use client";
 
 import { Send } from "lucide-react";
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useRef, type FormEvent } from "react";
 import {
   enfocarPrimerInvalido,
   repartirErrores,
@@ -9,6 +9,7 @@ import {
   useEnvio,
   useReinicioTrasCrear,
 } from "@/components/portal/formularios/ganchos";
+import { useListaDeEleccion, type ListaConsultada } from "@/components/portal/formularios/useListaDeEleccion";
 import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
 import { CampoSeleccion } from "@/components/ui/CampoSeleccion";
@@ -18,7 +19,7 @@ import { MENSAJE_REVISAR_CAMPOS } from "@/lib/acciones/resultado";
 import { consultarIntegrantesDeClub, crearRetiro } from "@/lib/acciones/retiros";
 import { dejarAvisos } from "@/lib/portal/avisos-pendientes";
 import { RUTA_RETIROS } from "@/lib/portal/filtros-retiros";
-import type { OpcionDeFormulario } from "@/lib/portal/opciones";
+import { AYUDA_DE_ELECCION_AUSENTE, eleccionVigente, type OpcionDeFormulario } from "@/lib/portal/opciones";
 import {
   CAMPOS_DE_RETIRO,
   MOTIVO_MAXIMO_DE_RETIRO,
@@ -35,50 +36,39 @@ type Props = {
 };
 
 const LEYENDA = "text-lg font-medium";
+const SIN_INTEGRANTES: OpcionDeFormulario[] = [];
+
+async function consultarIntegrantes(clubId: string): Promise<ListaConsultada<OpcionDeFormulario[]>> {
+  const resultado = await consultarIntegrantesDeClub(clubId);
+  return resultado.ok ? { ok: true, lista: resultado.integrantes } : resultado;
+}
 
 export function FormularioRetiro({ clubes, iniciales, integrantesIniciales }: Props) {
   const formulario = useRef<HTMLFormElement>(null);
-  const consulta = useRef(0);
   const { valores, errores, cambiar, setValores, setErrores } = useCampos(iniciales);
   const { pendiente, aviso, enviar, navegar, avisar, limpiarAviso } = useEnvio();
-  const [integrantes, setIntegrantes] = useState<OpcionDeFormulario[]>(integrantesIniciales ?? []);
-  const [avisoDeIntegrantes, setAvisoDeIntegrantes] = useState<string | undefined>();
-  const [cargando, iniciarCarga] = useTransition();
+  const integrantesDelClub = useListaDeEleccion({
+    elegido: valores.clubId,
+    inicial: { de: iniciales.clubId, lista: integrantesIniciales ?? SIN_INTEGRANTES },
+    vacia: SIN_INTEGRANTES,
+    consultar: consultarIntegrantes,
+    mensajeDeFallo: "No pudimos cargar los integrantes del club. Vuelve a elegirlo.",
+  });
+  const { lista: integrantes, aviso: avisoDeIntegrantes, cargando } = integrantesDelClub;
   const reiniciarAlSalir = useReinicioTrasCrear(() => {
     setValores(iniciales);
     setErrores({});
-    setIntegrantes(integrantesIniciales ?? []);
-    setAvisoDeIntegrantes(undefined);
+    integrantesDelClub.vaciar();
   });
 
   const sinClub = !valores.clubId;
+  const inscripcionId = eleccionVigente(integrantes, valores.inscripcionId);
   const longitud = valores.motivo.trim().length;
 
   function alElegirClub(clubId: string) {
     cambiar("clubId", clubId);
     cambiar("inscripcionId", "");
-    setIntegrantes([]);
-    setAvisoDeIntegrantes(undefined);
-    consulta.current += 1;
-    const turno = consulta.current;
-
-    if (!clubId) {
-      return;
-    }
-
-    iniciarCarga(async () => {
-      const resultado = await consultarIntegrantesDeClub(clubId).catch(() => null);
-      if (turno !== consulta.current) {
-        return;
-      }
-      if (resultado?.ok) {
-        setIntegrantes(resultado.integrantes);
-        return;
-      }
-      setAvisoDeIntegrantes(
-        resultado?.mensaje ?? "No pudimos cargar los integrantes del club. Vuelve a elegirlo.",
-      );
-    });
+    integrantesDelClub.elegir(clubId);
   }
 
   function ayudaDeIntegrante(): string {
@@ -91,6 +81,9 @@ export function FormularioRetiro({ clubes, iniciales, integrantesIniciales }: Pr
     if (avisoDeIntegrantes) {
       return avisoDeIntegrantes;
     }
+    if (valores.inscripcionId && !inscripcionId) {
+      return AYUDA_DE_ELECCION_AUSENTE;
+    }
     return integrantes.length === 0
       ? "El club no tiene integrantes activos."
       : "Solo aparecen los integrantes activos del club.";
@@ -102,7 +95,8 @@ export function FormularioRetiro({ clubes, iniciales, integrantesIniciales }: Pr
       return;
     }
 
-    const encontrados = validarRetiro(valores);
+    const datos = { ...valores, inscripcionId };
+    const encontrados = validarRetiro(datos);
     if (sinClub) {
       encontrados.clubId = "Elige el club del que sale el estudiante.";
     }
@@ -115,7 +109,7 @@ export function FormularioRetiro({ clubes, iniciales, integrantesIniciales }: Pr
 
     limpiarAviso();
     enviar(
-      () => crearRetiro(valores),
+      () => crearRetiro(datos),
       (resultado) => {
         if (resultado.ok) {
           if (resultado.destino) {
@@ -164,7 +158,7 @@ export function FormularioRetiro({ clubes, iniciales, integrantesIniciales }: Pr
             aria-busy={cargando || undefined}
             opciones={integrantes}
             textoSinEleccion={cargando ? "Cargando integrantes" : "Elige un integrante"}
-            value={valores.inscripcionId}
+            value={inscripcionId}
             error={errores.inscripcionId}
             ayuda={ayudaDeIntegrante()}
             onChange={(evento) => cambiar("inscripcionId", evento.target.value)}
