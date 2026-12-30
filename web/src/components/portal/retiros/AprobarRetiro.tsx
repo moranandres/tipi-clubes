@@ -7,6 +7,7 @@ import { ZonaDeAviso } from "@/components/portal/formularios/ZonaDeAviso";
 import { Boton } from "@/components/ui/Boton";
 import { CampoTextoLargo } from "@/components/ui/CampoTextoLargo";
 import { aprobarRetiro } from "@/lib/acciones/retiros";
+import { dejarAvisos } from "@/lib/portal/avisos-pendientes";
 import {
   OBSERVACION_MAXIMA_DE_RETIRO,
   errorDeObservacion,
@@ -102,6 +103,7 @@ export function AprobarRetiro({ retiroId, efectos, destino }: Props) {
       () => aprobarRetiro(retiroId, observacion),
       (resultado) => {
         if (resultado.ok) {
+          dejarAvisos(destino, resultado.avisos);
           navegar(destino);
           return;
         }

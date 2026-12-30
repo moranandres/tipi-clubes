@@ -31,6 +31,7 @@ import {
 } from "@/lib/api/retiros";
 import { NOMBRES_DE_ESTADO_DE_RETIRO, RUTA_RETIROS } from "@/lib/portal/filtros-retiros";
 import { identidadDe } from "@/lib/portal/identidad";
+import { rutaConConsulta } from "@/lib/portal/parametros";
 import {
   esDocente,
   puedeRegistrarSolicitudes,
@@ -177,7 +178,8 @@ async function Contenido({ params, searchParams }: Props) {
     { nombres: retiro.estudianteNombres, apellidos: retiro.estudianteApellidos, codigo: retiro.estudianteCodigo },
     minima,
   );
-  const aviso = typeof consulta.aviso === "string" ? AVISOS[consulta.aviso] : undefined;
+  const claveDelAviso = typeof consulta.aviso === "string" ? consulta.aviso : undefined;
+  const aviso = claveDelAviso ? AVISOS[claveDelAviso] : undefined;
   const cursosRetirados = Array.isArray(retiro.cursosRetirados) ? retiro.cursosRetirados : [];
 
   return (
@@ -187,7 +189,7 @@ async function Contenido({ params, searchParams }: Props) {
         detalle={[identidad.codigo, retiro.clubNombre, retiro.institucionNombre].filter(Boolean).join(" · ")}
       />
       {aviso ? <AvisoDeResultado>{aviso}</AvisoDeResultado> : null}
-      <AvisosPendientes key={`avisos-${id}`} destino={ruta} />
+      <AvisosPendientes key={`avisos-${id}`} destino={rutaConConsulta(ruta, { aviso: claveDelAviso })} />
       <div className={conPanel ? COLUMNAS_DE_GESTION : "mt-8 max-w-[52rem]"}>
         <div className="flex min-w-0 flex-col gap-10">
           <section aria-labelledby="avance">
