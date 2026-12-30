@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCheck, MessageSquarePlus, PencilLine, Save } from "lucide-react";
+import { CheckCheck, MessageSquarePlus, PencilLine, Save, TriangleAlert } from "lucide-react";
 import { useId, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   enfocarPrimerInvalido,
@@ -24,6 +24,8 @@ import {
   contarCorrecciones,
   contarEstados,
   hayProblemas,
+  mismosRegistros,
+  ponerPlanillaAlDia,
   validarPlanilla,
   type RegistroEnPlanilla,
 } from "@/lib/portal/reglas-asistencia";
@@ -43,13 +45,16 @@ type Props = {
   filas: FilaVisible[];
 };
 
+const AVISO_DE_CAMBIO_AJENO =
+  "La asistencia guardada cambió mientras editabas. Tus marcas sin guardar se conservan; revísalas antes de guardar.";
+
 const SEGMENTO =
   "flex h-10 cursor-pointer select-none items-center justify-center gap-1.5 rounded-[8px] px-2 text-sm font-medium text-tenue transition-[transform,background-color,color] duration-150 ease-salida hover:bg-superficie-alta hover:text-tinta active:scale-[0.97] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-acento";
 
 const MARCADO: Record<EstadoAsistencia, string> = {
-  PRESENTE: "peer-checked:bg-exito/15 peer-checked:text-exito",
+  PRESENTE: "peer-checked:bg-exito/10 peer-checked:text-exito",
   ATRASADO: "peer-checked:bg-aviso/15 peer-checked:text-aviso",
-  AUSENTE: "peer-checked:bg-error/15 peer-checked:text-error",
+  AUSENTE: "peer-checked:bg-error/10 peer-checked:text-error",
   JUSTIFICADO: "peer-checked:bg-acento/15 peer-checked:text-acento",
 };
 
@@ -60,7 +65,11 @@ function registroDe(fila: FilaVisible): RegistroEnPlanilla {
 export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
   const id = useId();
   const formulario = useRef<HTMLFormElement>(null);
-  const [registros, setRegistros] = useState<RegistroEnPlanilla[]>(() => filas.map(registroDe));
+  const guardados = useMemo(() => filas.map(registroDe), [filas]);
+  const [registros, setRegistros] = useState(guardados);
+  const [vistos, setVistos] = useState(guardados);
+  const [conocidos, setConocidos] = useState(guardados);
+  const [cambioAjeno, setCambioAjeno] = useState(false);
   const [abiertos, setAbiertos] = useState<Set<number>>(() => new Set());
   const [errores, setErrores] = useState<Record<number, string>>({});
   const [motivo, setMotivo] = useState("");
@@ -68,11 +77,29 @@ export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
   const { pendiente, aviso, enviar, avisar, limpiarAviso } = useEnvio();
 
   const originales = useMemo(
-    () => new Map(filas.map((fila) => [fila.estudianteId, registroDe(fila)])),
-    [filas],
+    () => new Map(guardados.map((registro) => [registro.estudianteId, registro])),
+    [guardados],
   );
+
+  if (!mismosRegistros(guardados, vistos)) {
+    const alDia = ponerPlanillaAlDia(registros, conocidos, guardados);
+    setVistos(guardados);
+    setConocidos(guardados);
+    setRegistros(alDia.registros);
+    setCambioAjeno((previo) => alDia.huboCambioAjeno || (previo && alDia.sinGuardar.size > 0));
+    setErrores((previos) =>
+      Object.fromEntries(Object.entries(previos).filter(([clave]) => alDia.sinGuardar.has(Number(clave)))),
+    );
+    setAbiertos((previos) => new Set([...previos].filter((clave) => originales.has(clave))));
+    if (contarCorrecciones(alDia.registros, originales) === 0) {
+      setMotivo("");
+      setErrorDeMotivo(undefined);
+    }
+  }
+
   const conteo = contarEstados(registros);
   const correcciones = contarCorrecciones(registros, originales);
+  const avisarCambioAjeno = cambioAjeno && !mismosRegistros(registros, guardados);
 
   function actualizar(estudianteId: number, cambios: Partial<RegistroEnPlanilla>) {
     setRegistros((previos) =>
@@ -126,15 +153,16 @@ export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
     }
 
     limpiarAviso();
+    const enviados = registros.filter((registro) => registro.estado);
     enviar(
-      () =>
-        registrarAsistencia(
-          actividadId,
-          registros.filter((registro) => registro.estado),
-          correcciones > 0 ? motivo : "",
-        ),
+      () => registrarAsistencia(actividadId, enviados, correcciones > 0 ? motivo : ""),
       (resultado) => {
         if (resultado.ok) {
+          const confirmados = new Map(enviados.map((registro) => [registro.estudianteId, registro]));
+          setConocidos((previos) =>
+            previos.map((registro) => confirmados.get(registro.estudianteId) ?? registro),
+          );
+          setCambioAjeno(false);
           setMotivo("");
           setErrorDeMotivo(undefined);
           avisar("exito", resultado.mensaje, resultado.avisos);
@@ -153,6 +181,15 @@ export function PlanillaDeAsistencia({ actividadId, filas }: Props) {
   return (
     <form method="post" ref={formulario} onSubmit={alEnviar} noValidate aria-label="Planilla de asistencia">
       <ConteoDePlanilla conteo={conteo} />
+
+      <div role="status">
+        {avisarCambioAjeno ? (
+          <p className="entrada-mensaje mt-6 flex items-start gap-2.5 rounded-control bg-superficie px-4 py-3 text-[0.9375rem] text-aviso">
+            <TriangleAlert aria-hidden="true" size={18} className="mt-0.5 shrink-0" />
+            <span className="min-w-0">{AVISO_DE_CAMBIO_AJENO}</span>
+          </p>
+        ) : null}
+      </div>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[0.9375rem] text-tenue">
