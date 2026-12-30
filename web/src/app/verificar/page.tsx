@@ -99,7 +99,7 @@ function CertificadoValido({ datos }: { datos: VerificacionPublica }) {
           />
         </div>
       </section>
-      {datos.archivoHash ? <ComprobarArchivo huella={datos.archivoHash} /> : null}
+      {datos.archivoHash ? <ComprobarArchivo key={datos.archivoHash} huella={datos.archivoHash} /> : null}
     </div>
   );
 }

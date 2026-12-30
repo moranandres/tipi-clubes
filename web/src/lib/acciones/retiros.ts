@@ -55,7 +55,7 @@ export async function crearRetiro(entrada: unknown): Promise<ResultadoDeAccion> 
   return accionCorrecta(
     "La solicitud de retiro se registró y queda pendiente de resolución.",
     respuesta.datos.avisos ?? [],
-    `${RUTA_RETIROS}/${respuesta.datos.id}`,
+    `${RUTA_RETIROS}/${respuesta.datos.id}?aviso=registrada`,
   );
 }
 

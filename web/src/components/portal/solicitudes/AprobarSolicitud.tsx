@@ -243,7 +243,7 @@ export function AprobarSolicitud({
             <span className="min-w-0">
               <span className="block text-[0.9375rem] font-medium">Autorizar sobrecupo</span>
               <span className="mt-0.5 block text-sm text-tenue">
-                Solo si el club o el curso ya no tiene cupos. Debes justificarlo en la observación.
+                Solo si el club ya no tiene cupos. Debes justificarlo en la observación.
               </span>
             </span>
           </label>

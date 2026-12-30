@@ -11,6 +11,7 @@ import {
   AvisoNoEncontrado,
   AvisoSinServicio,
 } from "@/components/portal/formularios/AvisosDeGestion";
+import { AvisosPendientes } from "@/components/portal/formularios/AvisosPendientes";
 import { ConfirmarEliminacion } from "@/components/portal/formularios/ConfirmarEliminacion";
 import {
   AvisoDeResultado,
@@ -128,6 +129,7 @@ async function Contenido({ params, searchParams }: Props) {
           .join(" · ")}
       />
       {aviso ? <AvisoDeResultado>{aviso}</AvisoDeResultado> : null}
+      <AvisosPendientes key={`avisos-${id}`} destino={`${RUTA_COMPETENCIAS}/${id}`} />
       <div className={COLUMNAS_DE_GESTION}>
         <div className="flex min-w-0 flex-col gap-10">
           <section aria-labelledby="resumen-de-participacion">

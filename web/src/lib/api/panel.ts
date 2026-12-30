@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { api, type Esquemas } from "./cliente";
 import { conSesion, exigirAutenticacion, intentar, tokenDeSesion } from "./con-sesion";
+import { comoDetalle, type ResultadoDeDetalle } from "./detalle";
 
 export type ResumenPanel = Esquemas["PanelResumenResponse"];
 export type IndicadoresActividad = Esquemas["IndicadoresSeguimiento"];
@@ -12,15 +13,16 @@ export type ActividadPanel = {
   inscripcionesActivas: number | null;
 };
 
-export const obtenerResumenPanel = cache(async (): Promise<ResumenPanel | null> => {
-  const token = await tokenDeSesion();
-  const resumen = await intentar(api.GET("/api/panel/resumen", conSesion(token)));
+export type ResultadoDeActividad =
+  | { estado: "ok"; datos: ActividadPanel }
+  | { estado: "denegado"; mensaje: string };
 
-  exigirAutenticacion(resumen);
-  return resumen.datos;
+export const obtenerResumenPanel = cache(async (): Promise<ResultadoDeDetalle<ResumenPanel>> => {
+  const token = await tokenDeSesion();
+  return comoDetalle(await intentar(api.GET("/api/panel/resumen", conSesion(token))));
 });
 
-export const obtenerActividadPanel = cache(async (): Promise<ActividadPanel> => {
+export const obtenerActividadPanel = cache(async (): Promise<ResultadoDeActividad> => {
   const token = await tokenDeSesion();
 
   const [seguimiento, estudiantes, inscripciones] = await Promise.all([
@@ -41,9 +43,16 @@ export const obtenerActividadPanel = cache(async (): Promise<ActividadPanel> => 
 
   exigirAutenticacion(seguimiento, estudiantes, inscripciones);
 
+  const resultado = comoDetalle(seguimiento);
+  if (resultado.estado === "denegado") {
+    return resultado;
+  }
   return {
-    indicadores: seguimiento.datos?.totales ?? null,
-    estudiantesActivos: estudiantes.datos?.totalElementos ?? null,
-    inscripcionesActivas: inscripciones.datos?.totalElementos ?? null,
+    estado: "ok",
+    datos: {
+      indicadores: seguimiento.datos?.totales ?? null,
+      estudiantesActivos: estudiantes.datos?.totalElementos ?? null,
+      inscripcionesActivas: inscripciones.datos?.totalElementos ?? null,
+    },
   };
 });

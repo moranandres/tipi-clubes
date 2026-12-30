@@ -15,6 +15,7 @@ import { CampoSeleccion } from "@/components/ui/CampoSeleccion";
 import { EnlaceBoton } from "@/components/ui/EnlaceBoton";
 import { registrarParticipacion } from "@/lib/acciones/competencias";
 import { MENSAJE_REVISAR_CAMPOS } from "@/lib/acciones/resultado";
+import { dejarAvisos } from "@/lib/portal/avisos-pendientes";
 import { RUTA_COMPETENCIAS } from "@/lib/portal/filtros-competencias";
 import type { OpcionDeFormulario } from "@/lib/portal/opciones";
 import {
@@ -105,6 +106,7 @@ export function FormularioParticipacion({ iniciales, clubes, integrantes, compet
       () => registrarParticipacion(valores),
       (resultado) => {
         if (resultado.ok && resultado.destino) {
+          dejarAvisos(resultado.destino, resultado.avisos);
           reiniciarAlSalir();
           navegar(resultado.destino);
           return;

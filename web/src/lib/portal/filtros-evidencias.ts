@@ -112,6 +112,10 @@ export function rutaDeEvidenciasDeSesion(actividadId: number, aviso?: string): s
   return rutaConConsulta(`${RUTA_EVIDENCIAS}/${actividadId}`, { aviso });
 }
 
+export function anclaDeEvidencia(evidenciaId: number): string {
+  return `evidencia-${evidenciaId}`;
+}
+
 export function rutaDeArchivoDeEvidencia(
   actividadId: number,
   evidenciaId: number,
