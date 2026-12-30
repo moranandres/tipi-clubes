@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@/lib/api/cliente";
-import { COOKIE_SESION, RUTA_LOGIN, opcionesCookieVencida } from "@/lib/sesion/cookie";
+import { COOKIE_SESION, RUTA_LOGIN, borrarSesion } from "@/lib/sesion/cookie";
 import { esMismoOrigen } from "@/lib/sesion/peticion";
 
 const ESPERA_MAXIMA_MS = 5000;
@@ -30,6 +30,6 @@ export async function POST(request: NextRequest) {
   const respuesta = esNavegacionDelFormulario(request)
     ? new NextResponse(null, { status: VER_OTRA_PAGINA, headers: { Location: RUTA_LOGIN } })
     : new NextResponse(null, { status: 204 });
-  respuesta.cookies.set(COOKIE_SESION, "", opcionesCookieVencida());
+  borrarSesion(respuesta.cookies);
   return respuesta;
 }

@@ -31,6 +31,7 @@ partition "Inicio de sesión (AuthService.login)" {
   endif
   :Registra LOGIN_EXITOSO y emite un JWT de 30 minutos;
   :El portal guarda el JWT en la cookie tipi_sesion
+  y crea tipi_aviso_sesion, sin datos y de 12 horas
   (httpOnly, SameSite=Lax, Secure en producción);
   if (¿Contraseña temporal?) then (sí)
     :Obliga a cambiarla antes de continuar;
@@ -67,7 +68,8 @@ partition "Fin de la sesión" {
     :El JWT vence;
   endswitch
   :La siguiente petición con un JWT que dejó de servir
-  recibe 401 y el portal vuelve a /login;
+  recibe 401, y el portal vuelve a /login con el aviso
+  de que la sesión terminó;
   stop
 }
 floating note right
