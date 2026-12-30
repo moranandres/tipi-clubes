@@ -1,6 +1,6 @@
 export const VIGENCIA_LEGAL = {
-  fecha: "2026-12-14",
-  texto: "14 de diciembre de 2026",
+  fecha: "2027-01-09",
+  texto: "9 de enero de 2027",
 } as const;
 
 export const RESPONSABLE_DEL_TRATAMIENTO =
