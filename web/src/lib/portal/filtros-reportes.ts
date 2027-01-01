@@ -5,12 +5,32 @@ import {
   type EstadoCertificado,
   type TipoCertificado,
 } from "./filtros-certificados";
+import { ESTADOS_DE_CLUB, type EstadoClub } from "./filtros-clubes";
+import {
+  ESTADOS_DE_EVIDENCIA,
+  NOMBRES_DE_ESTADO_DE_EVIDENCIA,
+  PLURALES_DE_TIPO_DE_EVIDENCIA,
+  TIPOS_DE_EVIDENCIA,
+  type EstadoEvidencia,
+  type TipoEvidencia,
+} from "./filtros-evidencias";
+import { ESTADOS_DE_ADHESION, type EstadoAdhesion } from "./filtros-instituciones";
 import { leerFiltrosDePeriodo, type FiltrosDePeriodo } from "./filtros-seguimiento";
 import { opcionValida, rutaConConsulta, type ParametrosDeBusqueda } from "./parametros";
 import { esFechaValida } from "./tiempo";
 import { idDe } from "./validacion";
 
-export const REPORTES = ["seguimiento", "asistencia", "matricula", "certificados"] as const;
+export const REPORTES = [
+  "consolidado",
+  "instituciones",
+  "matricula",
+  "participantes",
+  "seguimiento",
+  "asistencia",
+  "evidencias",
+  "resultados",
+  "certificados",
+] as const;
 export const FORMATOS_DE_REPORTE = ["PDF", "XLSX"] as const;
 export const ESTADOS_DE_INSCRIPCION = ["ACTIVA", "RETIRADA", "TRASLADADA", "FINALIZADA"] as const;
 export const AVISOS_DE_REPORTE = ["filtros-invalidos", "sin-permiso", "no-encontrado", "no-disponible"] as const;
@@ -33,6 +53,10 @@ export type SolicitudDeReporte = FiltrosCompartidos & {
   estadoDeInscripcion: EstadoInscripcion | null;
   tipo: TipoCertificado | null;
   estadoDeCertificado: EstadoCertificado | null;
+  estadoDeAdhesion: EstadoAdhesion | null;
+  estadoDeClub: EstadoClub | null;
+  tipoDeEvidencia: TipoEvidencia | null;
+  estadoDeEvidencia: EstadoEvidencia | null;
 };
 
 export type LecturaDeSolicitud =
@@ -43,11 +67,17 @@ export const RUTA_REPORTES = "/portal/reportes";
 export const FORMATO_POR_DEFECTO: FormatoReporte = "PDF";
 export const PARAMETRO_DE_DESCARGA = "descargar";
 export const AVISO_FILTROS_INVALIDOS: AvisoDeReporte = "filtros-invalidos";
+export const ADHESION_POR_DEFECTO: EstadoAdhesion = "ADHERIDA";
 
 export const TITULOS_DE_REPORTE: Record<Reporte, string> = {
+  consolidado: "Informe consolidado",
+  instituciones: "Instituciones",
+  matricula: "Matrícula y cupos",
+  participantes: "Participantes",
   seguimiento: "Seguimiento de actividades",
   asistencia: "Asistencia",
-  matricula: "Matrícula y cupos",
+  evidencias: "Evidencias",
+  resultados: "Resultados",
   certificados: "Certificados",
 };
 
@@ -77,6 +107,39 @@ export const OPCIONES_DE_ESTADO_DE_CERTIFICADO = ESTADOS_DE_CERTIFICADO.map((est
   valor: estado,
   texto: PLURALES_DE_ESTADO_DE_CERTIFICADO[estado],
 }));
+
+export const PLURALES_DE_ADHESION: Record<EstadoAdhesion, string> = {
+  PENDIENTE: "Pendientes",
+  ADHERIDA: "Adheridas",
+  SUSPENDIDA: "Suspendidas",
+  RETIRADA: "Retiradas",
+};
+
+export const OPCIONES_DE_ADHESION_EN_PLURAL = ESTADOS_DE_ADHESION.map((estado) => ({
+  valor: estado,
+  texto: PLURALES_DE_ADHESION[estado],
+}));
+
+export const PLURALES_DE_ESTADO_DE_CLUB: Record<EstadoClub, string> = {
+  PLANIFICADO: "Planificados",
+  ACTIVO: "Activos",
+  SUSPENDIDO: "Suspendidos",
+  CERRADO: "Cerrados",
+};
+
+export const OPCIONES_DE_ESTADO_DE_CLUB = ESTADOS_DE_CLUB.map((estado) => ({
+  valor: estado,
+  texto: PLURALES_DE_ESTADO_DE_CLUB[estado],
+}));
+
+export const OPCIONES_DE_TIPO_DE_EVIDENCIA = TIPOS_DE_EVIDENCIA.map((tipo) => ({
+  valor: tipo,
+  texto: PLURALES_DE_TIPO_DE_EVIDENCIA[tipo],
+}));
+
+export const OPCIONES_DE_EVIDENCIA_RETIRADA = [
+  { valor: "RETIRADA", texto: NOMBRES_DE_ESTADO_DE_EVIDENCIA.RETIRADA },
+] as const;
 
 export const MENSAJES_DE_AVISO: Record<AvisoDeReporte, string> = {
   "filtros-invalidos":
@@ -117,6 +180,11 @@ export function leerAviso(parametros: ParametrosDeBusqueda): { aviso: AvisoDeRep
 
 export function idDeTarjeta(reporte: Reporte): string {
   return `reporte-${reporte}`;
+}
+
+export function nombreParaDescargar(reporte: Reporte): string {
+  const titulo = TITULOS_DE_REPORTE[reporte].toLowerCase();
+  return reporte === "consolidado" ? `el ${titulo}` : `el reporte de ${titulo}`;
 }
 
 export function rutaDeDescarga(reporte: Reporte): string {
@@ -176,10 +244,18 @@ export function leerSolicitudDeReporte(reporte: Reporte, consulta: URLSearchPara
   const club = campoDeId(texto("club"));
   const formato = campoDeOpcion(FORMATOS_DE_REPORTE, texto("formato"));
   const estadoDeInscripcion =
-    reporte === "matricula" ? campoDeOpcion(ESTADOS_DE_INSCRIPCION, texto("estado")) : VACIO;
+    reporte === "matricula" || reporte === "participantes"
+      ? campoDeOpcion(ESTADOS_DE_INSCRIPCION, texto("estado"))
+      : VACIO;
   const tipo = reporte === "certificados" ? campoDeOpcion(TIPOS_DE_CERTIFICADO, texto("tipo")) : VACIO;
   const estadoDeCertificado =
     reporte === "certificados" ? campoDeOpcion(ESTADOS_DE_CERTIFICADO, texto("estado")) : VACIO;
+  const estadoDeAdhesion =
+    reporte === "instituciones" ? campoDeOpcion(ESTADOS_DE_ADHESION, texto("estado")) : VACIO;
+  const estadoDeClub = reporte === "matricula" ? campoDeOpcion(ESTADOS_DE_CLUB, texto("estadoClub")) : VACIO;
+  const tipoDeEvidencia = reporte === "evidencias" ? campoDeOpcion(TIPOS_DE_EVIDENCIA, texto("tipo")) : VACIO;
+  const estadoDeEvidencia =
+    reporte === "evidencias" ? campoDeOpcion(ESTADOS_DE_EVIDENCIA, texto("estado")) : VACIO;
 
   const filtros: FiltrosCompartidos = {
     periodo: valorDe(periodo),
@@ -187,7 +263,22 @@ export function leerSolicitudDeReporte(reporte: Reporte, consulta: URLSearchPara
     desde: valorDe(desde),
     hasta: valorDe(hasta),
   };
-  const campos = [periodo, institucion, desde, hasta, club, formato, estadoDeInscripcion, tipo, estadoDeCertificado];
+  const campos = [
+    periodo,
+    institucion,
+    desde,
+    hasta,
+    club,
+    formato,
+    estadoDeInscripcion,
+    tipo,
+    estadoDeCertificado,
+    estadoDeAdhesion,
+    estadoDeClub,
+    tipoDeEvidencia,
+    estadoDeEvidencia,
+  ];
+  const clubElegido = valorDe(club);
   const formatoElegido = valorDe(formato);
   const rangoInvertido = Boolean(filtros.desde && filtros.hasta && filtros.hasta < filtros.desde);
 
@@ -200,10 +291,14 @@ export function leerSolicitudDeReporte(reporte: Reporte, consulta: URLSearchPara
     solicitud: {
       ...filtros,
       formato: formatoElegido,
-      club: valorDe(club),
-      estadoDeInscripcion: valorDe(club) ? valorDe(estadoDeInscripcion) : null,
+      club: clubElegido,
+      estadoDeInscripcion: reporte === "matricula" && !clubElegido ? null : valorDe(estadoDeInscripcion),
       tipo: valorDe(tipo),
       estadoDeCertificado: valorDe(estadoDeCertificado),
+      estadoDeAdhesion: valorDe(estadoDeAdhesion),
+      estadoDeClub: clubElegido ? null : valorDe(estadoDeClub),
+      tipoDeEvidencia: valorDe(tipoDeEvidencia),
+      estadoDeEvidencia: valorDe(estadoDeEvidencia),
     },
   };
 }
