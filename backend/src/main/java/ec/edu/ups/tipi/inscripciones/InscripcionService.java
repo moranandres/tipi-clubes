@@ -8,6 +8,7 @@ import ec.edu.ups.tipi.cursos.Curso;
 import ec.edu.ups.tipi.cursos.CursoRepository;
 import ec.edu.ups.tipi.docentes.Docente;
 import ec.edu.ups.tipi.docentes.DocenteRepository;
+import ec.edu.ups.tipi.estudiantes.CursoEducativo;
 import ec.edu.ups.tipi.estudiantes.Estudiante;
 import ec.edu.ups.tipi.estudiantes.EstudianteRepository;
 import ec.edu.ups.tipi.inscripciones.dto.InscripcionCursoResponse;
@@ -126,6 +127,33 @@ public class InscripcionService {
             conteos.computeIfAbsent(fila.clubId(), id -> sinInscripciones()).put(fila.estado(), fila.total());
         }
         return conteos;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ConteoParticipantes> contarParticipantes(Collection<Long> clubIds, EstadoInscripcion estado,
+                                                         UsuarioPrincipal usuario) {
+        if (clubIds.isEmpty()) {
+            return List.of(new ConteoParticipantes(null, null, null, 0, 0));
+        }
+        long institucionId = 0L;
+        long docenteId = 0L;
+        if (!alcance.esGlobal(usuario)) {
+            if ("DOCENTE".equals(usuario.getRolCodigo())) {
+                docenteId = docentePropio(usuario).getId();
+            } else {
+                institucionId = alcance.institucionPropia(usuario);
+            }
+        }
+        return inscripcionRepository.contarParticipantes(clubIds, institucionId, docenteId,
+                        estado == null ? "" : estado.name()).stream()
+                .map(f -> new ConteoParticipantes(identificador(f[0]), identificador(f[1]),
+                        f[2] == null ? null : CursoEducativo.valueOf((String) f[2]), ((Number) f[3]).longValue(),
+                        ((Number) f[4]).longValue()))
+                .toList();
+    }
+
+    private static Long identificador(Object valor) {
+        return valor == null ? null : ((Number) valor).longValue();
     }
 
     private static Map<EstadoInscripcion, Long> sinInscripciones() {
