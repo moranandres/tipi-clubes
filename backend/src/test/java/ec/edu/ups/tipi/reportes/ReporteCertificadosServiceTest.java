@@ -434,8 +434,9 @@ class ReporteCertificadosServiceTest {
 
     private ReporteCertificadosService servicio(GeneradorPdfReporte pdf, GeneradorXlsxReporte xlsx) {
         AlcanceInstitucional alcance = new AlcanceInstitucional();
-        return new ReporteCertificadosService(certificadoService, clubService, periodoRepository, alcance,
-                new ApoyoReportes(institucionRepository, alcance, pdf, xlsx), auditoria);
+        ApoyoReportes apoyo = new ApoyoReportes(institucionRepository, alcance, pdf, xlsx);
+        return new ReporteCertificadosService(certificadoService,
+                new AmbitoReportes(clubService, periodoRepository, alcance, apoyo), apoyo, auditoria);
     }
 
     private void clubesDelPeriodo(UsuarioPrincipal usuario) {

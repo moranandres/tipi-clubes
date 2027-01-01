@@ -7,19 +7,12 @@ import ec.edu.ups.tipi.certificados.TipoCertificado;
 import ec.edu.ups.tipi.certificados.dto.CertificadoResponse;
 import ec.edu.ups.tipi.certificados.dto.CertificadoResumenResponse;
 import ec.edu.ups.tipi.certificados.dto.CertificadoVista;
-import ec.edu.ups.tipi.clubes.ClubService;
 import ec.edu.ups.tipi.clubes.dto.ClubResponse;
-import ec.edu.ups.tipi.common.ApiException;
-import ec.edu.ups.tipi.periodos.PeriodoAcademico;
-import ec.edu.ups.tipi.periodos.PeriodoRepository;
-import ec.edu.ups.tipi.reportes.ApoyoReportes.InstitucionReporte;
-import ec.edu.ups.tipi.security.AlcanceInstitucional;
+import ec.edu.ups.tipi.reportes.AmbitoReportes.Ambito;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import java.text.Collator;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -34,15 +27,15 @@ import java.util.stream.Collectors;
 
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.ACCION;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.ENTIDAD;
-import static ec.edu.ups.tipi.reportes.ApoyoReportes.ES;
-import static ec.edu.ups.tipi.reportes.ApoyoReportes.SELLO;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.ZONA;
+import static ec.edu.ups.tipi.reportes.ApoyoReportes.datosAl;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.etiqueta;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.fila;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.generado;
-import static ec.edu.ups.tipi.reportes.ApoyoReportes.slug;
+import static ec.edu.ups.tipi.reportes.ApoyoReportes.rango;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.texto;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.todas;
+import static ec.edu.ups.tipi.reportes.ApoyoReportes.verificarRango;
 
 @Service
 @RequiredArgsConstructor
@@ -51,76 +44,38 @@ public class ReporteCertificadosService {
     public static final String TITULO = "TIPI 3.0 · Reporte de certificados";
     public static final String NOTA = "Los certificados no se eliminan: un certificado anulado conserva su código "
             + "y deja de ser válido en la verificación pública.";
-    public static final String TODOS_LOS_CLUBES = "Todos los clubes";
     public static final String TODOS_LOS_TIPOS = "Todos los tipos";
     public static final String VIGENTE = "Vigente";
     public static final String VIGENTES_Y_ANULADOS = "Vigentes y anulados";
-    public static final String TODO_EL_PERIODO = "Todo el período";
 
     static final int TAMANO_PAGINA = 100;
 
     private final CertificadoService certificadoService;
-    private final ClubService clubService;
-    private final PeriodoRepository periodoRepository;
-    private final AlcanceInstitucional alcance;
+    private final AmbitoReportes ambitos;
     private final ApoyoReportes apoyo;
     private final AuditoriaService auditoria;
 
     public ArchivoReporte generar(FormatoReporte formato, Integer periodoId, Long institucionId, Long clubId,
                                   TipoCertificado tipo, EstadoCertificado estado, LocalDate desde, LocalDate hasta,
                                   UsuarioPrincipal usuario) {
-        if (desde != null && hasta != null && hasta.isBefore(desde)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "La fecha «hasta» no puede ser anterior a «desde».");
-        }
-        if (institucionId != null) {
-            alcance.verificar(usuario, institucionId);
-        }
+        verificarRango(desde, hasta);
+        Ambito ambito = ambitos.resolver(periodoId, institucionId, clubId, usuario);
 
-        ClubResponse clubFiltrado = null;
-        Integer periodoReporte;
-        String periodoNombre;
-        List<ClubResponse> clubes;
-        if (clubId != null) {
-            clubFiltrado = clubService.obtener(clubId, usuario);
-            if (periodoId != null && !periodoId.equals(clubFiltrado.periodoId())) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "El club no pertenece al período indicado.");
-            }
-            if (institucionId != null && !institucionId.equals(clubFiltrado.institucionId())) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "El club no pertenece a la institución indicada.");
-            }
-            periodoReporte = clubFiltrado.periodoId();
-            periodoNombre = clubFiltrado.periodoNombre();
-            clubes = List.of(clubFiltrado);
-        } else {
-            PeriodoAcademico periodo = periodo(periodoId);
-            periodoReporte = periodo.getId();
-            periodoNombre = periodo.getNombre();
-            clubes = todas(pagina -> clubService.listar(null, institucionId, periodo.getId(), null, pagina,
-                    TAMANO_PAGINA, usuario));
-        }
-
-        Set<Long> clubesDelPeriodo = clubes.stream().map(ClubResponse::id).collect(Collectors.toSet());
+        Set<Long> clubesDelPeriodo = ambito.clubes().stream().map(ClubResponse::id).collect(Collectors.toSet());
         List<CertificadoVista> certificados = todas(pagina -> certificadoService.listar(null, institucionId, clubId,
                 null, tipo, estado, desde, hasta, pagina, TAMANO_PAGINA, usuario)).stream()
                 .filter(c -> clubesDelPeriodo.contains(datos(c).clubId()))
                 .toList();
 
         LocalDateTime ahora = LocalDateTime.now(ZONA);
-        InstitucionReporte institucion = apoyo.institucion(
-                clubFiltrado != null ? clubFiltrado.institucionId() : institucionId, usuario);
-        Filtros filtros = new Filtros(periodoNombre, institucion, clubFiltrado, tipo, estado, desde, hasta);
+        Filtros filtros = new Filtros(ambito, tipo, estado, desde, hasta);
 
-        DocumentoReporte documento = documento(filtros, clubes, certificados, usuario, ahora);
+        DocumentoReporte documento = documento(filtros, certificados, usuario, ahora);
         byte[] contenido = apoyo.generar(documento, formato);
-        String nombre = "certificados_" + slug(periodoNombre) + "_" + institucion.sufijoArchivo()
-                + (clubFiltrado == null ? "" : "_club-" + clubFiltrado.id())
-                + "_" + ahora.format(SELLO) + "." + formato.extension();
+        String nombre = ambito.nombreArchivo("certificados", ahora, formato);
 
-        auditoria.registrar(ACCION, ENTIDAD, clubFiltrado == null ? null : clubFiltrado.id(),
-                "reporte=CERTIFICADOS, formato=" + formato
-                        + ", periodoId=" + periodoReporte
-                        + ", institucionId=" + institucion.filtroAuditoria()
-                        + ", clubId=" + (clubFiltrado == null ? "todos" : clubFiltrado.id())
+        auditoria.registrar(ACCION, ENTIDAD, ambito.clubId(),
+                "reporte=CERTIFICADOS, formato=" + formato + ", " + ambito.filtrosAuditoria()
                         + ", tipo=" + (tipo == null ? "todos" : tipo.name())
                         + ", estado=" + (estado == null ? "todos" : estado.name())
                         + ", desde=" + desde + ", hasta=" + hasta
@@ -128,27 +83,23 @@ public class ReporteCertificadosService {
         return new ArchivoReporte(nombre, formato, contenido);
     }
 
-    DocumentoReporte documento(Filtros filtros, List<ClubResponse> clubes, List<CertificadoVista> certificados,
-                               UsuarioPrincipal usuario, LocalDateTime ahora) {
+    DocumentoReporte documento(Filtros filtros, List<CertificadoVista> certificados, UsuarioPrincipal usuario,
+                               LocalDateTime ahora) {
+        Ambito ambito = filtros.ambito();
         List<String> encabezado = List.of(
-                "Período: " + texto(filtros.periodoNombre()),
-                "Institución: " + filtros.institucion().etiqueta(),
-                "Club: " + (filtros.club() == null ? TODOS_LOS_CLUBES : texto(filtros.club().nombre())),
+                "Período: " + texto(ambito.periodoNombre()),
+                "Institución: " + ambito.institucion().etiqueta(),
+                "Club: " + ambito.etiquetaClub(),
                 "Tipo: " + (filtros.tipo() == null ? TODOS_LOS_TIPOS : etiqueta(filtros.tipo())),
                 "Estado: " + (filtros.estado() == null ? VIGENTES_Y_ANULADOS : etiquetaDeEstado(filtros.estado())),
                 "Rango de emisión: " + rango(filtros.desde(), filtros.hasta()),
-                "Datos al " + FormatoValores.fechaHora(ahora),
+                datosAl(ahora),
                 generado(usuario, ahora),
                 NOTA);
 
         List<TipoCertificado> tipos = filtros.tipo() == null ? List.of(TipoCertificado.values())
                 : List.of(filtros.tipo());
-        Collator collator = collator();
-        List<ClubResponse> ordenados = clubes.stream()
-                .sorted(Comparator.comparing((ClubResponse c) -> texto(c.institucionNombre()), collator)
-                        .thenComparing(c -> texto(c.nombre()), collator)
-                        .thenComparing(ClubResponse::id))
-                .toList();
+        List<ClubResponse> ordenados = ambito.clubes();
 
         Map<Long, Conteo> porClub = new LinkedHashMap<>();
         Map<String, Conteo> porInstitucion = new LinkedHashMap<>();
@@ -168,7 +119,7 @@ public class ReporteCertificadosService {
 
         List<SeccionReporte> secciones = new ArrayList<>();
         secciones.add(new SeccionReporte("Totales", tablaTotales(tipos, total)));
-        if (!filtros.institucion().soloDocente() && porInstitucion.size() > 1) {
+        if (ambito.porInstitucion()) {
             List<ColumnaReporte> columnas = new ArrayList<>();
             columnas.add(ColumnaReporte.texto("Institución", 3.2f));
             columnas.addAll(columnasPorTipo(tipos));
@@ -287,31 +238,8 @@ public class ReporteCertificadosService {
                 r.institucionNombre(), r.clubId(), r.clubNombre(), r.fechaEmision(), r.fechaAnulacion());
     }
 
-    private PeriodoAcademico periodo(Integer periodoId) {
-        if (periodoId != null) {
-            return periodoRepository.findById(periodoId).orElseThrow(() ->
-                    new ApiException(HttpStatus.BAD_REQUEST, "El período académico indicado no existe."));
-        }
-        return periodoRepository.findByActivoTrue().orElseThrow(() ->
-                new ApiException(HttpStatus.BAD_REQUEST,
-                        "No hay un período académico activo; indique el período en «periodoId»."));
-    }
-
     static String etiquetaDeEstado(EstadoCertificado estado) {
         return estado == EstadoCertificado.EMITIDO ? VIGENTE : etiqueta(estado);
-    }
-
-    private static String rango(LocalDate desde, LocalDate hasta) {
-        if (desde == null && hasta == null) {
-            return TODO_EL_PERIODO;
-        }
-        if (hasta == null) {
-            return "desde el " + FormatoValores.fecha(desde);
-        }
-        if (desde == null) {
-            return "hasta el " + FormatoValores.fecha(hasta);
-        }
-        return FormatoValores.fecha(desde) + " – " + FormatoValores.fecha(hasta);
     }
 
     private static LocalDate fecha(Instant instante) {
@@ -322,14 +250,8 @@ public class ReporteCertificadosService {
         return texto == null ? "" : texto;
     }
 
-    private static Collator collator() {
-        Collator collator = Collator.getInstance(ES);
-        collator.setStrength(Collator.SECONDARY);
-        return collator;
-    }
-
-    record Filtros(String periodoNombre, InstitucionReporte institucion, ClubResponse club, TipoCertificado tipo,
-                   EstadoCertificado estado, LocalDate desde, LocalDate hasta) {
+    record Filtros(Ambito ambito, TipoCertificado tipo, EstadoCertificado estado, LocalDate desde,
+                   LocalDate hasta) {
     }
 
     private record Datos(String codigoVerificacion, TipoCertificado tipo, String titulo, EstadoCertificado estado,

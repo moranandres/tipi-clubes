@@ -16,6 +16,8 @@ import ec.edu.ups.tipi.instituciones.InstitucionRepository;
 import ec.edu.ups.tipi.periodos.PeriodoAcademico;
 import ec.edu.ups.tipi.periodos.PeriodoRepository;
 import ec.edu.ups.tipi.reportes.ApoyoReportes.InstitucionReporte;
+import ec.edu.ups.tipi.reportes.AsistenciaDelPeriodo.Acumulado;
+import ec.edu.ups.tipi.reportes.AsistenciaDelPeriodo.ClubAsistencia;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import ec.edu.ups.tipi.seguimiento.SeguimientoService;
 import ec.edu.ups.tipi.seguimiento.dto.ClubSeguimientoResponse;
@@ -24,8 +26,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -63,14 +63,11 @@ public class ReporteAsistenciaService {
     public ArchivoReporte resumen(FormatoReporte formato, Integer periodoId, Long institucionId, LocalDate desde,
                                   LocalDate hasta, UsuarioPrincipal usuario) {
         ResumenSeguimientoResponse r = seguimiento.resumen(periodoId, institucionId, desde, hasta, usuario);
-        List<ClubAsistencia> clubes = new ArrayList<>();
-        for (ClubSeguimientoResponse c : r.clubes()) {
-            clubes.add(new ClubAsistencia(c, asistencia.resumen(c.clubId(), null, r.desde(), r.hasta(), usuario)));
-        }
+        AsistenciaDelPeriodo calculo = AsistenciaDelPeriodo.calcular(r, asistencia, usuario);
         LocalDateTime ahora = LocalDateTime.now(ZONA);
         InstitucionReporte institucion = apoyo.institucion(r, institucionId, usuario);
 
-        DocumentoReporte documento = documentoResumen(r, institucion, clubes, usuario, ahora);
+        DocumentoReporte documento = documentoResumen(r, institucion, calculo, usuario, ahora);
         byte[] contenido = apoyo.generar(documento, formato);
         String nombre = "asistencia_" + slug(r.periodoNombre()) + "_" + institucion.sufijoArchivo() + "_"
                 + ahora.format(SELLO) + "." + formato.extension();
@@ -106,7 +103,7 @@ public class ReporteAsistenciaService {
     }
 
     DocumentoReporte documentoResumen(ResumenSeguimientoResponse r, InstitucionReporte institucion,
-                                      List<ClubAsistencia> clubes, UsuarioPrincipal usuario, LocalDateTime ahora) {
+                                      AsistenciaDelPeriodo calculo, UsuarioPrincipal usuario, LocalDateTime ahora) {
         List<String> encabezado = List.of(
                 "Período: " + r.periodoNombre(),
                 "Institución: " + institucion.etiqueta(),
@@ -114,16 +111,12 @@ public class ReporteAsistenciaService {
                 generado(usuario, ahora),
                 NOTA_CALCULO);
 
-        Acumulado total = new Acumulado();
         Map<Long, String> nombres = new LinkedHashMap<>();
-        Map<Long, Acumulado> porInstitucion = new LinkedHashMap<>();
         List<List<Object>> filasClubes = new ArrayList<>();
-        for (ClubAsistencia ca : clubes) {
+        for (ClubAsistencia ca : calculo.clubes()) {
             ClubSeguimientoResponse c = ca.club();
             ResumenAsistenciaResponse a = ca.asistencia();
-            total.agregar(a);
             nombres.putIfAbsent(c.institucionId(), c.institucionNombre());
-            porInstitucion.computeIfAbsent(c.institucionId(), k -> new Acumulado()).agregar(a);
             ConteoAsistencia conteo = a.conteo();
             filasClubes.add(fila(c.institucionNombre(), c.clubNombre(), c.docenteNombre(), a.sesionesEjecutadas(),
                     a.registrosEsperados(), a.registrosTomados(), Porcentaje.de(a.porcentajeCompletitud()),
@@ -131,12 +124,18 @@ public class ReporteAsistenciaService {
                     Porcentaje.de(a.porcentajeAsistencia())));
         }
 
+        Map<Long, Acumulado> porInstitucion = calculo.porInstitucion();
         List<SeccionReporte> secciones = new ArrayList<>();
         secciones.add(new SeccionReporte("Totales", new TablaReporte(columnasAgregadas(false),
-                List.of(total.fila(false, null)))));
+                List.of(filaAgregada(calculo.total())))));
         if (!institucion.soloDocente() && porInstitucion.size() > 1) {
             List<List<Object>> filas = new ArrayList<>();
-            porInstitucion.forEach((id, acumulado) -> filas.add(acumulado.fila(true, nombres.get(id))));
+            porInstitucion.forEach((id, acumulado) -> {
+                List<Object> fila = new ArrayList<>();
+                fila.add(nombres.get(id));
+                fila.addAll(filaAgregada(acumulado));
+                filas.add(fila);
+            });
             secciones.add(new SeccionReporte("Por institución", new TablaReporte(columnasAgregadas(true), filas)));
         }
         secciones.add(new SeccionReporte("Por club", new TablaReporte(List.of(
@@ -257,59 +256,15 @@ public class ReporteAsistenciaService {
         return columnas;
     }
 
+    private static List<Object> filaAgregada(Acumulado a) {
+        return fila(a.clubes(), a.sesiones(), a.esperados(), a.tomados(), a.pendientes(), a.completitud(),
+                a.presentes(), a.atrasados(), a.ausentes(), a.justificados(), a.asistencia());
+    }
+
     private static String rango(LocalDate desde, LocalDate hasta) {
         return "Rango: " + FormatoValores.fecha(desde) + " – " + FormatoValores.fecha(hasta);
     }
 
-    static Porcentaje porcentaje(long numerador, long denominador) {
-        if (denominador <= 0) {
-            return null;
-        }
-        return new Porcentaje(BigDecimal.valueOf(numerador).multiply(BigDecimal.valueOf(100))
-                .divide(BigDecimal.valueOf(denominador), 1, RoundingMode.HALF_UP).doubleValue());
-    }
-
-    record ClubAsistencia(ClubSeguimientoResponse club, ResumenAsistenciaResponse asistencia) {
-    }
-
     record DatosClub(String institucion, String docente, String periodo) {
-    }
-
-    private static final class Acumulado {
-
-        private long clubes;
-        private long sesiones;
-        private long esperados;
-        private long tomados;
-        private long pendientes;
-        private long presentes;
-        private long atrasados;
-        private long ausentes;
-        private long justificados;
-
-        private void agregar(ResumenAsistenciaResponse a) {
-            clubes++;
-            sesiones += a.sesionesEjecutadas();
-            esperados += a.registrosEsperados();
-            tomados += a.registrosTomados();
-            pendientes += a.registrosPendientes();
-            presentes += a.conteo().presentes();
-            atrasados += a.conteo().atrasados();
-            ausentes += a.conteo().ausentes();
-            justificados += a.conteo().justificados();
-        }
-
-        private List<Object> fila(boolean conInstitucion, String institucion) {
-            List<Object> fila = new ArrayList<>();
-            if (conInstitucion) {
-                fila.add(institucion);
-            }
-            long registros = presentes + atrasados + ausentes + justificados;
-            fila.addAll(List.of(clubes, sesiones, esperados, tomados, pendientes));
-            fila.add(porcentaje(tomados, esperados));
-            fila.addAll(List.of(presentes, atrasados, ausentes, justificados));
-            fila.add(porcentaje(presentes + atrasados, registros - justificados));
-            return fila;
-        }
     }
 }
