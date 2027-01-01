@@ -76,7 +76,7 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                 Integer.class, "Competencia B7 " + sufijo);
         Integer edicion = jdbc.queryForObject("""
                 insert into ediciones_competencia (competencia_id, nombre, anio, fecha_inicio, fecha_fin, sede)
-                values (?, ?, extract(year from current_date)::int, current_date - 10, current_date + 10, 'Guayaquil')
+                values (?, ?, extract(year from current_date - 10)::int, current_date - 10, current_date + 10, 'Guayaquil')
                 returning id
                 """, Integer.class, competencia, "Edicion B7 " + sufijo);
         Integer categoria = jdbc.queryForObject("""
