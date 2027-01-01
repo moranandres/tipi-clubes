@@ -22,6 +22,7 @@ class ProyectoService <<servicio>> {
   +cancelar(id: Long,\n      request: CancelacionProyectoRequest,\n      usuario: UsuarioPrincipal): ProyectoResponse
   +finalizar(id: Long,\n      request: FinalizacionProyectoRequest,\n      usuario: UsuarioPrincipal): ProyectoResponse
   +listar(institucionId: Long, clubId: Long,\n      estudianteId: Long, docenteId: Long,\n      estado: EstadoProyecto, tipo: TipoProyecto,\n      periodoId: Integer, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : PaginaResponse<ProyectoResponse>
+  +listarDeClubes(clubIds: Collection<Long>,\n      usuario: UsuarioPrincipal)\n      : List<ProyectoReporteResponse>
   +obtener(id: Long, usuario: UsuarioPrincipal)\n      : ProyectoResponse
   +registrar(request: ProyectoCrearRequest,\n      usuario: UsuarioPrincipal): ProyectoResponse
   +vincularEvidencias(id: Long,\n      request: EvidenciasProyectoRequest,\n      usuario: UsuarioPrincipal): ProyectoResponse
@@ -33,6 +34,7 @@ class CierreProyectosService <<servicio>> {
 interface ProyectoRepository <<repositorio>> {
   +bloquear(proyectoId: Long): Optional<Long>
   +conMismoTitulo(clubId: Long, titulo: String,\n      excluirId: Long): List<Proyecto>
+  +deClubes(clubIds: Collection<Long>,\n      institucionId: Long, docenteId: Long)\n      : List<ProyectoReporteResponse>
   +findByClubIdAndEstadoOrderByTituloAsc(clubId: Long,\n      estado: EstadoProyecto): List<Proyecto>
   +integrantesActivos(clubId: Long,\n      estudianteIds: Collection<Long>): List<Long>
   +seguimiento(proyectoIds: Collection<Long>)\n      : List<Object[]>

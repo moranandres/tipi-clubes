@@ -1,5 +1,6 @@
 package ec.edu.ups.tipi.evidencias;
 
+import ec.edu.ups.tipi.evidencias.dto.EvidenciaReporteResponse;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -68,4 +69,30 @@ public interface EvidenciaRepository extends JpaRepository<Evidencia, Long>, Jpa
             """, nativeQuery = true)
     List<Object[]> resumenPorClub(@Param("periodoId") Integer periodoId, @Param("institucionId") long institucionId,
                                   @Param("docenteId") long docenteId);
+
+    @Query("""
+            select new ec.edu.ups.tipi.evidencias.dto.EvidenciaReporteResponse(
+                e.id, e.clubId, a.tema, e.fechaEvidencia, e.tipo, e.estado, e.titulo, e.descripcion,
+                concat(d.apellidos, ' ', d.nombres), e.url, e.archivoNombre,
+                case when e.archivoRuta is null and e.url is null then true else false end)
+            from Evidencia e
+            join e.actividad a
+            join Docente d on d.id = a.responsableId
+            join Club c on c.id = e.clubId
+            where e.clubId in :clubIds
+              and c.estado <> ec.edu.ups.tipi.clubes.EstadoClub.PLANIFICADO
+              and (:institucionId is null or e.institucionId = :institucionId)
+              and (:docenteId is null or c.docenteId = :docenteId)
+              and e.tipo in :tipos
+              and e.estado = :estado
+              and e.fechaEvidencia >= coalesce(:desde, e.fechaEvidencia)
+              and e.fechaEvidencia <= coalesce(:hasta, e.fechaEvidencia)
+            order by e.fechaEvidencia, e.id
+            """)
+    List<EvidenciaReporteResponse> deClubes(@Param("clubIds") Collection<Long> clubIds,
+                                            @Param("institucionId") Long institucionId,
+                                            @Param("docenteId") Long docenteId,
+                                            @Param("tipos") Collection<TipoEvidencia> tipos,
+                                            @Param("estado") EstadoEvidencia estado,
+                                            @Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 }

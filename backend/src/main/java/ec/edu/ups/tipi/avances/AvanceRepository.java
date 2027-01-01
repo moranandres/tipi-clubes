@@ -83,10 +83,11 @@ public interface AvanceRepository extends JpaRepository<Avance, Long>, JpaSpecif
               and c.estado <> 'PLANIFICADO'
               and (:institucionId = 0 or c.institucion_id = :institucionId)
               and (:docenteId = 0 or c.docente_id = :docenteId)
+              and (:clubId = 0 or c.id = :clubId)
             order by i.nombre, c.nombre
             """, nativeQuery = true)
     List<Object[]> resultadosPorClub(@Param("periodoId") Integer periodoId, @Param("institucionId") long institucionId,
-                                     @Param("docenteId") long docenteId);
+                                     @Param("docenteId") long docenteId, @Param("clubId") long clubId);
 
     @Query(value = """
             with alcance_clubes as (
@@ -96,6 +97,7 @@ public interface AvanceRepository extends JpaRepository<Avance, Long>, JpaSpecif
                   and c.estado <> 'PLANIFICADO'
                   and (:institucionId = 0 or c.institucion_id = :institucionId)
                   and (:docenteId = 0 or c.docente_id = :docenteId)
+                  and (:clubId = 0 or c.id = :clubId)
             )
             select (select count(distinct ins.estudiante_id)
                     from inscripciones ins
@@ -110,7 +112,7 @@ public interface AvanceRepository extends JpaRepository<Avance, Long>, JpaSpecif
                       and a.club_id in (select id from alcance_clubes))
             """, nativeQuery = true)
     List<Object[]> estudiantesUnicos(@Param("periodoId") Integer periodoId, @Param("institucionId") long institucionId,
-                                     @Param("docenteId") long docenteId);
+                                     @Param("docenteId") long docenteId, @Param("clubId") long clubId);
 
     @Query(value = """
             with alcance_clubes as (
@@ -120,6 +122,7 @@ public interface AvanceRepository extends JpaRepository<Avance, Long>, JpaSpecif
                   and c.estado <> 'PLANIFICADO'
                   and (:institucionId = 0 or c.institucion_id = :institucionId)
                   and (:docenteId = 0 or c.docente_id = :docenteId)
+                  and (:clubId = 0 or c.id = :clubId)
             ),
             trabajadas as (
                 select ac.contenido_id, count(distinct act.id) as sesiones, count(distinct act.club_id) as clubes
@@ -163,5 +166,6 @@ public interface AvanceRepository extends JpaRepository<Avance, Long>, JpaSpecif
             """, nativeQuery = true)
     List<Object[]> resultadosPorCompetencia(@Param("periodoId") Integer periodoId,
                                             @Param("institucionId") long institucionId,
-                                            @Param("docenteId") long docenteId);
+                                            @Param("docenteId") long docenteId,
+                                            @Param("clubId") long clubId);
 }

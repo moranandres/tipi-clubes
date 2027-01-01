@@ -28,4 +28,25 @@ public interface InscripcionRepository
     List<ConteoInscripciones> contarPorClubYEstado(@Param("clubIds") Collection<Long> clubIds,
                                                    @Param("institucionId") Long institucionId,
                                                    @Param("docenteId") Long docenteId);
+
+    @Query(value = """
+            select i.institucion_id,
+                   i.club_id,
+                   e.curso,
+                   count(*),
+                   count(distinct i.estudiante_id)
+            from inscripciones i
+            join clubes c on c.id = i.club_id
+            join estudiantes e on e.id = i.estudiante_id
+            where i.club_id in (:clubIds)
+              and c.estado <> 'PLANIFICADO'
+              and (:institucionId = 0 or i.institucion_id = :institucionId)
+              and (:docenteId = 0 or c.docente_id = :docenteId)
+              and (:estado = '' or i.estado = :estado)
+            group by grouping sets ((), (e.curso), (i.institucion_id), (i.institucion_id, e.curso), (i.club_id),
+                (i.club_id, e.curso))
+            """, nativeQuery = true)
+    List<Object[]> contarParticipantes(@Param("clubIds") Collection<Long> clubIds,
+                                       @Param("institucionId") long institucionId,
+                                       @Param("docenteId") long docenteId, @Param("estado") String estado);
 }

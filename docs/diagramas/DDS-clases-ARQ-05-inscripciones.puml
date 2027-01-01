@@ -12,10 +12,12 @@ class InscripcionController <<controlador>> {
   +listar(institucionId: Long, clubId: Long,\n      cursoId: Long, estudianteId: Long,\n      estado: EstadoInscripcion, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<InscripcionVista>>
 }
 class InscripcionService <<servicio>> {
+  +contarParticipantes(clubIds: Collection<Long>,\n      estado: EstadoInscripcion,\n      usuario: UsuarioPrincipal)\n      : List<ConteoParticipantes>
   +contarPorClubYEstado(clubIds: Collection<Long>,\n      usuario: UsuarioPrincipal)\n      : Map<Long, Map<EstadoInscripcion, Long>>
   +listar(institucionId: Long, clubId: Long,\n      cursoId: Long, estudianteId: Long,\n      estado: EstadoInscripcion, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : PaginaResponse<InscripcionVista>
 }
 interface InscripcionRepository <<repositorio>> {
+  +contarParticipantes(clubIds: Collection<Long>,\n      institucionId: long, docenteId: long,\n      estado: String): List<Object[]>
   +contarPorClubYEstado(clubIds: Collection<Long>,\n      institucionId: Long, docenteId: Long)\n      : List<ConteoInscripciones>
   +countByClubIdAndEstado(clubId: Long,\n      estado: EstadoInscripcion): long
   +findByEstudianteIdAndClubId(estudianteId: Long,\n      clubId: Long): Optional<Inscripcion>

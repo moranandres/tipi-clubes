@@ -26,15 +26,16 @@ class AvanceService <<servicio>> {
   +registrar(request: AvanceCrearRequest,\n      usuario: UsuarioPrincipal): AvanceResponse
 }
 class ResultadosService <<servicio>> {
+  +resumen(periodoId: Integer, institucionId: Long,\n      clubId: Long, usuario: UsuarioPrincipal)\n      : ResumenResultadosResponse
   +resumen(periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal)\n      : ResumenResultadosResponse
 }
 interface AvanceRepository <<repositorio>> {
   +duplicados(alcance: AlcanceAvance, clubId: Long,\n      fecha: LocalDate, estudianteId: Long,\n      proyectoId: Long, excluirId: Long): List<Avance>
   +estudianteRelacionadoConDocente(estudianteId: Long,\n      docenteId: Long): boolean
-  +estudiantesUnicos(periodoId: Integer,\n      institucionId: long, docenteId: long)\n      : List<Object[]>
+  +estudiantesUnicos(periodoId: Integer,\n      institucionId: long, docenteId: long,\n      clubId: long): List<Object[]>
   +integranteEnFecha(clubId: Long,\n      estudianteId: Long, fecha: LocalDate): boolean
-  +resultadosPorClub(periodoId: Integer,\n      institucionId: long, docenteId: long)\n      : List<Object[]>
-  +resultadosPorCompetencia(periodoId: Integer,\n      institucionId: long, docenteId: long)\n      : List<Object[]>
+  +resultadosPorClub(periodoId: Integer,\n      institucionId: long, docenteId: long,\n      clubId: long): List<Object[]>
+  +resultadosPorCompetencia(periodoId: Integer,\n      institucionId: long, docenteId: long,\n      clubId: long): List<Object[]>
 }
 
 class AlcanceInstitucional <<ARQ-02>>

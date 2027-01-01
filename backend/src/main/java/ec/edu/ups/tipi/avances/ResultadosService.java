@@ -34,6 +34,12 @@ public class ResultadosService {
 
     @Transactional(readOnly = true)
     public ResumenResultadosResponse resumen(Integer periodoId, Long institucionId, UsuarioPrincipal usuario) {
+        return resumen(periodoId, institucionId, null, usuario);
+    }
+
+    @Transactional(readOnly = true)
+    public ResumenResultadosResponse resumen(Integer periodoId, Long institucionId, Long clubId,
+                                             UsuarioPrincipal usuario) {
         PeriodoAcademico periodo = periodoId != null
                 ? periodoRepository.findById(periodoId).orElseThrow(() ->
                         new ApiException(HttpStatus.BAD_REQUEST, "El período académico indicado no existe."))
@@ -42,6 +48,7 @@ public class ResultadosService {
                                 "No hay un período académico activo; indique el período en «periodoId»."));
         long filtroInstitucion = 0L;
         long filtroDocente = 0L;
+        long filtroClub = clubId == null ? 0L : clubId;
         if (alcance.esGlobal(usuario)) {
             filtroInstitucion = institucionId == null ? 0L : institucionId;
         } else if ("DOCENTE".equals(usuario.getRolCodigo())) {
@@ -63,7 +70,8 @@ public class ResultadosService {
         long deClub = 0;
         long deEstudiantes = 0;
         long deProyectos = 0;
-        for (Object[] f : avanceRepository.resultadosPorClub(periodo.getId(), filtroInstitucion, filtroDocente)) {
+        for (Object[] f : avanceRepository.resultadosPorClub(periodo.getId(), filtroInstitucion, filtroDocente,
+                filtroClub)) {
             ConteoProyectos proyectos = new ConteoProyectos(numero(f[6]), numero(f[7]), numero(f[8]), numero(f[9]));
             ConteoAvances avances = new ConteoAvances(numero(f[11]), numero(f[12]), numero(f[13]));
             long participantes = numero(f[5]);
@@ -81,13 +89,14 @@ public class ResultadosService {
             deProyectos += avances.deProyectos();
         }
 
-        Object[] unicos = avanceRepository.estudiantesUnicos(periodo.getId(), filtroInstitucion, filtroDocente).get(0);
+        Object[] unicos = avanceRepository.estudiantesUnicos(periodo.getId(), filtroInstitucion, filtroDocente,
+                filtroClub).get(0);
         long participantesUnicos = numero(unicos[0]);
         long enProyectos = numero(unicos[1]);
         long conAvance = numero(unicos[2]);
 
         List<CompetenciaResultadoResponse> competencias = avanceRepository
-                .resultadosPorCompetencia(periodo.getId(), filtroInstitucion, filtroDocente).stream()
+                .resultadosPorCompetencia(periodo.getId(), filtroInstitucion, filtroDocente, filtroClub).stream()
                 .map(f -> {
                     long evaluados = numero(f[4]);
                     ConteoNiveles niveles = new ConteoNiveles(numero(f[5]), numero(f[6]), numero(f[7]), numero(f[8]));

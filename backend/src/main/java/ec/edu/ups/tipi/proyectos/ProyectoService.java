@@ -26,6 +26,7 @@ import ec.edu.ups.tipi.proyectos.dto.IntegranteProyectoResponse;
 import ec.edu.ups.tipi.proyectos.dto.IntegranteProyectoVista;
 import ec.edu.ups.tipi.proyectos.dto.ProyectoActualizarRequest;
 import ec.edu.ups.tipi.proyectos.dto.ProyectoCrearRequest;
+import ec.edu.ups.tipi.proyectos.dto.ProyectoReporteResponse;
 import ec.edu.ups.tipi.proyectos.dto.ProyectoResponse;
 import ec.edu.ups.tipi.security.AlcanceInstitucional;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
@@ -95,6 +96,23 @@ public class ProyectoService {
         Proyecto proyecto = buscar(id);
         verificarLectura(usuario, proyecto, clubDe(proyecto));
         return armar(List.of(proyecto), usuario).get(0);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProyectoReporteResponse> listarDeClubes(Collection<Long> clubIds, UsuarioPrincipal usuario) {
+        if (clubIds.isEmpty()) {
+            return List.of();
+        }
+        Long institucionId = null;
+        Long docenteId = null;
+        if (!alcance.esGlobal(usuario)) {
+            if (esDocente(usuario)) {
+                docenteId = docentePropio(usuario).getId();
+            } else {
+                institucionId = alcance.institucionPropia(usuario);
+            }
+        }
+        return proyectoRepository.deClubes(clubIds, institucionId, docenteId);
     }
 
     @Transactional(readOnly = true)

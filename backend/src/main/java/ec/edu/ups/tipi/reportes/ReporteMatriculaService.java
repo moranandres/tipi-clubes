@@ -2,6 +2,7 @@ package ec.edu.ups.tipi.reportes;
 
 import ec.edu.ups.tipi.auditoria.AuditoriaService;
 import ec.edu.ups.tipi.clubes.ClubService;
+import ec.edu.ups.tipi.clubes.EstadoClub;
 import ec.edu.ups.tipi.clubes.dto.ClubResponse;
 import ec.edu.ups.tipi.common.ApiException;
 import ec.edu.ups.tipi.cursos.CursoService;
@@ -21,8 +22,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.Collator;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -37,9 +36,10 @@ import java.util.stream.Collectors;
 
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.ACCION;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.ENTIDAD;
-import static ec.edu.ups.tipi.reportes.ApoyoReportes.ES;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.SELLO;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.ZONA;
+import static ec.edu.ups.tipi.reportes.ApoyoReportes.collator;
+import static ec.edu.ups.tipi.reportes.ApoyoReportes.datosAl;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.etiqueta;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.fila;
 import static ec.edu.ups.tipi.reportes.ApoyoReportes.generado;
@@ -68,23 +68,26 @@ public class ReporteMatriculaService {
     private final AuditoriaService auditoria;
 
     public ArchivoReporte resumen(FormatoReporte formato, Integer periodoId, Long institucionId,
-                                  UsuarioPrincipal usuario) {
+                                  EstadoClub estadoClub, UsuarioPrincipal usuario) {
         if (institucionId != null) {
             alcance.verificar(usuario, institucionId);
         }
         PeriodoAcademico periodo = periodo(periodoId);
-        List<ClubMatricula> matricula = matricula(periodo, institucionId, usuario);
+        List<ClubMatricula> matricula = matricula(periodo, institucionId, estadoClub, usuario);
         LocalDateTime ahora = LocalDateTime.now(ZONA);
         InstitucionReporte institucion = apoyo.institucion(institucionId, usuario);
 
-        DocumentoReporte documento = documentoResumen(periodo.getNombre(), institucion, matricula, usuario, ahora);
+        DocumentoReporte documento = documentoResumen(periodo.getNombre(), institucion, estadoClub, matricula,
+                usuario, ahora);
         byte[] contenido = apoyo.generar(documento, formato);
-        String nombre = "matricula_" + slug(periodo.getNombre()) + "_" + institucion.sufijoArchivo() + "_"
-                + ahora.format(SELLO) + "." + formato.extension();
+        String nombre = "matricula_" + slug(periodo.getNombre()) + "_" + institucion.sufijoArchivo()
+                + (estadoClub == null ? "" : "_" + estadoClub.name().toLowerCase(Locale.ROOT))
+                + "_" + ahora.format(SELLO) + "." + formato.extension();
 
         auditoria.registrar(ACCION, ENTIDAD, null, "reporte=MATRICULA_RESUMEN, formato=" + formato
                 + ", periodoId=" + periodo.getId()
-                + ", institucionId=" + institucion.filtroAuditoria() + ", archivo=" + nombre);
+                + ", institucionId=" + institucion.filtroAuditoria()
+                + (estadoClub == null ? "" : ", estadoClub=" + estadoClub.name()) + ", archivo=" + nombre);
         return new ArchivoReporte(nombre, formato, contenido);
     }
 
@@ -108,9 +111,10 @@ public class ReporteMatriculaService {
         return new ArchivoReporte(nombre, formato, contenido);
     }
 
-    List<ClubMatricula> matricula(PeriodoAcademico periodo, Long institucionId, UsuarioPrincipal usuario) {
-        List<ClubResponse> clubes = todas(pagina -> clubService.listar(null, institucionId, periodo.getId(), null,
-                pagina, TAMANO_PAGINA, usuario));
+    List<ClubMatricula> matricula(PeriodoAcademico periodo, Long institucionId, EstadoClub estadoClub,
+                                  UsuarioPrincipal usuario) {
+        List<ClubResponse> clubes = todas(pagina -> clubService.listar(null, institucionId, periodo.getId(),
+                estadoClub, pagina, TAMANO_PAGINA, usuario));
         List<Long> ids = clubes.stream().map(ClubResponse::id).toList();
         Map<Long, Map<EstadoInscripcion, Long>> conteosPorClub = inscripcionService.contarPorClubYEstado(ids, usuario);
         Map<Long, List<CursoResponse>> cursosPorClub = cursoService.listarDeClubes(ids, usuario).stream()
@@ -127,14 +131,15 @@ public class ReporteMatriculaService {
         return matricula;
     }
 
-    DocumentoReporte documentoResumen(String periodoNombre, InstitucionReporte institucion,
+    DocumentoReporte documentoResumen(String periodoNombre, InstitucionReporte institucion, EstadoClub estadoClub,
                                       List<ClubMatricula> matricula, UsuarioPrincipal usuario, LocalDateTime ahora) {
-        List<String> encabezado = List.of(
+        List<String> encabezado = new ArrayList<>(List.of(
                 "Período: " + texto(periodoNombre),
-                "Institución: " + institucion.etiqueta(),
-                datosAl(ahora),
-                generado(usuario, ahora),
-                NOTA_OCUPACION);
+                "Institución: " + institucion.etiqueta()));
+        if (estadoClub != null) {
+            encabezado.add("Estado del club: " + etiqueta(estadoClub));
+        }
+        encabezado.addAll(List.of(datosAl(ahora), generado(usuario, ahora), NOTA_OCUPACION));
 
         Collator collator = collator();
         List<ClubMatricula> ordenados = matricula.stream()
@@ -153,7 +158,7 @@ public class ReporteMatriculaService {
             porInstitucion.computeIfAbsent(texto(c.institucionNombre()), k -> new Acumulado()).agregar(m);
             long cupo = cupo(c.cupoMaximo());
             filasClubes.add(fila(c.institucionNombre(), c.nombre(), c.docenteNombre(), etiqueta(c.estado()), cupo,
-                    c.integrantesActivos(), c.cuposDisponibles(), porcentaje(c.integrantesActivos(), cupo),
+                    c.integrantesActivos(), c.cuposDisponibles(), Porcentaje.de(c.integrantesActivos(), cupo),
                     m.conteo(EstadoInscripcion.RETIRADA), m.conteo(EstadoInscripcion.TRASLADADA),
                     m.conteo(EstadoInscripcion.FINALIZADA)));
             for (CursoResponse curso : ordenarCursos(m.cursos())) {
@@ -208,7 +213,7 @@ public class ReporteMatriculaService {
                 fila("Cupo máximo", cupo),
                 fila("Integrantes activos", club.integrantesActivos()),
                 fila("Cupos disponibles", club.cuposDisponibles()),
-                fila("% ocupación", porcentaje(club.integrantesActivos(), cupo)));
+                fila("% ocupación", Porcentaje.de(club.integrantesActivos(), cupo)));
 
         List<List<Object>> filasCursos = new ArrayList<>();
         for (CursoResponse curso : ordenarCursos(cursos)) {
@@ -326,7 +331,7 @@ public class ReporteMatriculaService {
         long cupo = cupo(curso.cupoMaximo());
         return fila(curso.nombre(), etiqueta(curso.nivel()), etiqueta(curso.modalidad()), etiqueta(curso.estado()),
                 curso.fechaInicio(), curso.fechaFin(), cupo, curso.inscritosActivos(), curso.cuposDisponibles(),
-                porcentaje(curso.inscritosActivos(), cupo));
+                Porcentaje.de(curso.inscritosActivos(), cupo));
     }
 
     private List<ColumnaReporte> columnasAgregadas(boolean conInstitucion) {
@@ -357,30 +362,12 @@ public class ReporteMatriculaService {
                         "No hay un período académico activo; indique el período en «periodoId»."));
     }
 
-    private static String datosAl(LocalDateTime ahora) {
-        return "Datos al " + FormatoValores.fechaHora(ahora);
-    }
-
     private static long cupo(Integer cupoMaximo) {
         return cupoMaximo == null ? 0L : cupoMaximo.longValue();
     }
 
     private static String valor(String texto) {
         return texto == null ? "" : texto;
-    }
-
-    private static Collator collator() {
-        Collator collator = Collator.getInstance(ES);
-        collator.setStrength(Collator.SECONDARY);
-        return collator;
-    }
-
-    static Porcentaje porcentaje(long numerador, long denominador) {
-        if (denominador <= 0) {
-            return null;
-        }
-        return new Porcentaje(BigDecimal.valueOf(numerador).multiply(BigDecimal.valueOf(100))
-                .divide(BigDecimal.valueOf(denominador), 1, RoundingMode.HALF_UP).doubleValue());
     }
 
     record ClubMatricula(ClubResponse club, List<CursoResponse> cursos, Map<EstadoInscripcion, Long> conteos) {
@@ -420,7 +407,7 @@ public class ReporteMatriculaService {
                 fila.add(institucion);
             }
             fila.addAll(List.of(clubes, cursos, cupo, integrantes, disponibles));
-            fila.add(porcentaje(integrantes, cupo));
+            fila.add(Porcentaje.de(integrantes, cupo));
             fila.addAll(List.of(activas, retiradas, trasladadas, finalizadas));
             return fila;
         }

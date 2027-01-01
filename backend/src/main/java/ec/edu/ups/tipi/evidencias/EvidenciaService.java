@@ -25,6 +25,7 @@ import ec.edu.ups.tipi.evidencias.dto.EstudianteEvidenciaResponse;
 import ec.edu.ups.tipi.evidencias.dto.EstudianteEvidenciaVista;
 import ec.edu.ups.tipi.evidencias.dto.EvidenciaActualizarRequest;
 import ec.edu.ups.tipi.evidencias.dto.EvidenciaCrearRequest;
+import ec.edu.ups.tipi.evidencias.dto.EvidenciaReporteResponse;
 import ec.edu.ups.tipi.evidencias.dto.EvidenciaResponse;
 import ec.edu.ups.tipi.evidencias.dto.EvidenciasActividadResponse;
 import ec.edu.ups.tipi.evidencias.dto.ResumenEvidenciasResponse;
@@ -442,6 +443,30 @@ public class EvidenciaService {
                 porcentaje(conEvidencia, clubes.size()), ejecutadas, ejecutadasConEvidencia,
                 porcentaje(ejecutadasConEvidencia, ejecutadas),
                 new ConteoEvidencias(fotografias, documentos, enlaces, productos), clubes);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EvidenciaReporteResponse> listarDeClubes(Collection<Long> clubIds, TipoEvidencia tipo,
+                                                         EstadoEvidencia estado, LocalDate desde, LocalDate hasta,
+                                                         UsuarioPrincipal usuario) {
+        if (clubIds.isEmpty()) {
+            return List.of();
+        }
+        Long institucionId = null;
+        Long docenteId = null;
+        if (!alcance.esGlobal(usuario)) {
+            if (esDocente(usuario)) {
+                docenteId = docentePropio(usuario).getId();
+            } else {
+                institucionId = alcance.institucionPropia(usuario);
+            }
+        }
+        List<EvidenciaReporteResponse> evidencias = evidenciaRepository.deClubes(clubIds, institucionId, docenteId,
+                tipo == null ? List.of(TipoEvidencia.values()) : List.of(tipo),
+                estado == null ? EstadoEvidencia.ACTIVA : estado, desde, hasta);
+        return alcance.soloDatosMinimos(usuario)
+                ? evidencias.stream().map(EvidenciaReporteResponse::sinTextosReservados).toList()
+                : evidencias;
     }
 
     private List<EvidenciaResponse> armarLista(List<Evidencia> evidencias, boolean minima) {

@@ -1,5 +1,6 @@
 package ec.edu.ups.tipi.reportes;
 
+import ec.edu.ups.tipi.common.ApiException;
 import ec.edu.ups.tipi.common.PaginaResponse;
 import ec.edu.ups.tipi.instituciones.Institucion;
 import ec.edu.ups.tipi.instituciones.InstitucionRepository;
@@ -8,9 +9,12 @@ import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import ec.edu.ups.tipi.seguimiento.dto.InstitucionSeguimientoResponse;
 import ec.edu.ups.tipi.seguimiento.dto.ResumenSeguimientoResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+import java.text.Collator;
 import java.text.Normalizer;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -28,6 +32,7 @@ public class ApoyoReportes {
     public static final String ENTIDAD = "REPORTE";
     public static final String TODAS = "Todas las instituciones";
     public static final String CLUBES_DEL_DOCENTE = "Clubes que coordina el docente";
+    public static final String TODO_EL_PERIODO = "Todo el período";
     public static final ZoneId ZONA = ZoneId.of("America/Guayaquil");
     public static final Locale ES = Locale.forLanguageTag("es-EC");
     public static final DateTimeFormatter SELLO = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm");
@@ -81,6 +86,11 @@ public class ApoyoReportes {
         return new InstitucionReporte(propia, false, nombreInstitucion(propia));
     }
 
+    public InstitucionReporte institucionDeLaCuenta(Long institucionFiltrada, UsuarioPrincipal usuario) {
+        Long id = alcance.esGlobal(usuario) ? institucionFiltrada : alcance.institucionPropia(usuario);
+        return new InstitucionReporte(id, false, id == null ? null : nombreInstitucion(id));
+    }
+
     public static String etiqueta(Enum<?> valor) {
         if (valor == null) {
             return null;
@@ -89,6 +99,7 @@ public class ApoyoReportes {
             case "CRITICO" -> "Crítico";
             case "PLANIFICADO" -> "Planificado";
             case "HIBRIDO" -> "Híbrido";
+            case "FOTOGRAFIA" -> "Fotografía";
             case "PARTICIPACION_CURSO" -> "Participación en curso";
             case "APROBACION_CURSO" -> "Aprobación de curso";
             case "PARTICIPACION_COMPETENCIA" -> "Participación en competencia";
@@ -118,6 +129,35 @@ public class ApoyoReportes {
     public static String generado(UsuarioPrincipal usuario, LocalDateTime ahora) {
         return "Generado el " + FormatoValores.fechaHora(ahora) + " (America/Guayaquil) por "
                 + usuario.getUsername();
+    }
+
+    public static String datosAl(LocalDateTime ahora) {
+        return "Datos al " + FormatoValores.fechaHora(ahora);
+    }
+
+    public static void verificarRango(LocalDate desde, LocalDate hasta) {
+        if (desde != null && hasta != null && hasta.isBefore(desde)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La fecha «hasta» no puede ser anterior a «desde».");
+        }
+    }
+
+    public static String rango(LocalDate desde, LocalDate hasta) {
+        if (desde == null && hasta == null) {
+            return TODO_EL_PERIODO;
+        }
+        if (hasta == null) {
+            return "desde el " + FormatoValores.fecha(desde);
+        }
+        if (desde == null) {
+            return "hasta el " + FormatoValores.fecha(hasta);
+        }
+        return FormatoValores.fecha(desde) + " – " + FormatoValores.fecha(hasta);
+    }
+
+    public static Collator collator() {
+        Collator collator = Collator.getInstance(ES);
+        collator.setStrength(Collator.SECONDARY);
+        return collator;
     }
 
     public static String texto(String valor) {

@@ -518,6 +518,20 @@ public final class TablaMatrizAcceso {
         lista.add(op("GET", "/api/reportes/certificados", Tipo.REPORTE, LECTURA, Alcance.INSTITUCION,
                 (e, m) -> leer("/api/reportes/certificados?formato=XLSX&institucionId=" + m.institucion()
                         + "&periodoId=" + m.periodo())));
+        lista.add(op("GET", "/api/reportes/consolidado", Tipo.REPORTE, LECTURA, Alcance.INSTITUCION,
+                (e, m) -> leer("/api/reportes/consolidado?formato=XLSX&institucionId=" + m.institucion()
+                        + "&periodoId=" + m.periodo())));
+        lista.add(op("GET", "/api/reportes/evidencias", Tipo.REPORTE, LECTURA, Alcance.INSTITUCION,
+                (e, m) -> leer("/api/reportes/evidencias?formato=XLSX&institucionId=" + m.institucion()
+                        + "&periodoId=" + m.periodo())));
+        lista.add(op("GET", "/api/reportes/instituciones", Tipo.REPORTE, LECTURA, Alcance.INSTITUCION,
+                (e, m) -> leer("/api/reportes/instituciones?formato=XLSX&institucionId=" + m.institucion())));
+        lista.add(op("GET", "/api/reportes/participantes", Tipo.REPORTE, LECTURA, Alcance.INSTITUCION,
+                (e, m) -> leer("/api/reportes/participantes?formato=XLSX&institucionId=" + m.institucion()
+                        + "&periodoId=" + m.periodo())));
+        lista.add(op("GET", "/api/reportes/resultados", Tipo.REPORTE, LECTURA, Alcance.INSTITUCION,
+                (e, m) -> leer("/api/reportes/resultados?formato=XLSX&institucionId=" + m.institucion()
+                        + "&periodoId=" + m.periodo())));
 
         lista.add(op("GET", "/api/respaldos/estado", Tipo.ADMINISTRATIVO, SOLO_ADMIN, Alcance.GLOBAL,
                 (e, m) -> leer("/api/respaldos/estado")));

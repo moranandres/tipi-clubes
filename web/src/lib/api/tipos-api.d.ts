@@ -1742,6 +1742,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reportes/consolidado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta el informe consolidado TIPI 3.0 del período con los indicadores generales y su forma de cálculo */
+        get: operations["reporteConsolidadoConsolidado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reportes/evidencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta las evidencias del período con totales por tipo, institución y club, con los datos que el rol puede ver */
+        get: operations["reporteConsolidadoEvidencias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reportes/instituciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta las instituciones del alcance del usuario con su estado de adhesión actual */
+        get: operations["reporteConsolidadoInstituciones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reportes/matricula": {
         parameters: {
             query?: never;
@@ -1768,6 +1819,40 @@ export interface paths {
         };
         /** Exporta la nómina de un club con sus cupos, cursos e inscritos, con los datos que el rol puede ver */
         get: operations["reporteNominaClub"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reportes/participantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta las cantidades de participantes por nivel educativo, institución y club, sin datos de estudiantes */
+        get: operations["reporteConsolidadoParticipantes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reportes/resultados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta los resultados educativos del período: competencias, proyectos y avances, sin datos de estudiantes */
+        get: operations["reporteConsolidadoResultados"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8804,6 +8889,98 @@ export interface operations {
             default: components["responses"]["Problema"];
         };
     };
+    reporteConsolidadoConsolidado: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                /** @description Período; si se omite, el activo */
+                periodoId?: number;
+                institucionId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Informe consolidado en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteConsolidadoEvidencias: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                /** @description Período; si se omite, el activo o el del club indicado */
+                periodoId?: number;
+                institucionId?: number;
+                clubId?: number;
+                tipo?: "FOTOGRAFIA" | "DOCUMENTO" | "ENLACE" | "PRODUCTO";
+                /** @description Estado de las evidencias; si se omite, solo las activas */
+                estado?: "ACTIVA" | "RETIRADA";
+                /** @description Fecha inicial de la evidencia */
+                desde?: string;
+                /** @description Fecha final de la evidencia */
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte de evidencias en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteConsolidadoInstituciones: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                institucionId?: number;
+                /** @description Estado de adhesión; si se omite, todos */
+                estado?: "PENDIENTE" | "ADHERIDA" | "SUSPENDIDA" | "RETIRADA";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte de instituciones adheridas en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
     reporteMatricula: {
         parameters: {
             query: {
@@ -8811,6 +8988,8 @@ export interface operations {
                 formato: "PDF" | "XLSX";
                 periodoId?: number;
                 institucionId?: number;
+                /** @description Estado de los clubes a incluir; si se omite, todos */
+                estadoClub?: "PLANIFICADO" | "ACTIVO" | "SUSPENDIDO" | "CERRADO";
             };
             header?: never;
             path?: never;
@@ -8848,6 +9027,66 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Nómina del club en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteConsolidadoParticipantes: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                /** @description Período; si se omite, el activo o el del club indicado */
+                periodoId?: number;
+                institucionId?: number;
+                clubId?: number;
+                /** @description Estado de las inscripciones a contar; si se omite, todos */
+                estado?: "ACTIVA" | "RETIRADA" | "TRASLADADA" | "FINALIZADA";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte de participantes en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteConsolidadoResultados: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                /** @description Período; si se omite, el activo o el del club indicado */
+                periodoId?: number;
+                institucionId?: number;
+                clubId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte de resultados educativos en PDF u hoja de cálculo */
             200: {
                 headers: {
                     [name: string]: unknown;

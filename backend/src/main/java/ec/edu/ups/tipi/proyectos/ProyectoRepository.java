@@ -1,5 +1,6 @@
 package ec.edu.ups.tipi.proyectos;
 
+import ec.edu.ups.tipi.proyectos.dto.ProyectoReporteResponse;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -50,4 +51,21 @@ public interface ProyectoRepository extends JpaRepository<Proyecto, Long>, JpaSp
             group by a.proyecto_id
             """, nativeQuery = true)
     List<Object[]> seguimiento(@Param("ids") Collection<Long> proyectoIds);
+
+    @Query("""
+            select new ec.edu.ups.tipi.proyectos.dto.ProyectoReporteResponse(
+                p.id, p.clubId, p.titulo, p.tipo, p.estado, concat(d.apellidos, ' ', d.nombres), p.fechaInicio,
+                p.fechaFinPrevista, p.fechaFinalizacion)
+            from Proyecto p
+            join Docente d on d.id = p.docenteId
+            join Club c on c.id = p.clubId
+            where p.clubId in :clubIds
+              and c.estado <> ec.edu.ups.tipi.clubes.EstadoClub.PLANIFICADO
+              and (:institucionId is null or p.institucionId = :institucionId)
+              and (:docenteId is null or c.docenteId = :docenteId)
+            order by p.fechaInicio, p.id
+            """)
+    List<ProyectoReporteResponse> deClubes(@Param("clubIds") Collection<Long> clubIds,
+                                           @Param("institucionId") Long institucionId,
+                                           @Param("docenteId") Long docenteId);
 }
