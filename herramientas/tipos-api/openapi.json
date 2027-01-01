@@ -15655,6 +15655,262 @@
         ]
       }
     },
+    "/api/reportes/consolidado": {
+      "get": {
+        "operationId": "reporteConsolidadoConsolidado",
+        "parameters": [
+          {
+            "description": "Formato del archivo",
+            "in": "query",
+            "name": "formato",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PDF",
+                "XLSX"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Período; si se omite, el activo",
+            "in": "query",
+            "name": "periodoId",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "institucionId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Informe consolidado en PDF u hoja de cálculo"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Exporta el informe consolidado TIPI 3.0 del período con los indicadores generales y su forma de cálculo",
+        "tags": [
+          "Reportes"
+        ]
+      }
+    },
+    "/api/reportes/evidencias": {
+      "get": {
+        "operationId": "reporteConsolidadoEvidencias",
+        "parameters": [
+          {
+            "description": "Formato del archivo",
+            "in": "query",
+            "name": "formato",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PDF",
+                "XLSX"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Período; si se omite, el activo o el del club indicado",
+            "in": "query",
+            "name": "periodoId",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "institucionId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "clubId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tipo",
+            "required": false,
+            "schema": {
+              "enum": [
+                "FOTOGRAFIA",
+                "DOCUMENTO",
+                "ENLACE",
+                "PRODUCTO"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Estado de las evidencias; si se omite, solo las activas",
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ACTIVA",
+                "RETIRADA"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fecha inicial de la evidencia",
+            "in": "query",
+            "name": "desde",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fecha final de la evidencia",
+            "in": "query",
+            "name": "hasta",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Reporte de evidencias en PDF u hoja de cálculo"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Exporta las evidencias del período con totales por tipo, institución y club, con los datos que el rol puede ver",
+        "tags": [
+          "Reportes"
+        ]
+      }
+    },
+    "/api/reportes/instituciones": {
+      "get": {
+        "operationId": "reporteConsolidadoInstituciones",
+        "parameters": [
+          {
+            "description": "Formato del archivo",
+            "in": "query",
+            "name": "formato",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PDF",
+                "XLSX"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "institucionId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Estado de adhesión; si se omite, todos",
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PENDIENTE",
+                "ADHERIDA",
+                "SUSPENDIDA",
+                "RETIRADA"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Reporte de instituciones adheridas en PDF u hoja de cálculo"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Exporta las instituciones del alcance del usuario con su estado de adhesión actual",
+        "tags": [
+          "Reportes"
+        ]
+      }
+    },
     "/api/reportes/matricula": {
       "get": {
         "operationId": "reporteMatricula",
@@ -15688,6 +15944,21 @@
             "schema": {
               "format": "int64",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Estado de los clubes a incluir; si se omite, todos",
+            "in": "query",
+            "name": "estadoClub",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PLANIFICADO",
+                "ACTIVO",
+                "SUSPENDIDO",
+                "CERRADO"
+              ],
+              "type": "string"
             }
           }
         ],
@@ -15784,6 +16055,169 @@
           }
         },
         "summary": "Exporta la nómina de un club con sus cupos, cursos e inscritos, con los datos que el rol puede ver",
+        "tags": [
+          "Reportes"
+        ]
+      }
+    },
+    "/api/reportes/participantes": {
+      "get": {
+        "operationId": "reporteConsolidadoParticipantes",
+        "parameters": [
+          {
+            "description": "Formato del archivo",
+            "in": "query",
+            "name": "formato",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PDF",
+                "XLSX"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Período; si se omite, el activo o el del club indicado",
+            "in": "query",
+            "name": "periodoId",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "institucionId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "clubId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Estado de las inscripciones a contar; si se omite, todos",
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ACTIVA",
+                "RETIRADA",
+                "TRASLADADA",
+                "FINALIZADA"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Reporte de participantes en PDF u hoja de cálculo"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Exporta las cantidades de participantes por nivel educativo, institución y club, sin datos de estudiantes",
+        "tags": [
+          "Reportes"
+        ]
+      }
+    },
+    "/api/reportes/resultados": {
+      "get": {
+        "operationId": "reporteConsolidadoResultados",
+        "parameters": [
+          {
+            "description": "Formato del archivo",
+            "in": "query",
+            "name": "formato",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PDF",
+                "XLSX"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Período; si se omite, el activo o el del club indicado",
+            "in": "query",
+            "name": "periodoId",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "institucionId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "clubId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Reporte de resultados educativos en PDF u hoja de cálculo"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Exporta los resultados educativos del período: competencias, proyectos y avances, sin datos de estudiantes",
         "tags": [
           "Reportes"
         ]
