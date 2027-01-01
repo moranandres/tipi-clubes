@@ -2,6 +2,7 @@ package ec.edu.ups.tipi.reportes;
 
 import ec.edu.ups.tipi.certificados.EstadoCertificado;
 import ec.edu.ups.tipi.certificados.TipoCertificado;
+import ec.edu.ups.tipi.clubes.EstadoClub;
 import ec.edu.ups.tipi.common.ApiException;
 import ec.edu.ups.tipi.common.GlobalExceptionHandler;
 import ec.edu.ups.tipi.inscripciones.EstadoInscripcion;
@@ -223,10 +224,10 @@ class ReporteControllerTest {
     void consolidadoDeMatriculaEnPdfYXlsxDevuelveElArchivoComoAdjunto() throws Exception {
         byte[] pdf = "%PDF-1.7".getBytes();
         byte[] xlsx = new byte[]{80, 75, 3, 4};
-        when(matricula.resumen(eq(FormatoReporte.PDF), eq(3), eq(8L), any()))
+        when(matricula.resumen(eq(FormatoReporte.PDF), eq(3), eq(8L), isNull(), any()))
                 .thenReturn(new ArchivoReporte("matricula_2026-2027_eloy-alfaro_20261202-1130.pdf",
                         FormatoReporte.PDF, pdf));
-        when(matricula.resumen(eq(FormatoReporte.XLSX), isNull(), isNull(), any()))
+        when(matricula.resumen(eq(FormatoReporte.XLSX), isNull(), isNull(), eq(EstadoClub.ACTIVO), any()))
                 .thenReturn(new ArchivoReporte("matricula_2026-2027_todas_20261202-1130.xlsx", FormatoReporte.XLSX,
                         xlsx));
 
@@ -242,7 +243,7 @@ class ReporteControllerTest {
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(content().bytes(pdf));
 
-        mockMvc.perform(get("/api/reportes/matricula").param("formato", "XLSX"))
+        mockMvc.perform(get("/api/reportes/matricula").param("formato", "XLSX").param("estadoClub", "ACTIVO"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(FormatoReporte.TIPO_XLSX))
                 .andExpect(header().string("Content-Disposition",
@@ -301,7 +302,7 @@ class ReporteControllerTest {
 
     @Test
     void matriculaFueraDeAlcanceRespondeProhibido() throws Exception {
-        when(matricula.resumen(eq(FormatoReporte.PDF), any(), eq(2L), any()))
+        when(matricula.resumen(eq(FormatoReporte.PDF), any(), eq(2L), any(), any()))
                 .thenThrow(new ApiException(HttpStatus.FORBIDDEN, "No tiene permisos sobre esta institución."));
         when(matricula.club(eq(FormatoReporte.XLSX), eq(65L), any(), any()))
                 .thenThrow(new ApiException(HttpStatus.FORBIDDEN, "No tiene permisos sobre este club."));

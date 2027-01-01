@@ -141,7 +141,7 @@ class ReporteMatriculaServiceTest {
         conteos(7L, admin, 9, 2, 1, 0);
         conteos(9L, admin, 6, 1, 0, 3);
 
-        ArchivoReporte archivo = service.resumen(FormatoReporte.PDF, null, null, admin);
+        ArchivoReporte archivo = service.resumen(FormatoReporte.PDF, null, null, null, admin);
 
         DocumentoReporte documento = documento(generadorPdf);
         assertThat(documento.titulo()).isEqualTo("TIPI 3.0 · Reporte de matrícula y cupos");
@@ -192,7 +192,7 @@ class ReporteMatriculaServiceTest {
         when(clubService.listar(null, 8L, 2, null, 1, 100, admin)).thenReturn(pagina(List.of(
                 club(11L, "Robótica avanzada", 8L, ELOY, 10, 4, 6, EstadoClub.ACTIVO)), 1, 2));
 
-        service.resumen(FormatoReporte.XLSX, 2, 8L, admin);
+        service.resumen(FormatoReporte.XLSX, 2, 8L, null, admin);
 
         DocumentoReporte documento = documento(generadorXlsx);
         assertThat(documento.encabezado()).contains("Institución: " + ELOY);
@@ -226,7 +226,7 @@ class ReporteMatriculaServiceTest {
         when(clubService.listar(null, null, 2, null, 1, 100, admin)).thenReturn(pagina(List.of(
                 club(11L, "Robótica avanzada", 8L, ELOY, 10, 4, 6, EstadoClub.ACTIVO)), 1, 2));
 
-        service.resumen(FormatoReporte.PDF, null, null, admin);
+        service.resumen(FormatoReporte.PDF, null, null, null, admin);
 
         verify(inscripcionService, times(1)).contarPorClubYEstado(List.of(7L, 9L, 11L), admin);
         verify(cursoService, times(1)).listarDeClubes(List.of(7L, 9L, 11L), admin);
@@ -244,7 +244,7 @@ class ReporteMatriculaServiceTest {
         conteo(7L, admin, EstadoInscripcion.RETIRADA, 2);
         PeriodoAcademico periodo = periodoRepository.findById(2).orElseThrow();
 
-        List<ReporteMatriculaService.ClubMatricula> matricula = service.matricula(periodo, null, admin);
+        List<ReporteMatriculaService.ClubMatricula> matricula = service.matricula(periodo, null, null, admin);
 
         assertThat(matricula).extracting(m -> m.club().id()).containsExactly(7L, 9L);
         assertThat(matricula.get(0).conteos()).isEqualTo(Map.of(EstadoInscripcion.ACTIVA, 0L,
@@ -259,7 +259,7 @@ class ReporteMatriculaServiceTest {
     void responsableConInstitucionAjenaRecibeProhibidoSinConsultarNiAuditar() {
         UsuarioPrincipal responsable = usuario("RESP_INSTITUCIONAL", 8L);
 
-        assertThatThrownBy(() -> service.resumen(FormatoReporte.PDF, null, 2L, responsable))
+        assertThatThrownBy(() -> service.resumen(FormatoReporte.PDF, null, 2L, null, responsable))
                 .isInstanceOf(ApiException.class)
                 .extracting(e -> ((ApiException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
         verifyNoInteractions(clubService, cursoService, inscripcionService, auditoria, generadorPdf, generadorXlsx);
@@ -271,7 +271,7 @@ class ReporteMatriculaServiceTest {
         when(clubService.listar(null, null, 2, null, 0, 100, responsable)).thenReturn(pagina(List.of(
                 club(7L, "Robótica básica", 8L, ELOY, 10, 2, 8, EstadoClub.ACTIVO)), 0, 1));
 
-        ArchivoReporte archivo = service.resumen(FormatoReporte.XLSX, null, null, responsable);
+        ArchivoReporte archivo = service.resumen(FormatoReporte.XLSX, null, null, null, responsable);
 
         DocumentoReporte documento = documento(generadorXlsx);
         assertThat(documento.encabezado()).contains("Institución: " + ELOY);
@@ -287,7 +287,7 @@ class ReporteMatriculaServiceTest {
                 club(7L, "Robótica básica", 8L, ELOY, 10, 2, 8, EstadoClub.ACTIVO),
                 club(9L, "Programación creativa", 9L, ROLDOS, 20, 6, 14, EstadoClub.ACTIVO)), 0, 1));
 
-        ArchivoReporte archivo = service.resumen(FormatoReporte.PDF, null, null, docente);
+        ArchivoReporte archivo = service.resumen(FormatoReporte.PDF, null, null, null, docente);
 
         DocumentoReporte documento = documento(generadorPdf);
         assertThat(documento.encabezado()).contains("Institución: Clubes que coordina el docente");
@@ -304,11 +304,11 @@ class ReporteMatriculaServiceTest {
         when(periodoRepository.findByActivoTrue()).thenReturn(Optional.empty());
         when(periodoRepository.findById(99)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.resumen(FormatoReporte.PDF, null, null, admin))
+        assertThatThrownBy(() -> service.resumen(FormatoReporte.PDF, null, null, null, admin))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("No hay un período académico activo")
                 .extracting(e -> ((ApiException) e).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThatThrownBy(() -> service.resumen(FormatoReporte.PDF, 99, null, admin))
+        assertThatThrownBy(() -> service.resumen(FormatoReporte.PDF, 99, null, null, admin))
                 .isInstanceOf(ApiException.class)
                 .extracting(e -> ((ApiException) e).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         verifyNoInteractions(clubService, auditoria);
@@ -401,7 +401,7 @@ class ReporteMatriculaServiceTest {
                 club(7L, "Robótica básica", 8L, ELOY, 10, 2, 8, EstadoClub.ACTIVO)), 0, 1));
 
         service.club(FormatoReporte.PDF, 7L, null, admin);
-        service.resumen(FormatoReporte.XLSX, null, null, admin);
+        service.resumen(FormatoReporte.XLSX, null, null, null, admin);
 
         ArgumentCaptor<String> detalle = ArgumentCaptor.forClass(String.class);
         verify(auditoria, times(2)).registrar(eq("REPORTE_EXPORTADO"), eq("REPORTE"), any(), detalle.capture());

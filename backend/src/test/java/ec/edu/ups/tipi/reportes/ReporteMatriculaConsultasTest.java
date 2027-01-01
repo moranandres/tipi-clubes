@@ -145,7 +145,8 @@ class ReporteMatriculaConsultasTest {
                     new Caso("DOCENTE", docente, null, 1));
             for (Caso caso : casos) {
                 String etiqueta = caso.nombre() + " en el período con " + escenario.clubes.size() + " clubes";
-                List<ClubMatricula> actual = reporte.matricula(periodo, caso.institucionId(), caso.usuario());
+                List<ClubMatricula> actual = reporte.matricula(periodo, caso.institucionId(), null,
+                        caso.usuario());
                 List<ClubMatricula> anterior = caminoAnterior(periodo, caso.institucionId(), caso.usuario());
 
                 assertThat(actual).as(etiqueta).hasSize(caso.clubes());
@@ -154,9 +155,10 @@ class ReporteMatriculaConsultasTest {
                         .allSatisfy(m -> assertThat(m.conteos()).containsOnlyKeys(EstadoInscripcion.values()));
 
                 InstitucionReporte institucion = apoyo.institucion(caso.institucionId(), caso.usuario());
-                assertThat(reporte.documentoResumen(periodo.getNombre(), institucion, actual, caso.usuario(), AHORA))
+                assertThat(reporte.documentoResumen(periodo.getNombre(), institucion, null, actual,
+                        caso.usuario(), AHORA))
                         .as(etiqueta)
-                        .isEqualTo(reporte.documentoResumen(periodo.getNombre(), institucion, anterior,
+                        .isEqualTo(reporte.documentoResumen(periodo.getNombre(), institucion, null, anterior,
                                 caso.usuario(), AHORA));
             }
 
@@ -176,12 +178,12 @@ class ReporteMatriculaConsultasTest {
     @Test
     void elNumeroDeConsultasNoCreceConLosClubes() {
         Statistics estadisticas = estadisticas();
-        long conTres = consultas(estadisticas, () -> reporte.resumen(FormatoReporte.XLSX, periodoA.id, null, admin));
-        long conSeis = consultas(estadisticas, () -> reporte.resumen(FormatoReporte.XLSX, periodoB.id, null, admin));
+        long conTres = consultas(estadisticas, () -> reporte.resumen(FormatoReporte.XLSX, periodoA.id, null, null, admin));
+        long conSeis = consultas(estadisticas, () -> reporte.resumen(FormatoReporte.XLSX, periodoB.id, null, null, admin));
         long responsableConSeis = consultas(estadisticas,
-                () -> reporte.resumen(FormatoReporte.XLSX, periodoB.id, null, responsable));
+                () -> reporte.resumen(FormatoReporte.XLSX, periodoB.id, null, null, responsable));
         long docenteConSeis = consultas(estadisticas,
-                () -> reporte.resumen(FormatoReporte.XLSX, periodoB.id, null, docente));
+                () -> reporte.resumen(FormatoReporte.XLSX, periodoB.id, null, null, docente));
         System.out.println("B11 consultas del consolidado: ADMIN con 3 clubes=" + conTres + ", ADMIN con 6 clubes="
                 + conSeis + ", RESP_INSTITUCIONAL con 6 clubes=" + responsableConSeis
                 + ", DOCENTE con 6 clubes=" + docenteConSeis);
