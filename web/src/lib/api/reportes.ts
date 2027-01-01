@@ -78,6 +78,80 @@ function pedirMatricula(solicitud: SolicitudDeReporte, opciones: OpcionesDeDesca
         formato,
         periodoId: opcional(solicitud.periodo),
         institucionId: opcional(solicitud.institucion),
+        estadoClub: opcional(solicitud.estadoDeClub),
+      },
+    },
+  });
+}
+
+function pedirConsolidado(solicitud: SolicitudDeReporte, opciones: OpcionesDeDescarga) {
+  return api.GET("/api/reportes/consolidado", {
+    ...opciones,
+    params: {
+      query: {
+        formato: solicitud.formato,
+        periodoId: opcional(solicitud.periodo),
+        institucionId: opcional(solicitud.institucion),
+      },
+    },
+  });
+}
+
+function pedirInstituciones(solicitud: SolicitudDeReporte, opciones: OpcionesDeDescarga) {
+  return api.GET("/api/reportes/instituciones", {
+    ...opciones,
+    params: {
+      query: {
+        formato: solicitud.formato,
+        institucionId: opcional(solicitud.institucion),
+        estado: opcional(solicitud.estadoDeAdhesion),
+      },
+    },
+  });
+}
+
+function pedirParticipantes(solicitud: SolicitudDeReporte, opciones: OpcionesDeDescarga) {
+  return api.GET("/api/reportes/participantes", {
+    ...opciones,
+    params: {
+      query: {
+        formato: solicitud.formato,
+        periodoId: opcional(solicitud.periodo),
+        institucionId: opcional(solicitud.institucion),
+        clubId: opcional(solicitud.club),
+        estado: opcional(solicitud.estadoDeInscripcion),
+      },
+    },
+  });
+}
+
+function pedirEvidencias(solicitud: SolicitudDeReporte, opciones: OpcionesDeDescarga) {
+  return api.GET("/api/reportes/evidencias", {
+    ...opciones,
+    params: {
+      query: {
+        formato: solicitud.formato,
+        periodoId: opcional(solicitud.periodo),
+        institucionId: opcional(solicitud.institucion),
+        clubId: opcional(solicitud.club),
+        tipo: opcional(solicitud.tipoDeEvidencia),
+        estado: opcional(solicitud.estadoDeEvidencia),
+        desde: opcional(solicitud.desde),
+        hasta: opcional(solicitud.hasta),
+      },
+    },
+  });
+}
+
+function pedirResultados(solicitud: SolicitudDeReporte, opciones: OpcionesDeDescarga) {
+  return api.GET("/api/reportes/resultados", {
+    ...opciones,
+    params: {
+      query: {
+        formato: solicitud.formato,
+        periodoId: opcional(solicitud.periodo),
+        institucionId: opcional(solicitud.institucion),
+        clubId: opcional(solicitud.club),
       },
     },
   });
@@ -102,9 +176,14 @@ function pedirCertificados(solicitud: SolicitudDeReporte, opciones: OpcionesDeDe
 }
 
 const PEDIDOS: Record<Reporte, Pedido> = {
+  consolidado: pedirConsolidado,
+  instituciones: pedirInstituciones,
+  matricula: pedirMatricula,
+  participantes: pedirParticipantes,
   seguimiento: pedirSeguimiento,
   asistencia: pedirAsistencia,
-  matricula: pedirMatricula,
+  evidencias: pedirEvidencias,
+  resultados: pedirResultados,
   certificados: pedirCertificados,
 };
 

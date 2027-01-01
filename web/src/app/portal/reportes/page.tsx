@@ -179,8 +179,9 @@ export default function PaginaReportes({ searchParams }: PageProps<"/portal/repo
     <div className="mx-auto w-full max-w-[78rem] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
       <h1 className="text-3xl font-medium tracking-tight">Reportes</h1>
       <p className="mt-3 max-w-[70ch] text-tenue">
-        Descarga en PDF u hoja de cálculo el seguimiento, la asistencia, la matrícula y los certificados. Cada archivo
-        respeta tu alcance: solo incluye las instituciones, los clubes y los datos de estudiantes que tu rol puede ver.
+        Descarga en PDF u hoja de cálculo el informe general del proyecto o el detalle de sus instituciones, clubes,
+        participantes, actividades, evidencias, resultados y certificados. Cada archivo respeta tu alcance: solo incluye
+        las instituciones, los clubes y los datos de estudiantes que tu rol puede ver.
       </p>
       <ProveedorDeBusqueda>
         <Filtros parametros={searchParams} />

@@ -8,6 +8,7 @@ import {
   PARAMETRO_DE_DESCARGA,
   TITULOS_DE_REPORTE,
   idDeTarjeta,
+  nombreParaDescargar,
   rutaDeDescarga,
   rutaDeReportes,
   type AvisoDeReporte,
@@ -21,7 +22,8 @@ type Props = {
   descripcion: string;
   filtros: FiltrosCompartidos;
   aviso: AvisoDeReporte | null;
-  children: ReactNode;
+  ancha?: boolean;
+  children?: ReactNode;
 };
 
 const ESTADO_SOLO_CON_CLUB = "[&:has(select[name=club]>option:first-child:checked)_[data-solo-con-club]]:hidden";
@@ -30,7 +32,7 @@ function CampoOculto({ nombre, valor }: { nombre: string; valor: string | number
   return valor === null ? null : <input type="hidden" name={nombre} value={valor} />;
 }
 
-export function TarjetaDeReporte({ reporte, descripcion, filtros, aviso, children }: Props) {
+export function TarjetaDeReporte({ reporte, descripcion, filtros, aviso, ancha = false, children }: Props) {
   const id = idDeTarjeta(reporte);
   const idTitulo = `${id}-titulo`;
   const titulo = TITULOS_DE_REPORTE[reporte];
@@ -39,12 +41,14 @@ export function TarjetaDeReporte({ reporte, descripcion, filtros, aviso, childre
     <section
       id={id}
       aria-labelledby={idTitulo}
-      className="flex min-w-0 scroll-mt-24 flex-col rounded-pieza border border-linea p-5 sm:p-6"
+      className={`flex min-w-0 scroll-mt-24 flex-col rounded-pieza border border-linea p-5 sm:p-6 ${ancha ? "lg:col-span-2" : ""}`}
     >
-      <h2 id={idTitulo} className="text-lg font-medium text-balance">
+      <h3 id={idTitulo} className="text-lg font-medium text-balance">
         {titulo}
-      </h2>
-      <p className="mt-1.5 max-w-[60ch] text-[0.9375rem] text-tenue">{descripcion}</p>
+      </h3>
+      <p className={`mt-1.5 text-[0.9375rem] text-pretty text-tenue ${ancha ? "max-w-[75ch]" : "max-w-[60ch]"}`}>
+        {descripcion}
+      </p>
       {aviso ? (
         <AvisoDeResultado tono="error" className="mt-4">
           {MENSAJES_DE_AVISO[aviso]}{" "}
@@ -68,8 +72,19 @@ export function TarjetaDeReporte({ reporte, descripcion, filtros, aviso, childre
         <CampoOculto nombre="desde" valor={filtros.desde} />
         <CampoOculto nombre="hasta" valor={filtros.hasta} />
         <input type="hidden" name={PARAMETRO_DE_DESCARGA} value="1" />
-        {children}
-        <SelectorDeFormato />
+        {ancha ? (
+          <>
+            <div className="grid gap-3 lg:grid-cols-3 lg:gap-x-6">{children}</div>
+            <div className="lg:max-w-[28rem]">
+              <SelectorDeFormato />
+            </div>
+          </>
+        ) : (
+          <>
+            {children}
+            <SelectorDeFormato />
+          </>
+        )}
         <div className="mt-auto pt-4">
           <button
             type="submit"
@@ -77,7 +92,7 @@ export function TarjetaDeReporte({ reporte, descripcion, filtros, aviso, childre
           >
             <Download aria-hidden="true" size={18} />
             Descargar
-            <span className="sr-only"> el reporte de {titulo.toLowerCase()}</span>
+            <span className="sr-only"> {nombreParaDescargar(reporte)}</span>
           </button>
         </div>
       </form>

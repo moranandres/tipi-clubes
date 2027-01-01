@@ -13,6 +13,7 @@
     "nocturno": "node apoyo/jornada.ts nocturno",
     "produccion": "node apoyo/jornada.ts produccion",
     "defectos": "playwright test --config playwright.defectos.config.ts",
+    "funciones": "playwright test --config playwright.funciones.config.ts",
     "listar": "playwright test --list --reporter=list",
     "tipos": "tsc --noEmit"
   },
