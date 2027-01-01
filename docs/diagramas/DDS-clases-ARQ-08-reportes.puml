@@ -12,7 +12,7 @@ class ReporteController <<controlador>> {
   +asistencia(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
   +asistenciaClub(clubId: Long,\n      formato: FormatoReporte, cursoId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
   +certificados(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, tipo: TipoCertificado,\n      estado: EstadoCertificado,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
-  +matricula(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +matricula(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      estadoClub: EstadoClub,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
   +nominaClub(clubId: Long,\n      formato: FormatoReporte,\n      estado: EstadoInscripcion,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
   +seguimiento(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
   +seguimientoClub(clubId: Long,\n      formato: FormatoReporte, desde: LocalDate,\n      hasta: LocalDate, usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
@@ -27,21 +27,26 @@ class ReporteAsistenciaService <<servicio>> {
 }
 class ReporteMatriculaService <<servicio>> {
   +club(formato: FormatoReporte, clubId: Long,\n      estado: EstadoInscripcion,\n      usuario: UsuarioPrincipal): ArchivoReporte
-  +resumen(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal): ArchivoReporte
+  +resumen(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      estadoClub: EstadoClub,\n      usuario: UsuarioPrincipal): ArchivoReporte
 }
 class ReporteCertificadosService <<servicio>> {
   +generar(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, tipo: TipoCertificado,\n      estado: EstadoCertificado,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal): ArchivoReporte
 }
 class ApoyoReportes <<componente>> {
+  +collator(): Collator
+  +datosAl(ahora: LocalDateTime): String
   +etiqueta(valor: Enum<?>): String
   +fila(valores: Object[]): List<Object>
   +generado(usuario: UsuarioPrincipal,\n      ahora: LocalDateTime): String
   +generar(documento: DocumentoReporte,\n      formato: FormatoReporte): byte[]
   +institucion(r: ResumenSeguimientoResponse,\n      institucionId: Long,\n      usuario: UsuarioPrincipal): InstitucionReporte
   +institucion(institucionFiltrada: Long,\n      usuario: UsuarioPrincipal): InstitucionReporte
+  +institucionDeLaCuenta(institucionFiltrada: Long,\n      usuario: UsuarioPrincipal): InstitucionReporte
+  +rango(desde: LocalDate, hasta: LocalDate): String
   +slug(valor: String): String
   +texto(valor: String): String
   +todas(consulta: IntFunction<PaginaResponse<T>>): List<T>
+  +verificarRango(desde: LocalDate,\n      hasta: LocalDate): void
 }
 class GeneradorPdfReporte <<componente>> {
   +generar(documento: DocumentoReporte): byte[]
@@ -62,6 +67,7 @@ class InscripcionService <<ARQ-05>>
 class AsistenciaService <<ARQ-06>>
 class SeguimientoService <<ARQ-06>>
 class CertificadoService <<ARQ-07>>
+class AmbitoReportes <<ARQ-08>>
 class AuditoriaService <<ARQ-10>>
 
 ReporteController --> ReporteSeguimientoService
@@ -87,9 +93,7 @@ ReporteMatriculaService --> AlcanceInstitucional
 ReporteMatriculaService --> ApoyoReportes
 ReporteMatriculaService --> AuditoriaService
 ReporteCertificadosService --> CertificadoService
-ReporteCertificadosService --> ClubService
-ReporteCertificadosService --> PeriodoRepository
-ReporteCertificadosService --> AlcanceInstitucional
+ReporteCertificadosService --> AmbitoReportes
 ReporteCertificadosService --> ApoyoReportes
 ReporteCertificadosService --> AuditoriaService
 ApoyoReportes --> InstitucionRepository

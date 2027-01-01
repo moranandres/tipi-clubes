@@ -1,0 +1,91 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-08: reportes consolidados
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class ReporteConsolidadoController <<controlador>> {
+  +consolidado(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +evidencias(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, tipo: TipoEvidencia,\n      estado: EstadoEvidencia, desde: LocalDate,\n      hasta: LocalDate, usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +instituciones(formato: FormatoReporte,\n      institucionId: Long, estado: EstadoAdhesion,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +participantes(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, estado: EstadoInscripcion,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +resultados(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+}
+class ReporteInstitucionesService <<servicio>> {
+  +generar(formato: FormatoReporte,\n      institucionId: Long, estado: EstadoAdhesion,\n      usuario: UsuarioPrincipal)\n      : ArchivoReporte
+}
+class ReporteParticipantesService <<servicio>> {
+  +generar(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, estado: EstadoInscripcion,\n      usuario: UsuarioPrincipal)\n      : ArchivoReporte
+}
+class ReporteEvidenciasService <<servicio>> {
+  +generar(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, tipo: TipoEvidencia,\n      estado: EstadoEvidencia, desde: LocalDate,\n      hasta: LocalDate, usuario: UsuarioPrincipal)\n      : ArchivoReporte
+}
+class ReporteResultadosService <<servicio>> {
+  +generar(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, usuario: UsuarioPrincipal)\n      : ArchivoReporte
+}
+class ReporteConsolidadoService <<servicio>> {
+  +generar(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal)\n      : ArchivoReporte
+}
+class AmbitoReportes <<componente>> {
+  +resolver(periodoId: Integer, institucionId: Long,\n      clubId: Long, usuario: UsuarioPrincipal): Ambito
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class UsuarioRepository <<ARQ-02>>
+class InstitucionService <<ARQ-03>>
+class PeriodoRepository <<ARQ-03>>
+class ClubService <<ARQ-04>>
+class InscripcionService <<ARQ-05>>
+class AsistenciaService <<ARQ-06>>
+class EvidenciaService <<ARQ-06>>
+class ProyectoService <<ARQ-06>>
+class ResultadosService <<ARQ-06>>
+class SeguimientoService <<ARQ-06>>
+class ApoyoReportes <<ARQ-08>>
+class AuditoriaService <<ARQ-10>>
+
+ReporteConsolidadoController --> ReporteInstitucionesService
+ReporteConsolidadoController --> ReporteParticipantesService
+ReporteConsolidadoController --> ReporteEvidenciasService
+ReporteConsolidadoController --> ReporteResultadosService
+ReporteConsolidadoController --> ReporteConsolidadoService
+ReporteInstitucionesService --> InstitucionService
+ReporteInstitucionesService --> UsuarioRepository
+ReporteInstitucionesService --> ApoyoReportes
+ReporteInstitucionesService --> AuditoriaService
+ReporteParticipantesService --> AmbitoReportes
+ReporteParticipantesService --> InscripcionService
+ReporteParticipantesService --> ApoyoReportes
+ReporteParticipantesService --> AuditoriaService
+ReporteEvidenciasService --> AmbitoReportes
+ReporteEvidenciasService --> EvidenciaService
+ReporteEvidenciasService --> AlcanceInstitucional
+ReporteEvidenciasService --> ApoyoReportes
+ReporteEvidenciasService --> AuditoriaService
+ReporteResultadosService --> AmbitoReportes
+ReporteResultadosService --> ResultadosService
+ReporteResultadosService --> ProyectoService
+ReporteResultadosService --> ApoyoReportes
+ReporteResultadosService --> AuditoriaService
+ReporteConsolidadoService --> AmbitoReportes
+ReporteConsolidadoService --> ReporteInstitucionesService
+ReporteConsolidadoService --> InscripcionService
+ReporteConsolidadoService --> SeguimientoService
+ReporteConsolidadoService --> AsistenciaService
+ReporteConsolidadoService --> ResultadosService
+ReporteConsolidadoService --> EvidenciaService
+ReporteConsolidadoService --> ApoyoReportes
+ReporteConsolidadoService --> AuditoriaService
+AmbitoReportes --> ClubService
+AmbitoReportes --> PeriodoRepository
+AmbitoReportes --> AlcanceInstitucional
+AmbitoReportes --> ApoyoReportes
+
+legend bottom
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

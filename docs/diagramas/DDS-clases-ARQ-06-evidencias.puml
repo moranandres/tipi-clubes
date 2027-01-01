@@ -23,6 +23,7 @@ class EvidenciaService <<servicio>> {
   +deActividad(actividadId: Long, usuario: UsuarioPrincipal)\n      : EvidenciasActividadResponse
   +descargar(id: Long, usuario: UsuarioPrincipal)\n      : DocumentoDescarga
   +listar(institucionId: Long, clubId: Long,\n      actividadId: Long, estudianteId: Long,\n      tipo: TipoEvidencia, estado: EstadoEvidencia,\n      desde: LocalDate, hasta: LocalDate, pagina: int,\n      tamano: int, usuario: UsuarioPrincipal)\n      : PaginaResponse<EvidenciaResponse>
+  +listarDeClubes(clubIds: Collection<Long>,\n      tipo: TipoEvidencia, estado: EstadoEvidencia,\n      desde: LocalDate, hasta: LocalDate,\n      usuario: UsuarioPrincipal)\n      : List<EvidenciaReporteResponse>
   +obtener(id: Long, usuario: UsuarioPrincipal): EvidenciaResponse
   +registrar(actividadId: Long,\n      request: EvidenciaCrearRequest,\n      archivo: MultipartFile, usuario: UsuarioPrincipal)\n      : EvidenciaResponse
   +resumen(periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal): ResumenEvidenciasResponse
@@ -32,6 +33,7 @@ interface EvidenciaRepository <<repositorio>> {
   +bloquearActividad(actividadId: Long): Optional<Long>
   +conAutorizacionDeImagen(estudianteIds: Collection<Long>): List<Long>
   +countByActividadIdAndEstado(actividadId: Long,\n      estado: EstadoEvidencia): long
+  +deClubes(clubIds: Collection<Long>, institucionId: Long,\n      docenteId: Long, tipos: Collection<TipoEvidencia>,\n      estado: EstadoEvidencia, desde: LocalDate,\n      hasta: LocalDate): List<EvidenciaReporteResponse>
   +findByActividadIdOrderByEstadoAscFechaEvidenciaDescIdDesc(actividadId: Long)\n      : List<Evidencia>
   +findFirstByActividadIdAndEstadoAndArchivoHash(actividadId: Long,\n      estado: EstadoEvidencia, archivoHash: String)\n      : Optional<Evidencia>
   +findFirstByActividadIdAndEstadoAndUrl(actividadId: Long,\n      estado: EstadoEvidencia, url: String): Optional<Evidencia>

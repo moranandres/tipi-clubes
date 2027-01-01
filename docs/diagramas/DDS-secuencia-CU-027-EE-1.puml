@@ -14,7 +14,7 @@ database "PostgreSQL (ARQ-11)" as BD
 
 A -> P : elige el reporte, el\nperíodo y el formato
 P -> ReporteController : GET /api/reportes\n/matricula
-ReporteController -> ReporteMatriculaService : resumen(formato, periodoId,\ninstitucionId, usuario)
+ReporteController -> ReporteMatriculaService : resumen(formato, periodoId,\ninstitucionId, estadoClub, usuario)
 ReporteMatriculaService -> ClubService : listar(filtros,\npagina, tamano, usuario)
 ClubService -> BD : SELECT en clubes, según\nel alcance del usuario
 note over ReporteMatriculaService : Suma los integrantes con InscripcionService\ny los cursos con CursoService.
