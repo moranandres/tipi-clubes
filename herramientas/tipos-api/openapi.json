@@ -444,6 +444,112 @@
         ],
         "type": "object"
       },
+      "AsignacionRecursoRequest": {
+        "properties": {
+          "cantidad": {
+            "format": "int32",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "clubId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "fechaEntrega": {
+            "format": "date",
+            "type": "string"
+          },
+          "institucionId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "recursoId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cantidad",
+          "institucionId",
+          "recursoId"
+        ],
+        "type": "object"
+      },
+      "AsignacionRecursoResponse": {
+        "properties": {
+          "cantidad": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "clubEstado": {
+            "enum": [
+              "PLANIFICADO",
+              "ACTIVO",
+              "SUSPENDIDO",
+              "CERRADO"
+            ],
+            "type": "string"
+          },
+          "clubId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "clubNombre": {
+            "type": "string"
+          },
+          "fechaDevolucion": {
+            "format": "date",
+            "type": "string"
+          },
+          "fechaEntrega": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "institucionId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "institucionNombre": {
+            "type": "string"
+          },
+          "novedadDevolucion": {
+            "type": "string"
+          },
+          "recursoCodigo": {
+            "type": "string"
+          },
+          "recursoEstado": {
+            "enum": [
+              "OPERATIVO",
+              "EN_MANTENIMIENTO",
+              "DE_BAJA"
+            ],
+            "type": "string"
+          },
+          "recursoId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "recursoNombre": {
+            "type": "string"
+          },
+          "recursoTipo": {
+            "enum": [
+              "KIT_ROBOTICA",
+              "ROBOT",
+              "SENSOR",
+              "COMPUTADORA",
+              "OTRO"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AsistenciaMinimaResponse": {
         "allOf": [
           {
@@ -3161,6 +3267,20 @@
         },
         "type": "object"
       },
+      "DevolucionRecursoRequest": {
+        "properties": {
+          "fechaDevolucion": {
+            "format": "date",
+            "type": "string"
+          },
+          "novedad": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DocenteActualizarRequest": {
         "properties": {
           "apellidos": {
@@ -5554,6 +5674,33 @@
         },
         "type": "object"
       },
+      "PaginaResponseAsignacionRecursoResponse": {
+        "properties": {
+          "contenido": {
+            "items": {
+              "$ref": "#/components/schemas/AsignacionRecursoResponse"
+            },
+            "type": "array"
+          },
+          "pagina": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tamano": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElementos": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPaginas": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PaginaResponseAsistenciaVista": {
         "properties": {
           "contenido": {
@@ -6006,6 +6153,33 @@
           "contenido": {
             "items": {
               "$ref": "#/components/schemas/ProyectoResponse"
+            },
+            "type": "array"
+          },
+          "pagina": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tamano": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElementos": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPaginas": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PaginaResponseRecursoResponse": {
+        "properties": {
+          "contenido": {
+            "items": {
+              "$ref": "#/components/schemas/RecursoResponse"
             },
             "type": "array"
           },
@@ -7306,6 +7480,133 @@
         "required": [
           "identificador"
         ],
+        "type": "object"
+      },
+      "RecursoEstadoRequest": {
+        "properties": {
+          "estado": {
+            "enum": [
+              "OPERATIVO",
+              "EN_MANTENIMIENTO",
+              "DE_BAJA"
+            ],
+            "type": "string"
+          },
+          "novedad": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "estado"
+        ],
+        "type": "object"
+      },
+      "RecursoRequest": {
+        "properties": {
+          "cantidadTotal": {
+            "format": "int32",
+            "maximum": 9999,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "codigo": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": "string"
+          },
+          "descripcion": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          },
+          "nombre": {
+            "maxLength": 150,
+            "minLength": 0,
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "KIT_ROBOTICA",
+              "ROBOT",
+              "SENSOR",
+              "COMPUTADORA",
+              "OTRO"
+            ],
+            "type": "string"
+          },
+          "ubicacion": {
+            "maxLength": 150,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "cantidadTotal",
+          "codigo",
+          "nombre",
+          "tipo",
+          "ubicacion"
+        ],
+        "type": "object"
+      },
+      "RecursoResponse": {
+        "properties": {
+          "asignadas": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "cantidadTotal": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "disponibles": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "estado": {
+            "enum": [
+              "OPERATIVO",
+              "EN_MANTENIMIENTO",
+              "DE_BAJA"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "noDisponibles": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "novedad": {
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "KIT_ROBOTICA",
+              "ROBOT",
+              "SENSOR",
+              "COMPUTADORA",
+              "OTRO"
+            ],
+            "type": "string"
+          },
+          "ubicacion": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "RegistroAsistenciaRequest": {
@@ -9479,6 +9780,189 @@
         "summary": "Historial de reprogramaciones de una actividad",
         "tags": [
           "Actividades"
+        ]
+      }
+    },
+    "/api/asignaciones-recursos": {
+      "get": {
+        "operationId": "asignacionRecursoListar",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "recursoId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "institucionId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "clubId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tipo",
+            "required": false,
+            "schema": {
+              "enum": [
+                "KIT_ROBOTICA",
+                "ROBOT",
+                "SENSOR",
+                "COMPUTADORA",
+                "OTRO"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: solo vigentes; false: solo devueltas; si se omite, todas",
+            "in": "query",
+            "name": "vigentes",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tamano",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaResponseAsignacionRecursoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Asignaciones de recursos del alcance del usuario, paginadas",
+        "tags": [
+          "Asignaciones de recursos"
+        ]
+      },
+      "post": {
+        "operationId": "asignacionRecursoAsignar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AsignacionRecursoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsignacionRecursoResponse"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URL del recurso creado",
+                "schema": {
+                  "format": "uri",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Asigna unidades de un recurso a una institución o a uno de sus clubes",
+        "tags": [
+          "Asignaciones de recursos"
+        ]
+      }
+    },
+    "/api/asignaciones-recursos/{id}/devolucion": {
+      "patch": {
+        "operationId": "asignacionRecursoDevolver",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevolucionRecursoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsignacionRecursoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Registra la devolución de todas las unidades de una asignación",
+        "tags": [
+          "Asignaciones de recursos"
         ]
       }
     },
@@ -15655,6 +16139,252 @@
         ]
       }
     },
+    "/api/recursos": {
+      "get": {
+        "operationId": "recursoListar",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tipo",
+            "required": false,
+            "schema": {
+              "enum": [
+                "KIT_ROBOTICA",
+                "ROBOT",
+                "SENSOR",
+                "COMPUTADORA",
+                "OTRO"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "enum": [
+                "OPERATIVO",
+                "EN_MANTENIMIENTO",
+                "DE_BAJA"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tamano",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaResponseRecursoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Inventario paginado de recursos con sus unidades asignadas, disponibles y no disponibles",
+        "tags": [
+          "Recursos tecnológicos"
+        ]
+      },
+      "post": {
+        "operationId": "recursoCrear",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecursoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecursoResponse"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URL del recurso creado",
+                "schema": {
+                  "format": "uri",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Registra un recurso en estado operativo",
+        "tags": [
+          "Recursos tecnológicos"
+        ]
+      }
+    },
+    "/api/recursos/{id}": {
+      "get": {
+        "operationId": "recursoObtener",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecursoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Detalle de un recurso",
+        "tags": [
+          "Recursos tecnológicos"
+        ]
+      },
+      "put": {
+        "operationId": "recursoActualizar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecursoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecursoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Actualiza los datos de un recurso",
+        "tags": [
+          "Recursos tecnológicos"
+        ]
+      }
+    },
+    "/api/recursos/{id}/estado": {
+      "patch": {
+        "operationId": "recursoCambiarEstado",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecursoEstadoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecursoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Cambia el estado de un recurso; exige la novedad al pasar a mantenimiento o dar de baja",
+        "tags": [
+          "Recursos tecnológicos"
+        ]
+      }
+    },
     "/api/reportes/asistencia": {
       "get": {
         "operationId": "reporteAsistencia",
@@ -16428,6 +17158,100 @@
           }
         },
         "summary": "Exporta las cantidades de participantes por nivel educativo, institución y club, sin datos de estudiantes",
+        "tags": [
+          "Reportes"
+        ]
+      }
+    },
+    "/api/reportes/recursos": {
+      "get": {
+        "operationId": "reporteConsolidadoRecursos",
+        "parameters": [
+          {
+            "description": "Formato del archivo",
+            "in": "query",
+            "name": "formato",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PDF",
+                "XLSX"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "institucionId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "clubId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tipo de recurso; si se omite, todos",
+            "in": "query",
+            "name": "tipo",
+            "required": false,
+            "schema": {
+              "enum": [
+                "KIT_ROBOTICA",
+                "ROBOT",
+                "SENSOR",
+                "COMPUTADORA",
+                "OTRO"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Estado del recurso; si se omite, todos",
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "enum": [
+                "OPERATIVO",
+                "EN_MANTENIMIENTO",
+                "DE_BAJA"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Reporte de recursos tecnológicos en PDF u hoja de cálculo"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Exporta la situación actual de los recursos tecnológicos: inventario, asignaciones y devoluciones, con los datos que el rol puede ver",
         "tags": [
           "Reportes"
         ]
@@ -18163,6 +18987,10 @@
       "name": "Actividades"
     },
     {
+      "description": "Entrega de recursos tecnológicos a instituciones y clubes, y su devolución",
+      "name": "Asignaciones de recursos"
+    },
+    {
       "description": "Planilla de asistencia por sesión, correcciones y resumen por club",
       "name": "Asistencia"
     },
@@ -18265,6 +19093,10 @@
     {
       "description": "Solicitud del enlace de recuperación y restablecimiento sin iniciar sesión",
       "name": "Recuperación de contraseña"
+    },
+    {
+      "description": "Inventario de los recursos tecnológicos del proyecto",
+      "name": "Recursos tecnológicos"
     },
     {
       "description": "Exportación de reportes a PDF y hoja de cálculo",
