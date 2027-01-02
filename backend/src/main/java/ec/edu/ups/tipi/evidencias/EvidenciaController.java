@@ -1,8 +1,8 @@
 package ec.edu.ups.tipi.evidencias;
 
+import ec.edu.ups.tipi.almacenamiento.DocumentoDescarga;
 import ec.edu.ups.tipi.common.PaginaResponse;
 import ec.edu.ups.tipi.common.Respuestas;
-import ec.edu.ups.tipi.estudiantes.dto.DocumentoDescarga;
 import ec.edu.ups.tipi.evidencias.dto.EvidenciaActualizarRequest;
 import ec.edu.ups.tipi.evidencias.dto.EvidenciaCrearRequest;
 import ec.edu.ups.tipi.evidencias.dto.EvidenciaResponse;
