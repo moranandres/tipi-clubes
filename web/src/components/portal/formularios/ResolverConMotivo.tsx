@@ -4,7 +4,7 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Boton } from "@/components/ui/Boton";
 import { CampoTextoLargo } from "@/components/ui/CampoTextoLargo";
 import type { VarianteBoton } from "@/components/ui/estilos-boton";
-import type { ResultadoDeAccion } from "@/lib/acciones/resultado";
+import type { AccionCorrecta, ResultadoDeAccion } from "@/lib/acciones/resultado";
 import { LIMITES_DE_SOLICITUD, errorDeMotivo } from "@/lib/portal/reglas-solicitudes";
 import { enfocarPrimerInvalido, useAlOcultar, useEnfoque, useEnvio } from "./ganchos";
 import { ZonaDeAviso } from "./ZonaDeAviso";
@@ -12,7 +12,7 @@ import { ZonaDeAviso } from "./ZonaDeAviso";
 type Props = {
   titulo: string;
   descripcion: ReactNode;
-  etiqueta: string;
+  etiqueta: ReactNode;
   confirmar: string;
   textoCargando: string;
   icono?: ReactNode;
@@ -21,6 +21,9 @@ type Props = {
   maximo?: number;
   detalle?: ReactNode;
   destino?: string;
+  compacto?: boolean;
+  ayuda?: string;
+  alResolver?: (resultado: AccionCorrecta) => void;
   resolver: (motivo: string) => Promise<ResultadoDeAccion>;
 };
 
@@ -36,6 +39,9 @@ export function ResolverConMotivo({
   maximo = LIMITES_DE_SOLICITUD.motivoMaximo,
   detalle,
   destino,
+  compacto = false,
+  ayuda,
+  alResolver,
   resolver,
 }: Props) {
   const idTitulo = useId();
@@ -87,6 +93,11 @@ export function ResolverConMotivo({
             navegar(resultado.destino ?? destino);
             return;
           }
+          if (alResolver) {
+            restablecer();
+            alResolver(resultado);
+            return;
+          }
           cerrar();
           avisar("exito", resultado.mensaje, resultado.avisos);
           return;
@@ -103,11 +114,21 @@ export function ResolverConMotivo({
   const longitud = motivo.trim().length;
 
   return (
-    <section ref={contenedor} aria-labelledby={idTitulo} className="rounded-pieza border border-linea p-5">
-      <h2 id={idTitulo} className="text-lg font-medium">
-        {titulo}
-      </h2>
-      <p className="mt-2 text-[0.9375rem] text-tenue">{descripcion}</p>
+    <section
+      ref={contenedor}
+      role={compacto ? "group" : undefined}
+      aria-label={compacto ? titulo : undefined}
+      aria-labelledby={compacto ? undefined : idTitulo}
+      className={compacto ? `min-w-0 ${abierto ? "w-full" : ""}` : "rounded-pieza border border-linea p-5"}
+    >
+      {compacto ? null : (
+        <h2 id={idTitulo} className="text-lg font-medium">
+          {titulo}
+        </h2>
+      )}
+      {compacto && !abierto ? null : (
+        <p className={`text-[0.9375rem] text-tenue ${compacto ? "" : "mt-2"}`}>{descripcion}</p>
+      )}
       {abierto ? (
         <form method="post" ref={formulario} onSubmit={alEnviar} noValidate className="mt-4">
           {detalle ? <div className="mb-4">{detalle}</div> : null}
@@ -119,7 +140,7 @@ export function ResolverConMotivo({
             maxLength={maximo}
             value={motivo}
             error={error}
-            ayuda={`${longitud} de ${maximo} caracteres, mínimo ${minimo}. Queda guardado en este registro.`}
+            ayuda={ayuda ?? `${longitud} de ${maximo} caracteres, mínimo ${minimo}. Queda guardado en este registro.`}
             onChange={(evento) => {
               setMotivo(evento.target.value);
               setError(undefined);
@@ -147,12 +168,20 @@ export function ResolverConMotivo({
           </div>
         </form>
       ) : (
-        <Boton avisoSinJavaScript data-abrir="" variante={variante} textoCargando="" className="mt-4 w-full" onClick={abrir}>
+        <Boton
+          avisoSinJavaScript={!compacto}
+          data-abrir=""
+          variante={variante}
+          tamano={compacto ? "compacto" : "normal"}
+          textoCargando=""
+          className={compacto ? "sin-js:hidden" : "mt-4 w-full"}
+          onClick={abrir}
+        >
           {icono}
           {etiqueta}
         </Boton>
       )}
-      <ZonaDeAviso aviso={aviso} className="mt-3" />
+      {compacto && !aviso ? null : <ZonaDeAviso aviso={aviso} className="mt-3" />}
     </section>
   );
 }
