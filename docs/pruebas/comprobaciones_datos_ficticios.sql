@@ -156,6 +156,9 @@ UNION ALL SELECT 'asistencia_correcciones', x.id, 'corregido_por', x.corregido_p
 UNION ALL SELECT 'evidencias', x.id, 'registrado_por o retirada_por', x.registrado_por FROM evidencias x
     WHERE x.id NOT IN (SELECT id FROM fic_evidencia)
       AND (x.registrado_por IN (SELECT id FROM u) OR x.retirada_por IN (SELECT id FROM u))
+UNION ALL SELECT 'institucion_documentos_adhesion', x.id, 'registrado_por o retirado_por', x.registrado_por FROM institucion_documentos_adhesion x
+    WHERE x.institucion_id NOT IN (SELECT id FROM fic_institucion)
+      AND (x.registrado_por IN (SELECT id FROM u) OR x.retirado_por IN (SELECT id FROM u))
 UNION ALL SELECT 'proyectos', x.id, 'creado_por, finalizado_por o cancelado_por', x.creado_por FROM proyectos x
     WHERE x.id NOT IN (SELECT id FROM fic_proyecto)
       AND (x.creado_por IN (SELECT id FROM u) OR x.finalizado_por IN (SELECT id FROM u) OR x.cancelado_por IN (SELECT id FROM u))
@@ -266,6 +269,8 @@ UNION ALL
 SELECT 40 AS orden, 'respaldos' AS tabla, count(*) FILTER (WHERE false) AS ficticias, count(*) FILTER (WHERE NOT (false)) AS reales FROM respaldos
 UNION ALL
 SELECT 41 AS orden, 'roles' AS tabla, count(*) FILTER (WHERE false) AS ficticias, count(*) FILTER (WHERE NOT (false)) AS reales FROM roles
+UNION ALL
+SELECT 42 AS orden, 'institucion_documentos_adhesion' AS tabla, count(*) FILTER (WHERE institucion_id IN (SELECT id FROM fic_institucion)) AS ficticias, count(*) FILTER (WHERE NOT (institucion_id IN (SELECT id FROM fic_institucion))) AS reales FROM institucion_documentos_adhesion
 ) t
 ORDER BY orden;
 
@@ -338,6 +343,10 @@ FROM (
     SELECT 'certificados', ce.id, ce.archivo_ruta, ce.archivo_hash
     FROM certificados ce
     WHERE ce.id IN (SELECT id FROM fic_certificado) AND ce.archivo_ruta IS NOT NULL AND ce.archivo_eliminado_en IS NULL
+    UNION ALL
+    SELECT 'institucion_documentos_adhesion', da.id, da.archivo_ruta, da.archivo_hash
+    FROM institucion_documentos_adhesion da
+    WHERE da.institucion_id IN (SELECT id FROM fic_institucion) AND da.archivo_ruta IS NOT NULL
 ) x
 ORDER BY x.tabla, x.id;
 
