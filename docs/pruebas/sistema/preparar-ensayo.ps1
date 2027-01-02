@@ -39,7 +39,7 @@ $Etiqueta = 'v1.3.0'
 $Version = '1.3.0'
 $Commit = '8c4b723056cae061f5bb872b1f41582d7f5336bc'
 $VersionImagenes = $Commit.Substring(0, 7)
-$VersionFlyway = '28'
+$VersionFlyway = ''
 $Base = 'tipi_ensayo'
 $UsuarioBase = 'tipi'
 $Sitio = "localhost:$PuertoHttps"
@@ -176,6 +176,19 @@ function Set-VersionPedida {
     $script:Version = $VersionPedida
     $script:Commit = $completo
     $script:VersionImagenes = $completo.Substring(0, 7)
+}
+
+function Get-VersionFlywayDelCommit {
+    param([string]$Repositorio, [string]$CommitDeLaVersion)
+    $anterior = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $archivos = @(& git -C $Repositorio ls-tree -r --name-only $CommitDeLaVersion -- backend/src/main/resources/db/migration 2>$null)
+    $ErrorActionPreference = $anterior
+    $numeros = @($archivos | Where-Object { $_ -match '/V(\d+)__[^/]+\.sql$' } | ForEach-Object { [int]$Matches[1] })
+    if ($numeros.Count -eq 0) {
+        Stop-Ensayo -Codigo 2 -Lineas @("No se pudieron leer las migraciones del commit $CommitDeLaVersion. Ejecute git fetch --tags origin y vuelva a intentarlo.")
+    }
+    return "$(($numeros | Measure-Object -Maximum).Maximum)"
 }
 
 function Get-VersionMontada {
@@ -739,6 +752,9 @@ try {
     Set-VersionPedida
     if ($Modo -ne 'montar') {
         Set-VersionMontada
+    }
+    if ($Modo -ne 'retirar') {
+        $VersionFlyway = Get-VersionFlywayDelCommit -Repositorio $RaizRepositorio -CommitDeLaVersion $Commit
     }
     switch ($Modo) {
         'montar' { Install-Ensayo }
