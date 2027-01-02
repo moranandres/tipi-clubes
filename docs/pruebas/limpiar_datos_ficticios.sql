@@ -35,7 +35,7 @@ BEGIN
     END IF;
 END $$;
 
-LOCK TABLE instituciones, usuarios, periodos_academicos, competencias IN SHARE ROW EXCLUSIVE MODE;
+LOCK TABLE instituciones, usuarios, periodos_academicos, competencias, recursos IN SHARE ROW EXCLUSIVE MODE;
 
 CREATE TEMP TABLE fic_institucion ON COMMIT DROP AS
 SELECT id FROM instituciones WHERE codigo_amie LIKE '99D9%';
@@ -102,6 +102,12 @@ SELECT id FROM solicitudes_inscripcion WHERE institucion_id IN (SELECT id FROM f
 CREATE TEMP TABLE fic_retiro ON COMMIT DROP AS
 SELECT id FROM solicitudes_retiro WHERE institucion_id IN (SELECT id FROM fic_institucion);
 
+CREATE TEMP TABLE fic_recurso ON COMMIT DROP AS
+SELECT id FROM recursos WHERE codigo LIKE 'DEMO-%';
+
+CREATE TEMP TABLE fic_asignacion_recurso ON COMMIT DROP AS
+SELECT id FROM asignaciones_recursos WHERE institucion_id IN (SELECT id FROM fic_institucion);
+
 CREATE TEMP TABLE fic_aviso ON COMMIT DROP AS
 SELECT id FROM avisos_correo
 WHERE certificado_id IN (SELECT id FROM fic_certificado) OR solicitado_por IN (SELECT id FROM fic_usuario);
@@ -126,7 +132,9 @@ UNION ALL SELECT 'AVANCE', id FROM fic_avance
 UNION ALL SELECT 'PARTICIPACION_COMPETENCIA', id FROM fic_participacion
 UNION ALL SELECT 'CERTIFICADO', id FROM fic_certificado
 UNION ALL SELECT 'SOLICITUD_INSCRIPCION', id FROM fic_solicitud
-UNION ALL SELECT 'SOLICITUD_RETIRO', id FROM fic_retiro;
+UNION ALL SELECT 'SOLICITUD_RETIRO', id FROM fic_retiro
+UNION ALL SELECT 'RECURSO', id FROM fic_recurso
+UNION ALL SELECT 'ASIGNACION_RECURSO', id FROM fic_asignacion_recurso;
 
 CREATE TEMP TABLE fic_auditoria ON COMMIT DROP AS
 SELECT a.id
@@ -175,6 +183,13 @@ UNION ALL SELECT 'evidencias', x.id, 'registrado_por o retirada_por', x.registra
 UNION ALL SELECT 'institucion_documentos_adhesion', x.id, 'registrado_por o retirado_por', x.registrado_por FROM institucion_documentos_adhesion x
     WHERE x.institucion_id NOT IN (SELECT id FROM fic_institucion)
       AND (x.registrado_por IN (SELECT id FROM u) OR x.retirado_por IN (SELECT id FROM u))
+UNION ALL SELECT 'recursos', x.id, 'registrado_por', x.registrado_por FROM recursos x
+    WHERE x.id NOT IN (SELECT id FROM fic_recurso) AND x.registrado_por IN (SELECT id FROM u)
+UNION ALL SELECT 'asignaciones_recursos', x.id, 'recurso_id', x.recurso_id FROM asignaciones_recursos x
+    WHERE x.id NOT IN (SELECT id FROM fic_asignacion_recurso) AND x.recurso_id IN (SELECT id FROM fic_recurso)
+UNION ALL SELECT 'asignaciones_recursos', x.id, 'registrado_por o devolucion_registrada_por', x.registrado_por FROM asignaciones_recursos x
+    WHERE x.id NOT IN (SELECT id FROM fic_asignacion_recurso)
+      AND (x.registrado_por IN (SELECT id FROM u) OR x.devolucion_registrada_por IN (SELECT id FROM u))
 UNION ALL SELECT 'proyectos', x.id, 'creado_por, finalizado_por o cancelado_por', x.creado_por FROM proyectos x
     WHERE x.id NOT IN (SELECT id FROM fic_proyecto)
       AND (x.creado_por IN (SELECT id FROM u) OR x.finalizado_por IN (SELECT id FROM u) OR x.cancelado_por IN (SELECT id FROM u))
@@ -241,6 +256,7 @@ ORDER BY x.tabla, x.id;
 ALTER TABLE actividad_contenidos DISABLE TRIGGER trg_actividad_contenidos_validar;
 ALTER TABLE actividad_reprogramaciones DISABLE TRIGGER trg_reprogramaciones_proteger;
 ALTER TABLE actividades DISABLE TRIGGER trg_actividades_borrado;
+ALTER TABLE asignaciones_recursos DISABLE TRIGGER trg_asignaciones_recursos_sin_borrado;
 ALTER TABLE asistencia_correcciones DISABLE TRIGGER trg_asistencia_correcciones_sin_borrado;
 ALTER TABLE asistencias DISABLE TRIGGER trg_asistencias_sin_borrado;
 ALTER TABLE auditoria DISABLE TRIGGER trg_auditoria_solo_insercion;
@@ -268,6 +284,7 @@ ALTER TABLE participaciones_competencia DISABLE TRIGGER trg_participaciones_comp
 ALTER TABLE proyecto_evidencias DISABLE TRIGGER trg_proyecto_evidencias_validar;
 ALTER TABLE proyecto_integrantes DISABLE TRIGGER trg_proyecto_integrantes_validar;
 ALTER TABLE proyectos DISABLE TRIGGER trg_proyectos_sin_borrado;
+ALTER TABLE recursos DISABLE TRIGGER trg_recursos_sin_borrado;
 ALTER TABLE solicitudes_inscripcion DISABLE TRIGGER trg_solicitudes_inscripcion_sin_borrado;
 ALTER TABLE solicitudes_retiro DISABLE TRIGGER trg_solicitudes_retiro_validar;
 ALTER TABLE solicitudes_retiro_cursos DISABLE TRIGGER trg_solicitudes_retiro_cursos_validar;
@@ -344,6 +361,12 @@ SELECT 'BORRADO', 'inscripciones', count(*) FROM borradas;
 WITH borradas AS (DELETE FROM club_cambios_estado WHERE club_id IN (SELECT id FROM fic_club) RETURNING 1)
 SELECT 'BORRADO', 'club_cambios_estado', count(*) FROM borradas;
 
+WITH borradas AS (DELETE FROM asignaciones_recursos WHERE id IN (SELECT id FROM fic_asignacion_recurso) RETURNING 1)
+SELECT 'BORRADO', 'asignaciones_recursos', count(*) FROM borradas;
+
+WITH borradas AS (DELETE FROM recursos WHERE id IN (SELECT id FROM fic_recurso) RETURNING 1)
+SELECT 'BORRADO', 'recursos', count(*) FROM borradas;
+
 WITH borradas AS (DELETE FROM clubes WHERE id IN (SELECT id FROM fic_club) RETURNING 1)
 SELECT 'BORRADO', 'clubes', count(*) FROM borradas;
 
@@ -391,6 +414,7 @@ SELECT 'BORRADO', 'periodos_academicos', count(*) FROM borradas;
 ALTER TABLE actividad_contenidos ENABLE TRIGGER trg_actividad_contenidos_validar;
 ALTER TABLE actividad_reprogramaciones ENABLE TRIGGER trg_reprogramaciones_proteger;
 ALTER TABLE actividades ENABLE TRIGGER trg_actividades_borrado;
+ALTER TABLE asignaciones_recursos ENABLE TRIGGER trg_asignaciones_recursos_sin_borrado;
 ALTER TABLE asistencia_correcciones ENABLE TRIGGER trg_asistencia_correcciones_sin_borrado;
 ALTER TABLE asistencias ENABLE TRIGGER trg_asistencias_sin_borrado;
 ALTER TABLE auditoria ENABLE TRIGGER trg_auditoria_solo_insercion;
@@ -418,6 +442,7 @@ ALTER TABLE participaciones_competencia ENABLE TRIGGER trg_participaciones_compe
 ALTER TABLE proyecto_evidencias ENABLE TRIGGER trg_proyecto_evidencias_validar;
 ALTER TABLE proyecto_integrantes ENABLE TRIGGER trg_proyecto_integrantes_validar;
 ALTER TABLE proyectos ENABLE TRIGGER trg_proyectos_sin_borrado;
+ALTER TABLE recursos ENABLE TRIGGER trg_recursos_sin_borrado;
 ALTER TABLE solicitudes_inscripcion ENABLE TRIGGER trg_solicitudes_inscripcion_sin_borrado;
 ALTER TABLE solicitudes_retiro ENABLE TRIGGER trg_solicitudes_retiro_validar;
 ALTER TABLE solicitudes_retiro_cursos ENABLE TRIGGER trg_solicitudes_retiro_cursos_validar;
@@ -443,6 +468,7 @@ WHERE (c.relname, t.tgname) IN (VALUES
            ('actividad_contenidos', 'trg_actividad_contenidos_validar'),
            ('actividad_reprogramaciones', 'trg_reprogramaciones_proteger'),
            ('actividades', 'trg_actividades_borrado'),
+           ('asignaciones_recursos', 'trg_asignaciones_recursos_sin_borrado'),
            ('asistencia_correcciones', 'trg_asistencia_correcciones_sin_borrado'),
            ('asistencias', 'trg_asistencias_sin_borrado'),
            ('auditoria', 'trg_auditoria_solo_insercion'),
@@ -470,6 +496,7 @@ WHERE (c.relname, t.tgname) IN (VALUES
            ('proyecto_evidencias', 'trg_proyecto_evidencias_validar'),
            ('proyecto_integrantes', 'trg_proyecto_integrantes_validar'),
            ('proyectos', 'trg_proyectos_sin_borrado'),
+           ('recursos', 'trg_recursos_sin_borrado'),
            ('solicitudes_inscripcion', 'trg_solicitudes_inscripcion_sin_borrado'),
            ('solicitudes_retiro', 'trg_solicitudes_retiro_validar'),
            ('solicitudes_retiro_cursos', 'trg_solicitudes_retiro_cursos_validar')
@@ -481,7 +508,8 @@ BEGIN
     IF EXISTS (SELECT 1 FROM instituciones WHERE codigo_amie LIKE '99D9%')
         OR EXISTS (SELECT 1 FROM usuarios WHERE username ~ '\.demo[0-9]*$' AND lower(email) LIKE '%@demo.tipi.test')
         OR EXISTS (SELECT 1 FROM periodos_academicos WHERE nombre = 'Período de demostración (datos ficticios)')
-        OR EXISTS (SELECT 1 FROM competencias WHERE nombre LIKE '%(datos ficticios)') THEN
+        OR EXISTS (SELECT 1 FROM competencias WHERE nombre LIKE '%(datos ficticios)')
+        OR EXISTS (SELECT 1 FROM recursos WHERE codigo LIKE 'DEMO-%') THEN
         RAISE EXCEPTION 'Después de borrar todavía quedan datos ficticios; no se confirma la limpieza';
     END IF;
 END $$;

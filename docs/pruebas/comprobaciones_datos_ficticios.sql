@@ -86,6 +86,12 @@ SELECT id FROM solicitudes_inscripcion WHERE institucion_id IN (SELECT id FROM f
 CREATE TEMP TABLE fic_retiro ON COMMIT DROP AS
 SELECT id FROM solicitudes_retiro WHERE institucion_id IN (SELECT id FROM fic_institucion);
 
+CREATE TEMP TABLE fic_recurso ON COMMIT DROP AS
+SELECT id FROM recursos WHERE codigo LIKE 'DEMO-%';
+
+CREATE TEMP TABLE fic_asignacion_recurso ON COMMIT DROP AS
+SELECT id FROM asignaciones_recursos WHERE institucion_id IN (SELECT id FROM fic_institucion);
+
 CREATE TEMP TABLE fic_aviso ON COMMIT DROP AS
 SELECT id FROM avisos_correo
 WHERE certificado_id IN (SELECT id FROM fic_certificado) OR solicitado_por IN (SELECT id FROM fic_usuario);
@@ -110,7 +116,9 @@ UNION ALL SELECT 'AVANCE', id FROM fic_avance
 UNION ALL SELECT 'PARTICIPACION_COMPETENCIA', id FROM fic_participacion
 UNION ALL SELECT 'CERTIFICADO', id FROM fic_certificado
 UNION ALL SELECT 'SOLICITUD_INSCRIPCION', id FROM fic_solicitud
-UNION ALL SELECT 'SOLICITUD_RETIRO', id FROM fic_retiro;
+UNION ALL SELECT 'SOLICITUD_RETIRO', id FROM fic_retiro
+UNION ALL SELECT 'RECURSO', id FROM fic_recurso
+UNION ALL SELECT 'ASIGNACION_RECURSO', id FROM fic_asignacion_recurso;
 
 CREATE TEMP TABLE fic_auditoria ON COMMIT DROP AS
 SELECT a.id
@@ -159,6 +167,13 @@ UNION ALL SELECT 'evidencias', x.id, 'registrado_por o retirada_por', x.registra
 UNION ALL SELECT 'institucion_documentos_adhesion', x.id, 'registrado_por o retirado_por', x.registrado_por FROM institucion_documentos_adhesion x
     WHERE x.institucion_id NOT IN (SELECT id FROM fic_institucion)
       AND (x.registrado_por IN (SELECT id FROM u) OR x.retirado_por IN (SELECT id FROM u))
+UNION ALL SELECT 'recursos', x.id, 'registrado_por', x.registrado_por FROM recursos x
+    WHERE x.id NOT IN (SELECT id FROM fic_recurso) AND x.registrado_por IN (SELECT id FROM u)
+UNION ALL SELECT 'asignaciones_recursos', x.id, 'recurso_id', x.recurso_id FROM asignaciones_recursos x
+    WHERE x.id NOT IN (SELECT id FROM fic_asignacion_recurso) AND x.recurso_id IN (SELECT id FROM fic_recurso)
+UNION ALL SELECT 'asignaciones_recursos', x.id, 'registrado_por o devolucion_registrada_por', x.registrado_por FROM asignaciones_recursos x
+    WHERE x.id NOT IN (SELECT id FROM fic_asignacion_recurso)
+      AND (x.registrado_por IN (SELECT id FROM u) OR x.devolucion_registrada_por IN (SELECT id FROM u))
 UNION ALL SELECT 'proyectos', x.id, 'creado_por, finalizado_por o cancelado_por', x.creado_por FROM proyectos x
     WHERE x.id NOT IN (SELECT id FROM fic_proyecto)
       AND (x.creado_por IN (SELECT id FROM u) OR x.finalizado_por IN (SELECT id FROM u) OR x.cancelado_por IN (SELECT id FROM u))
@@ -271,6 +286,10 @@ UNION ALL
 SELECT 41 AS orden, 'roles' AS tabla, count(*) FILTER (WHERE false) AS ficticias, count(*) FILTER (WHERE NOT (false)) AS reales FROM roles
 UNION ALL
 SELECT 42 AS orden, 'institucion_documentos_adhesion' AS tabla, count(*) FILTER (WHERE institucion_id IN (SELECT id FROM fic_institucion)) AS ficticias, count(*) FILTER (WHERE NOT (institucion_id IN (SELECT id FROM fic_institucion))) AS reales FROM institucion_documentos_adhesion
+UNION ALL
+SELECT 43 AS orden, 'recursos' AS tabla, count(*) FILTER (WHERE id IN (SELECT id FROM fic_recurso)) AS ficticias, count(*) FILTER (WHERE NOT (id IN (SELECT id FROM fic_recurso))) AS reales FROM recursos
+UNION ALL
+SELECT 44 AS orden, 'asignaciones_recursos' AS tabla, count(*) FILTER (WHERE id IN (SELECT id FROM fic_asignacion_recurso)) AS ficticias, count(*) FILTER (WHERE NOT (id IN (SELECT id FROM fic_asignacion_recurso))) AS reales FROM asignaciones_recursos
 ) t
 ORDER BY orden;
 
