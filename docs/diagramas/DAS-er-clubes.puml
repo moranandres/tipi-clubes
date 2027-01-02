@@ -145,6 +145,36 @@ entity "horarios" as horarios {
   * created_at : timestamptz
 }
 
+entity "recursos" as recursos {
+  * id : bigint <<PK>>
+  --
+  * codigo : varchar(30) <<UK>>
+  * tipo : varchar(20)
+  * nombre : varchar(150)
+  descripcion : varchar(255)
+  * cantidad_total : integer
+  * ubicacion : varchar(150)
+  * estado : varchar(20)
+  novedad : varchar(255)
+  * registrado_por : bigint <<FK usuarios>>
+  * fecha_registro : timestamptz
+}
+
+entity "asignaciones_recursos" as asignaciones_recursos {
+  * id : bigint <<PK>>
+  --
+  * recurso_id : bigint <<FK>>
+  * institucion_id : bigint <<FK>>
+  club_id : bigint <<FK>>
+  * cantidad : integer
+  * fecha_entrega : date
+  * registrado_por : bigint <<FK usuarios>>
+  * fecha_registro : timestamptz
+  fecha_devolucion : date
+  novedad_devolucion : varchar(255)
+  devolucion_registrada_por : bigint <<FK usuarios>>
+}
+
 entity "usuarios" as usuarios #line.dashed
 
 usuarios |o--o{ instituciones : responsable_id
@@ -158,6 +188,9 @@ clubes ||--o{ club_cambios_estado : club_id
 clubes ||--o{ cursos : club_id,\ninstitucion_id
 cursos ||--o{ curso_cambios_estado : curso_id
 cursos ||--o{ horarios : "   curso_id"
+recursos ||--o{ asignaciones_recursos : recurso_id
+instituciones ||--o{ asignaciones_recursos : institucion_id
+clubes |o--o{ asignaciones_recursos : club_id,\ninstitucion_id
 
 note as aclaraciones
   El punto negro marca las columnas obligatorias.

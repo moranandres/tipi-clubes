@@ -1,0 +1,74 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-04: recursos tecnológicos
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 5
+skinparam ranksep 40
+hide circle
+hide empty members
+
+class RecursoController <<controlador>> {
+  +actualizar(id: Long, request: RecursoRequest)\n      : ResponseEntity<RecursoResponse>
+  +cambiarEstado(id: Long,\n      request: RecursoEstadoRequest)\n      : ResponseEntity<RecursoResponse>
+  +crear(request: RecursoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<RecursoResponse>
+  +listar(q: String, tipo: TipoRecurso,\n      estado: EstadoRecurso, pagina: int,\n      tamano: int)\n      : ResponseEntity<PaginaResponse<RecursoResponse>>
+  +obtener(id: Long)\n      : ResponseEntity<RecursoResponse>
+}
+class AsignacionRecursoController <<controlador>> {
+  +asignar(request: AsignacionRecursoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<AsignacionRecursoResponse>
+  +devolver(id: Long,\n      request: DevolucionRecursoRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<AsignacionRecursoResponse>
+  +listar(recursoId: Long, institucionId: Long,\n      clubId: Long, tipo: TipoRecurso,\n      vigentes: Boolean, pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<PaginaResponse<AsignacionRecursoResponse>>
+}
+class RecursoService <<servicio>> {
+  +actualizar(id: Long, request: RecursoRequest)\n      : RecursoResponse
+  +cambiarEstado(id: Long,\n      request: RecursoEstadoRequest)\n      : RecursoResponse
+  +crear(request: RecursoRequest,\n      usuario: UsuarioPrincipal): RecursoResponse
+  +inventario(tipo: TipoRecurso,\n      estado: EstadoRecurso,\n      usuario: UsuarioPrincipal)\n      : List<RecursoResponse>
+  +listar(q: String, tipo: TipoRecurso,\n      estado: EstadoRecurso, pagina: int,\n      tamano: int): PaginaResponse<RecursoResponse>
+  +obtener(id: Long): RecursoResponse
+}
+class AsignacionRecursoService <<servicio>> {
+  +asignar(request: AsignacionRecursoRequest,\n      usuario: UsuarioPrincipal)\n      : AsignacionRecursoResponse
+  +devolver(id: Long,\n      request: DevolucionRecursoRequest,\n      usuario: UsuarioPrincipal)\n      : AsignacionRecursoResponse
+  +listar(recursoId: Long, institucionId: Long,\n      clubId: Long, tipo: TipoRecurso,\n      vigentes: Boolean, pagina: int, tamano: int,\n      usuario: UsuarioPrincipal)\n      : PaginaResponse<AsignacionRecursoResponse>
+  +todas(institucionId: Long, clubId: Long,\n      tipo: TipoRecurso, estado: EstadoRecurso,\n      usuario: UsuarioPrincipal)\n      : List<AsignacionRecursoResponse>
+}
+interface RecursoRepository <<repositorio>> {
+  +bloquear(id: Long): Optional<Recurso>
+  +existsByCodigo(codigo: String): boolean
+  +existsByCodigoAndIdNot(codigo: String,\n      id: Long): boolean
+}
+interface AsignacionRecursoRepository <<repositorio>> {
+  +bloquear(id: Long): Optional<AsignacionRecurso>
+  +countByRecursoIdAndFechaDevolucionIsNull(recursoId: Long)\n      : long
+  +sumarAsignadas(ids: Collection<Long>): List<Object[]>
+}
+
+class AlcanceInstitucional <<ARQ-02>>
+class DocenteRepository <<ARQ-03>>
+class InstitucionRepository <<ARQ-03>>
+class ClubRepository <<ARQ-04>>
+class ClubService <<ARQ-04>>
+class AuditoriaService <<ARQ-10>>
+
+RecursoController --> RecursoService
+AsignacionRecursoController --> AsignacionRecursoService
+RecursoService --> RecursoRepository
+RecursoService --> AsignacionRecursoRepository
+RecursoService --> AlcanceInstitucional
+RecursoService --> AuditoriaService
+AsignacionRecursoService --> AsignacionRecursoRepository
+AsignacionRecursoService --> RecursoRepository
+AsignacionRecursoService --> InstitucionRepository
+AsignacionRecursoService --> ClubRepository
+AsignacionRecursoService --> DocenteRepository
+AsignacionRecursoService --> ClubService
+AsignacionRecursoService --> AlcanceInstitucional
+AsignacionRecursoService --> AuditoriaService
+
+legend bottom
+Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.
+Las clases marcadas con un código ARQ se detallan en otro diagrama.
+end legend
+@enduml

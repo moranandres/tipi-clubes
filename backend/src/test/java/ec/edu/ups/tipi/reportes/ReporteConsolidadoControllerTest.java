@@ -6,6 +6,8 @@ import ec.edu.ups.tipi.evidencias.EstadoEvidencia;
 import ec.edu.ups.tipi.evidencias.TipoEvidencia;
 import ec.edu.ups.tipi.inscripciones.EstadoInscripcion;
 import ec.edu.ups.tipi.instituciones.EstadoAdhesion;
+import ec.edu.ups.tipi.recursos.EstadoRecurso;
+import ec.edu.ups.tipi.recursos.TipoRecurso;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -41,6 +43,7 @@ class ReporteConsolidadoControllerTest {
     private ReporteEvidenciasService evidencias;
     private ReporteResultadosService resultados;
     private ReporteConsolidadoService consolidado;
+    private ReporteRecursosService recursos;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -50,8 +53,9 @@ class ReporteConsolidadoControllerTest {
         evidencias = mock(ReporteEvidenciasService.class);
         resultados = mock(ReporteResultadosService.class);
         consolidado = mock(ReporteConsolidadoService.class);
+        recursos = mock(ReporteRecursosService.class);
         mockMvc = MockMvcBuilders.standaloneSetup(new ReporteConsolidadoController(instituciones, participantes,
-                        evidencias, resultados, consolidado))
+                        evidencias, resultados, consolidado, recursos))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
@@ -69,6 +73,8 @@ class ReporteConsolidadoControllerTest {
         when(resultados.generar(eq(FormatoReporte.PDF), eq(3), eq(8L), eq(66L), any()))
                 .thenReturn(pdf("resultados"));
         when(consolidado.generar(eq(FormatoReporte.PDF), eq(3), eq(8L), any())).thenReturn(pdf("consolidado"));
+        when(recursos.generar(eq(FormatoReporte.PDF), eq(8L), eq(66L), eq(TipoRecurso.KIT_ROBOTICA),
+                eq(EstadoRecurso.EN_MANTENIMIENTO), any())).thenReturn(pdf("recursos"));
 
         descargado("instituciones", "&institucionId=8&estado=ADHERIDA");
         descargado("participantes", "&periodoId=3&institucionId=8&clubId=66&estado=ACTIVA");
@@ -76,6 +82,7 @@ class ReporteConsolidadoControllerTest {
                 + "&desde=2026-10-01&hasta=2026-10-31");
         descargado("resultados", "&periodoId=3&institucionId=8&clubId=66");
         descargado("consolidado", "&periodoId=3&institucionId=8");
+        descargado("recursos", "&institucionId=8&clubId=66&tipo=KIT_ROBOTICA&estado=EN_MANTENIMIENTO");
     }
 
     @Test
@@ -90,11 +97,11 @@ class ReporteConsolidadoControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"instituciones", "participantes", "evidencias", "resultados", "consolidado"})
+    @ValueSource(strings = {"instituciones", "participantes", "evidencias", "resultados", "consolidado", "recursos"})
     void sinFormatoOConUnFormatoDesconocidoNoGeneraNada(String reporte) throws Exception {
         mockMvc.perform(get("/api/reportes/" + reporte)).andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/reportes/" + reporte).param("formato", "DOCX")).andExpect(status().isBadRequest());
-        verifyNoInteractions(instituciones, participantes, evidencias, resultados, consolidado);
+        verifyNoInteractions(instituciones, participantes, evidencias, resultados, consolidado, recursos);
     }
 
     @Test

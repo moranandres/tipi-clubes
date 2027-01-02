@@ -127,7 +127,7 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                          Long actividad, Long actividadProgramada, Long evidencia, Long evidenciaProducto,
                          Long evidenciaRetirada, Long proyecto, Long avance,
                          Long participacion, Long certificado, Long solicitudInscripcion, Long solicitudRetiro,
-                         String marcaReservada, Long documentoAdhesion) {
+                         String marcaReservada, Long documentoAdhesion, Long recurso, Long asignacionRecurso) {
 
         static Modulo crear(DatosDePrueba datos, String etiqueta, Long institucion, Cuenta cuentaDocente,
                             Catalogo catalogo, String marcaInstitucional) {
@@ -288,13 +288,23 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                     cuentaDocente.id());
 
             Long documentoAdhesion = documentoAdhesion(datos, institucion, marca, personal);
+            Long recurso = jdbc.queryForObject("""
+                    insert into recursos (codigo, tipo, nombre, cantidad_total, ubicacion, registrado_por)
+                    values (upper(?), 'KIT_ROBOTICA', ?, 10, 'Bodega del proyecto', 1) returning id
+                    """, Long.class, "B40-" + DatosDePrueba.sufijo(), "Kit " + marca);
+            Long asignacionRecurso = jdbc.queryForObject("""
+                    insert into asignaciones_recursos (recurso_id, institucion_id, club_id, cantidad, fecha_entrega,
+                        registrado_por)
+                    values (?, ?, ?, 2, current_date - 3, 1) returning id
+                    """, Long.class, recurso, institucion, club);
 
             return new Modulo(etiqueta, institucion, periodo, marca, personal, cedula, cuentaDocente, docente, club,
                     estudiante, estudianteRetiro, estudianteSolicitud, estudianteLibre, inscripcion,
                     inscripcionRetiro, cursoActivo, horario, inscripcionCursoActiva, cursoFinalizado,
                     inscripcionCursoFinalizada, actividad, actividadProgramada, evidencia, evidenciaProducto,
                     evidenciaRetirada, proyecto, avance,
-                    participacion, certificado, solicitudInscripcion, solicitudRetiro, reservada, documentoAdhesion);
+                    participacion, certificado, solicitudInscripcion, solicitudRetiro, reservada, documentoAdhesion,
+                    recurso, asignacionRecurso);
         }
 
         private static Long documentoAdhesion(DatosDePrueba datos, Long institucion, String marca, String personal) {

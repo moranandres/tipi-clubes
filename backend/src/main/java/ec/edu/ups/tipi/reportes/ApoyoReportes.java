@@ -99,6 +99,7 @@ public class ApoyoReportes {
             case "CRITICO" -> "Crítico";
             case "PLANIFICADO" -> "Planificado";
             case "HIBRIDO" -> "Híbrido";
+            case "KIT_ROBOTICA" -> "Kit de robótica";
             case "FOTOGRAFIA" -> "Fotografía";
             case "PARTICIPACION_CURSO" -> "Participación en curso";
             case "APROBACION_CURSO" -> "Aprobación de curso";

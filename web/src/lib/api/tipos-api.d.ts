@@ -145,6 +145,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/asignaciones-recursos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Asignaciones de recursos del alcance del usuario, paginadas */
+        get: operations["asignacionRecursoListar"];
+        put?: never;
+        /** Asigna unidades de un recurso a una institución o a uno de sus clubes */
+        post: operations["asignacionRecursoAsignar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/asignaciones-recursos/{id}/devolucion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Registra la devolución de todas las unidades de una asignación */
+        patch: operations["asignacionRecursoDevolver"];
+        trace?: never;
+    };
     "/api/asistencias": {
         parameters: {
             query?: never;
@@ -1743,6 +1778,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recursos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inventario paginado de recursos con sus unidades asignadas, disponibles y no disponibles */
+        get: operations["recursoListar"];
+        put?: never;
+        /** Registra un recurso en estado operativo */
+        post: operations["recursoCrear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recursos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalle de un recurso */
+        get: operations["recursoObtener"];
+        /** Actualiza los datos de un recurso */
+        put: operations["recursoActualizar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recursos/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambia el estado de un recurso; exige la novedad al pasar a mantenimiento o dar de baja */
+        patch: operations["recursoCambiarEstado"];
+        trace?: never;
+    };
     "/api/reportes/asistencia": {
         parameters: {
             query?: never;
@@ -1888,6 +1976,23 @@ export interface paths {
         };
         /** Exporta las cantidades de participantes por nivel educativo, institución y club, sin datos de estudiantes */
         get: operations["reporteConsolidadoParticipantes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reportes/recursos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta la situación actual de los recursos tecnológicos: inventario, asignaciones y devoluciones, con los datos que el rol puede ver */
+        get: operations["reporteConsolidadoRecursos"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2551,6 +2656,45 @@ export interface components {
         };
         AnulacionRequest: {
             motivo: string;
+        };
+        AsignacionRecursoRequest: {
+            /** Format: int32 */
+            cantidad: number;
+            /** Format: int64 */
+            clubId?: number;
+            /** Format: date */
+            fechaEntrega?: string;
+            /** Format: int64 */
+            institucionId: number;
+            /** Format: int64 */
+            recursoId: number;
+        };
+        AsignacionRecursoResponse: {
+            /** Format: int32 */
+            cantidad?: number;
+            /** @enum {string} */
+            clubEstado?: "PLANIFICADO" | "ACTIVO" | "SUSPENDIDO" | "CERRADO";
+            /** Format: int64 */
+            clubId?: number;
+            clubNombre?: string;
+            /** Format: date */
+            fechaDevolucion?: string;
+            /** Format: date */
+            fechaEntrega?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            institucionId?: number;
+            institucionNombre?: string;
+            novedadDevolucion?: string;
+            recursoCodigo?: string;
+            /** @enum {string} */
+            recursoEstado?: "OPERATIVO" | "EN_MANTENIMIENTO" | "DE_BAJA";
+            /** Format: int64 */
+            recursoId?: number;
+            recursoNombre?: string;
+            /** @enum {string} */
+            recursoTipo?: "KIT_ROBOTICA" | "ROBOT" | "SENSOR" | "COMPUTADORA" | "OTRO";
         };
         AsistenciaMinimaResponse: components["schemas"]["AsistenciaVista"] & {
             /** Format: int64 */
@@ -3494,6 +3638,11 @@ export interface components {
             /** Format: int64 */
             inscripcionCursoId?: number;
         };
+        DevolucionRecursoRequest: {
+            /** Format: date */
+            fechaDevolucion?: string;
+            novedad?: string;
+        };
         DocenteActualizarRequest: {
             apellidos: string;
             /** Format: email */
@@ -4254,6 +4403,17 @@ export interface components {
             /** Format: int32 */
             totalPaginas?: number;
         };
+        PaginaResponseAsignacionRecursoResponse: {
+            contenido?: components["schemas"]["AsignacionRecursoResponse"][];
+            /** Format: int32 */
+            pagina?: number;
+            /** Format: int32 */
+            tamano?: number;
+            /** Format: int64 */
+            totalElementos?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+        };
         PaginaResponseAsistenciaVista: {
             contenido?: (components["schemas"]["AsistenciaMinimaResponse"] | components["schemas"]["AsistenciaResponse"])[];
             /** Format: int32 */
@@ -4421,6 +4581,17 @@ export interface components {
         };
         PaginaResponseProyectoResponse: {
             contenido?: components["schemas"]["ProyectoResponse"][];
+            /** Format: int32 */
+            pagina?: number;
+            /** Format: int32 */
+            tamano?: number;
+            /** Format: int64 */
+            totalElementos?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+        };
+        PaginaResponseRecursoResponse: {
+            contenido?: components["schemas"]["RecursoResponse"][];
             /** Format: int32 */
             pagina?: number;
             /** Format: int32 */
@@ -4875,6 +5046,42 @@ export interface components {
         };
         RecuperarRequest: {
             identificador: string;
+        };
+        RecursoEstadoRequest: {
+            /** @enum {string} */
+            estado: "OPERATIVO" | "EN_MANTENIMIENTO" | "DE_BAJA";
+            novedad?: string;
+        };
+        RecursoRequest: {
+            /** Format: int32 */
+            cantidadTotal: number;
+            codigo: string;
+            descripcion?: string;
+            nombre: string;
+            /** @enum {string} */
+            tipo: "KIT_ROBOTICA" | "ROBOT" | "SENSOR" | "COMPUTADORA" | "OTRO";
+            ubicacion: string;
+        };
+        RecursoResponse: {
+            /** Format: int64 */
+            asignadas?: number;
+            /** Format: int32 */
+            cantidadTotal?: number;
+            codigo?: string;
+            descripcion?: string;
+            /** Format: int64 */
+            disponibles?: number;
+            /** @enum {string} */
+            estado?: "OPERATIVO" | "EN_MANTENIMIENTO" | "DE_BAJA";
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            noDisponibles?: number;
+            nombre?: string;
+            novedad?: string;
+            /** @enum {string} */
+            tipo?: "KIT_ROBOTICA" | "ROBOT" | "SENSOR" | "COMPUTADORA" | "OTRO";
+            ubicacion?: string;
         };
         RegistroAsistenciaRequest: {
             motivoCorreccion?: string;
@@ -5767,6 +5974,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReprogramacionResponse"][];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    asignacionRecursoListar: {
+        parameters: {
+            query?: {
+                recursoId?: number;
+                institucionId?: number;
+                clubId?: number;
+                tipo?: "KIT_ROBOTICA" | "ROBOT" | "SENSOR" | "COMPUTADORA" | "OTRO";
+                /** @description true: solo vigentes; false: solo devueltas; si se omite, todas */
+                vigentes?: boolean;
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaResponseAsignacionRecursoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    asignacionRecursoAsignar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AsignacionRecursoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description URL del recurso creado */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsignacionRecursoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    asignacionRecursoDevolver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevolucionRecursoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsignacionRecursoResponse"];
                 };
             };
             default: components["responses"]["Problema"];
@@ -8982,6 +9273,137 @@ export interface operations {
             default: components["responses"]["Problema"];
         };
     };
+    recursoListar: {
+        parameters: {
+            query?: {
+                q?: string;
+                tipo?: "KIT_ROBOTICA" | "ROBOT" | "SENSOR" | "COMPUTADORA" | "OTRO";
+                estado?: "OPERATIVO" | "EN_MANTENIMIENTO" | "DE_BAJA";
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaResponseRecursoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    recursoCrear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecursoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description URL del recurso creado */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecursoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    recursoObtener: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecursoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    recursoActualizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecursoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecursoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    recursoCambiarEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecursoEstadoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecursoResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
     reporteAsistencia: {
         parameters: {
             query: {
@@ -9245,6 +9667,37 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Reporte de participantes en PDF u hoja de cálculo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    reporteConsolidadoRecursos: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo */
+                formato: "PDF" | "XLSX";
+                institucionId?: number;
+                clubId?: number;
+                /** @description Tipo de recurso; si se omite, todos */
+                tipo?: "KIT_ROBOTICA" | "ROBOT" | "SENSOR" | "COMPUTADORA" | "OTRO";
+                /** @description Estado del recurso; si se omite, todos */
+                estado?: "OPERATIVO" | "EN_MANTENIMIENTO" | "DE_BAJA";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte de recursos tecnológicos en PDF u hoja de cálculo */
             200: {
                 headers: {
                     [name: string]: unknown;

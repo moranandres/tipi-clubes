@@ -4,6 +4,8 @@ import ec.edu.ups.tipi.evidencias.EstadoEvidencia;
 import ec.edu.ups.tipi.evidencias.TipoEvidencia;
 import ec.edu.ups.tipi.inscripciones.EstadoInscripcion;
 import ec.edu.ups.tipi.instituciones.EstadoAdhesion;
+import ec.edu.ups.tipi.recursos.EstadoRecurso;
+import ec.edu.ups.tipi.recursos.TipoRecurso;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -34,6 +36,7 @@ public class ReporteConsolidadoController {
     private final ReporteEvidenciasService evidencias;
     private final ReporteResultadosService resultados;
     private final ReporteConsolidadoService consolidado;
+    private final ReporteRecursosService recursos;
 
     @Operation(summary = "Exporta las instituciones del alcance del usuario con su estado de adhesión actual")
     @RespuestaArchivo("Reporte de instituciones adheridas en PDF u hoja de cálculo")
@@ -111,5 +114,21 @@ public class ReporteConsolidadoController {
             @RequestParam(required = false) Long institucionId,
             @AuthenticationPrincipal UsuarioPrincipal usuario) {
         return DescargaReporte.de(consolidado.generar(formato, periodoId, institucionId, usuario));
+    }
+
+    @Operation(summary = "Exporta la situación actual de los recursos tecnológicos: inventario, asignaciones y devoluciones, con los datos que el rol puede ver")
+    @RespuestaArchivo("Reporte de recursos tecnológicos en PDF u hoja de cálculo")
+    @GetMapping("/recursos")
+    @PreAuthorize(LECTURA)
+    public ResponseEntity<Resource> recursos(
+            @Parameter(description = "Formato del archivo") @RequestParam FormatoReporte formato,
+            @RequestParam(required = false) Long institucionId,
+            @RequestParam(required = false) Long clubId,
+            @Parameter(description = "Tipo de recurso; si se omite, todos")
+            @RequestParam(required = false) TipoRecurso tipo,
+            @Parameter(description = "Estado del recurso; si se omite, todos")
+            @RequestParam(required = false) EstadoRecurso estado,
+            @AuthenticationPrincipal UsuarioPrincipal usuario) {
+        return DescargaReporte.de(recursos.generar(formato, institucionId, clubId, tipo, estado, usuario));
     }
 }
