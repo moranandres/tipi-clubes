@@ -23,6 +23,23 @@ class Institucion <<entidad>> {
   -responsableId: Long
   -createdAt: Instant
 }
+class DocumentoAdhesion <<entidad>> {
+  -id: Long
+  -institucionId: Long
+  -tipo: TipoDocumentoAdhesion
+  -referencia: String
+  -fechaDocumento: LocalDate
+  -archivoRuta: String
+  -archivoNombre: String
+  -archivoTipo: String
+  -archivoTamano: Long
+  -archivoHash: String
+  -registradoPor: Long
+  -fechaRegistro: Instant
+  -motivoRetiro: String
+  -retiradoPor: Long
+  -fechaRetiro: Instant
+}
 class PeriodoAcademico <<entidad>> {
   -id: Integer
   -nombre: String
@@ -47,10 +64,18 @@ enum EstadoAdhesion {
   SUSPENDIDA
   RETIRADA
 }
+enum TipoDocumentoAdhesion {
+  CONVENIO
+  CARTA_COMPROMISO
+  ACTA
+  OFICIO
+  OTRO
+}
 
 class Usuario <<ARQ-02>>
 
 Institucion ..> Usuario : responsableId
+DocumentoAdhesion ..> Institucion : institucionId
 Docente ..> Institucion : institucionId
 Docente ..> Usuario : usuarioId
 

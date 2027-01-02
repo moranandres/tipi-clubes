@@ -100,12 +100,12 @@ legend bottom
 | ARQ-03 PeriodoRepository | InscripcionService |
 | ARQ-04 ClubRepository | InscripcionService, SolicitudInscripcionService, VerificacionSolicitudService, SolicitudRetiroService |
 | ARQ-04 CursoRepository | InscripcionService, SolicitudInscripcionService, VerificacionSolicitudService, SolicitudRetiroService |
-| ARQ-06 SaneamientoArchivos | AutorizacionService |
 | ARQ-07 CertificadoRepository | EstudianteService |
 | ARQ-07 CertificadoService | HistorialService |
 | ARQ-07 ParticipacionCompetenciaService | HistorialService |
 | ARQ-10 AlmacenamientoArchivos | EstudianteService, AnonimizacionDeRegistros, AutorizacionService |
 | ARQ-10 AuditoriaService | EstudianteService, AutorizacionService, SolicitudInscripcionService, SolicitudRetiroService |
+| ARQ-10 SaneamientoArchivos | AutorizacionService |
 AnonimizacionDeRegistros actualiza por SQL las tablas de todas las áreas que guardan textos o archivos del estudiante.
 endlegend
 @enduml

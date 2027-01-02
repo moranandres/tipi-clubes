@@ -26,6 +26,27 @@ entity "instituciones" as instituciones {
   * created_at : timestamptz
 }
 
+entity "institucion_documentos_adhesion" as institucion_documentos_adhesion {
+  * id : bigint <<PK>>
+  --
+  * institucion_id : bigint <<FK>>
+  * tipo : varchar(20)
+  * referencia : varchar(150)
+  * fecha_documento : date
+  archivo_ruta : varchar(500)
+  * archivo_nombre : varchar(150)
+  * archivo_tipo : varchar(50)
+  * archivo_tamano : bigint
+  * archivo_hash : varchar(64)
+  * registrado_por : bigint <<FK usuarios>>
+  * fecha_registro : timestamptz
+  motivo_retiro : varchar(500)
+  retirado_por : bigint <<FK usuarios>>
+  fecha_retiro : timestamptz
+  --
+  {field} UK parcial (institucion_id, archivo_hash)
+}
+
 entity "docentes" as docentes {
   * id : bigint <<PK>>
   --
@@ -127,6 +148,7 @@ entity "horarios" as horarios {
 entity "usuarios" as usuarios #line.dashed
 
 usuarios |o--o{ instituciones : responsable_id
+instituciones ||--o{ institucion_documentos_adhesion : institucion_id
 instituciones ||--o{ docentes : institucion_id
 usuarios |o--o| docentes : usuario_id
 instituciones ||--o{ clubes : institucion_id

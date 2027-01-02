@@ -35,9 +35,9 @@ interface AutorizacionRepository <<repositorio>> {
 class AlcanceInstitucional <<ARQ-02>>
 class InstitucionRepository <<ARQ-03>>
 class EstudianteRepository <<ARQ-05>>
-class SaneamientoArchivos <<ARQ-06>>
 class AlmacenamientoArchivos <<ARQ-10>>
 class AuditoriaService <<ARQ-10>>
+class SaneamientoArchivos <<ARQ-10>>
 
 AutorizacionController --> AutorizacionService
 AutorizacionService --> EstudianteRepository
