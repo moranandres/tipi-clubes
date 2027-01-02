@@ -34,7 +34,7 @@ borrados=0
 while IFS="|" read -r marca tabla id ruta huella; do
     [ "$marca" = "ARCHIVO" ] || continue
     total=$((total + 1))
-    if ! [[ "$ruta" =~ ^(autorizaciones|evidencias|certificados)/[0-9]{4}/[0-9]{2}/[0-9a-f-]{36}\.(pdf|png|jpg)$ ]]; then
+    if ! [[ "$ruta" =~ ^(autorizaciones|evidencias|certificados|adhesiones)/[0-9]{4}/[0-9]{2}/[0-9a-f-]{36}\.(pdf|png|jpg)$ ]]; then
         echo "RECHAZADA|$tabla|$id|$ruta"
         rechazadas=$((rechazadas + 1))
         continue

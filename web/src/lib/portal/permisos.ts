@@ -61,6 +61,18 @@ export function puedeAdministrarInstituciones(rol?: string): boolean {
   return rol === ROL_ADMINISTRADOR;
 }
 
+export function veDocumentosDeAdhesion(rol?: string): boolean {
+  return Boolean(rol) && rol !== ROL_DOCENTE;
+}
+
+export function puedeDescargarDocumentosDeAdhesion(rol?: string): boolean {
+  return esUnoDe(ROLES_QUE_GESTIONAN, rol);
+}
+
+export function puedeGestionarDocumentosDeAdhesion(rol?: string): boolean {
+  return rol === ROL_ADMINISTRADOR;
+}
+
 export function puedeEditarContactoDeInstitucion(rol?: string): boolean {
   return esUnoDe(ROLES_QUE_GESTIONAN, rol);
 }

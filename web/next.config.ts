@@ -20,7 +20,7 @@ const politicaDeContenido = [
 ].join("; ");
 
 const rutasConPolitica =
-  "/((?!portal/certificados/[^/]+/pdf$|portal/evidencias/[^/]+/archivo/[^/]+$|portal/autorizaciones/[^/]+/[^/]+/documento$).*)";
+  "/((?!portal/certificados/[^/]+/pdf$|portal/evidencias/[^/]+/archivo/[^/]+$|portal/autorizaciones/[^/]+/[^/]+/documento$|portal/instituciones/[^/]+/documentos/[^/]+/archivo$).*)";
 
 const cabecerasDeSeguridad = [
   { key: "X-Content-Type-Options", value: "nosniff" },

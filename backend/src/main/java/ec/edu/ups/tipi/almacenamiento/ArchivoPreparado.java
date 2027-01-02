@@ -1,6 +1,4 @@
-package ec.edu.ups.tipi.evidencias;
-
-import ec.edu.ups.tipi.almacenamiento.TipoArchivo;
+package ec.edu.ups.tipi.almacenamiento;
 
 public record ArchivoPreparado(byte[] contenido, TipoArchivo tipo, String nombreOriginal) {
 }

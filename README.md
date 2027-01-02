@@ -92,7 +92,7 @@ Los umbrales se comprueban solo en `verify`. Para el trabajo diario siguen dispo
 
 `./mvnw test` corre las pruebas (incluidas las reglas de capas) y genera el reporte de cobertura sin exigir el umbral. `./mvnw -DskipTests package` produce el `.jar` sin ejecutar ningún control; es lo que usa `backend/Dockerfile`.
 
-- 37 archivos de prueba levantan el contexto de Spring Boot con `@SpringBootTest`. Todos usan `@ActiveProfiles("test")`, salvo `ArranqueProduccionTest`, que comprueba el arranque con el perfil `prod` sobre la misma base `tipi_clubes_test`. `OrdenDelArranqueProduccionTest` arranca la aplicación por su cuenta con una configuración de producción no válida y comprueba que no llega a crear su esquema temporal en esa base. Las demás pruebas no necesitan la base de datos.
+- 40 archivos de prueba levantan el contexto de Spring Boot con `@SpringBootTest`. Todos usan `@ActiveProfiles("test")`, salvo `ArranqueProduccionTest`, que comprueba el arranque con el perfil `prod` sobre la misma base `tipi_clubes_test`. `OrdenDelArranqueProduccionTest` arranca la aplicación por su cuenta con una configuración de producción no válida y comprueba que no llega a crear su esquema temporal en esa base. Las demás pruebas no necesitan la base de datos.
 - Si SpotBugs no consigue analizar una clase, la construcción no falla: queda anotado en la línea `<Errors ... errors='0'>` de `spotbugsXml.xml`, que debe seguir en 0.
 - El perfil `test` fija la URL `jdbc:postgresql://localhost:5432/tipi_clubes_test`. El usuario y la clave toman `postgres` y la clave local por defecto, ajustables con `TIPI_TEST_DB_USERNAME` y `TIPI_TEST_DB_PASSWORD`.
 - `ProteccionBaseDePruebas` detiene cualquier contexto de prueba cuya base no termine en `_test`, incluso si alguien define `SPRING_DATASOURCE_URL` en la consola, antes de abrir la conexión.
@@ -151,7 +151,7 @@ La regla de `main` depende de los nombres Backend, Web, Imágenes y Diagramas: s
 | `DAS-arquitectura-sistema.puml` | Portal, backend, base de datos, proxy y sus conexiones. |
 | `DAS-arquitectura-backend.puml` | Componentes ARQ-02 a ARQ-10 y sus dependencias reales. |
 | `DAS-arquitectura-ARQ-*.puml` | Interior de los seis componentes principales. |
-| `DAS-er-general.puml` y `DAS-er-*.puml` | Las 41 tablas en una vista general y con sus columnas en seis áreas. |
+| `DAS-er-general.puml` y `DAS-er-*.puml` | Las 42 tablas en una vista general y con sus columnas en seis áreas. |
 | `DAS-estados-*.puml` | Estados y transiciones de diez entidades. |
 | `DAS-control-de-acceso.puml` | Recorrido de una petición y código HTTP de cada rechazo. |
 | `DAS-condiciones-frontera*.puml` | Arranque y apagado, sesión y manejo de errores. |
@@ -185,9 +185,9 @@ node herramientas/diagramas/generar.mjs --salida herramientas/diagramas/salida
 
 ### Deuda técnica conocida
 
-Medido el 24 de diciembre de 2026, en la versión 1.3.0, con `./mvnw verify` (Java 17, PostgreSQL 16.16 y una base de pruebas recién creada): 786 pruebas, 84,42 % de instrucciones, 83,99 % de líneas y 67,42 % de ramas. Los ciclos entre módulos y los avisos de SpotBugs que siguen se midieron el 23 de diciembre de 2026.
+Medido el 24 de diciembre de 2026, en la versión 1.3.0, con `./mvnw verify` (Java 17, PostgreSQL 16.16 y una base de pruebas recién creada): 786 pruebas, 84,42 % de instrucciones, 83,99 % de líneas y 67,42 % de ramas. Los avisos de SpotBugs que siguen se midieron el 23 de diciembre de 2026 y los ciclos entre módulos, el 1 de enero de 2027.
 
-**Ciclos entre módulos.** ArchUnit encuentra 68 ciclos entre los 30 módulos de `ec.edu.ups.tipi`. Los que participan en más ciclos son `clubes` (59), `proyectos` (54), `estudiantes` (51), `certificados` (44) y `evidencias` (33). Solo están medidos: ninguna regla los prohíbe todavía.
+**Ciclos entre módulos.** ArchUnit encuentra 61 ciclos entre los 30 módulos de `ec.edu.ups.tipi`. Los que participan en más ciclos son `clubes` (53), `proyectos` (48), `certificados` (44), `estudiantes` (44) y `cursos` (28). Solo están medidos: ninguna regla los prohíbe todavía.
 
 **Avisos de SpotBugs excluidos.** Son 156. Salvo el primero, cada exclusión nombra la clase y el patrón exactos, de modo que un caso nuevo en otra clase sí detiene la construcción.
 

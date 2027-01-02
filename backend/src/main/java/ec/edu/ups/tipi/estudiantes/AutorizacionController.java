@@ -1,8 +1,8 @@
 package ec.edu.ups.tipi.estudiantes;
 
+import ec.edu.ups.tipi.almacenamiento.DocumentoDescarga;
 import ec.edu.ups.tipi.estudiantes.dto.AutorizacionRequest;
 import ec.edu.ups.tipi.estudiantes.dto.AutorizacionResponse;
-import ec.edu.ups.tipi.estudiantes.dto.DocumentoDescarga;
 import ec.edu.ups.tipi.security.UsuarioPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;

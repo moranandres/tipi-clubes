@@ -18,7 +18,6 @@ component "ActividadService" as ActividadService
 component "CierreActividadesService" as CierreActividadesService
 component "AsistenciaService" as AsistenciaService
 component "EvidenciaService" as EvidenciaService
-component "SaneamientoArchivos" as SaneamientoArchivos
 component "ProyectoService" as ProyectoService
 component "CierreProyectosService" as CierreProyectosService
 component "AvanceService" as AvanceService
@@ -65,7 +64,6 @@ CierreActividadesService --> ActividadRepository
 AsistenciaService --> ActividadRepository
 AsistenciaService --> AsistenciaRepository
 AsistenciaService --> CorreccionAsistenciaRepository
-EvidenciaService --> SaneamientoArchivos
 EvidenciaService --> ActividadRepository
 EvidenciaService --> EvidenciaRepository
 ProyectoService --> EvidenciaRepository
@@ -102,7 +100,7 @@ legend bottom
 | ARQ-05 EstudianteRepository | AsistenciaService, EvidenciaService, ProyectoService, AvanceService |
 | ARQ-10 AlmacenamientoArchivos | EvidenciaService |
 | ARQ-10 AuditoriaService | ContenidoCatalogoService, ActividadService, CierreActividadesService, AsistenciaService, EvidenciaService, ProyectoService, AvanceService,\n ParametrosSeguimientoService |
+| ARQ-10 SaneamientoArchivos | EvidenciaService |
 CierreActividadesService y CierreProyectosService los usa ARQ-04 al cerrar clubes y cursos.
-SaneamientoArchivos lo usa también ARQ-05.
 endlegend
 @enduml

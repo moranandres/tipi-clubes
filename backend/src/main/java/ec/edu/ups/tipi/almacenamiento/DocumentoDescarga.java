@@ -1,4 +1,4 @@
-package ec.edu.ups.tipi.estudiantes.dto;
+package ec.edu.ups.tipi.almacenamiento;
 
 import org.springframework.core.io.Resource;
 

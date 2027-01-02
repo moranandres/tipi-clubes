@@ -3310,6 +3310,89 @@
         ]
       },
       "DocenteVista": {},
+      "DocumentoAdhesionRequest": {
+        "properties": {
+          "fechaDocumento": {
+            "format": "date",
+            "type": "string"
+          },
+          "referencia": {
+            "maxLength": 150,
+            "minLength": 0,
+            "type": "string"
+          },
+          "tipo": {
+            "minLength": 1,
+            "pattern": "CONVENIO|CARTA_COMPROMISO|ACTA|OFICIO|OTRO",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fechaDocumento",
+          "referencia",
+          "tipo"
+        ],
+        "type": "object"
+      },
+      "DocumentoAdhesionResponse": {
+        "properties": {
+          "archivoHash": {
+            "type": "string"
+          },
+          "archivoNombre": {
+            "type": "string"
+          },
+          "archivoTamano": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "archivoTipo": {
+            "type": "string"
+          },
+          "fechaDocumento": {
+            "format": "date",
+            "type": "string"
+          },
+          "fechaRegistro": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fechaRetiro": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "motivoRetiro": {
+            "type": "string"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "registradoPor": {
+            "type": "string"
+          },
+          "retirado": {
+            "type": "boolean"
+          },
+          "retiradoPor": {
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "CONVENIO",
+              "CARTA_COMPROMISO",
+              "ACTA",
+              "OFICIO",
+              "OTRO"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "EdicionRequest": {
         "properties": {
           "anio": {
@@ -7859,6 +7942,19 @@
         },
         "required": [
           "inscripcionId",
+          "motivo"
+        ],
+        "type": "object"
+      },
+      "RetiroDocumentoAdhesionRequest": {
+        "properties": {
+          "motivo": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
           "motivo"
         ],
         "type": "object"
@@ -14308,6 +14404,194 @@
           }
         },
         "summary": "Actualiza los datos de contacto de una institución",
+        "tags": [
+          "Instituciones"
+        ]
+      }
+    },
+    "/api/instituciones/{id}/documentos-adhesion": {
+      "get": {
+        "operationId": "documentoAdhesionListar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentoAdhesionResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Documentos que respaldan la adhesión de una institución",
+        "tags": [
+          "Instituciones"
+        ]
+      },
+      "post": {
+        "operationId": "documentoAdhesionRegistrar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentoAdhesionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoAdhesionResponse"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URL del recurso creado",
+                "schema": {
+                  "format": "uri",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Adjunta un documento que respalda la adhesión de una institución",
+        "tags": [
+          "Instituciones"
+        ]
+      }
+    },
+    "/api/instituciones/{id}/documentos-adhesion/{documentoId}/archivo": {
+      "get": {
+        "operationId": "documentoAdhesionDescargar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "documentoId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Archivo del documento"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Descarga el archivo de un documento de respaldo de la adhesión",
+        "tags": [
+          "Instituciones"
+        ]
+      }
+    },
+    "/api/instituciones/{id}/documentos-adhesion/{documentoId}/retiro": {
+      "post": {
+        "operationId": "documentoAdhesionRetirar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "documentoId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetiroDocumentoAdhesionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoAdhesionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problema"
+          }
+        },
+        "summary": "Retira un documento de respaldo de la adhesión indicando el motivo",
         "tags": [
           "Instituciones"
         ]

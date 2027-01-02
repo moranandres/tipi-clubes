@@ -28,14 +28,43 @@ interface InstitucionRepository <<repositorio>> {
   +existsByCodigoAmie(codigoAmie: String): boolean
   +existsByCodigoAmieAndIdNot(codigoAmie: String,\n      id: Long): boolean
 }
+class DocumentoAdhesionController <<controlador>> {
+  +descargar(id: Long, documentoId: Long,\n      usuario: UsuarioPrincipal): ResponseEntity<Resource>
+  +listar(id: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<List<DocumentoAdhesionResponse>>
+  +registrar(id: Long,\n      request: DocumentoAdhesionRequest,\n      archivo: MultipartFile,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<DocumentoAdhesionResponse>
+  +retirar(id: Long, documentoId: Long,\n      request: RetiroDocumentoAdhesionRequest,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<DocumentoAdhesionResponse>
+}
+class DocumentoAdhesionService <<servicio>> {
+  +descargar(institucionId: Long, documentoId: Long,\n      usuario: UsuarioPrincipal): DocumentoDescarga
+  +listar(institucionId: Long, usuario: UsuarioPrincipal)\n      : List<DocumentoAdhesionResponse>
+  +registrar(institucionId: Long,\n      request: DocumentoAdhesionRequest,\n      archivo: MultipartFile,\n      usuario: UsuarioPrincipal)\n      : DocumentoAdhesionResponse
+  +retirar(institucionId: Long, documentoId: Long,\n      request: RetiroDocumentoAdhesionRequest,\n      usuario: UsuarioPrincipal)\n      : DocumentoAdhesionResponse
+}
+interface DocumentoAdhesionRepository <<repositorio>> {
+  +bloquear(id: Long, institucionId: Long)\n      : Optional<DocumentoAdhesion>
+  +deInstitucion(institucionId: Long)\n      : List<DocumentoAdhesion>
+  +findByIdAndInstitucionId(id: Long,\n      institucionId: Long): Optional<DocumentoAdhesion>
+  +findFirstByInstitucionIdAndArchivoHashAndFechaRetiroIsNull(institucionId: Long,\n      archivoHash: String)\n      : Optional<DocumentoAdhesion>
+}
 
+class AlcanceInstitucional <<ARQ-02>>
 class UsuarioRepository <<ARQ-02>>
+class AlmacenamientoArchivos <<ARQ-10>>
 class AuditoriaService <<ARQ-10>>
+class SaneamientoArchivos <<ARQ-10>>
 
 InstitucionController --> InstitucionService
 InstitucionService --> InstitucionRepository
 InstitucionService --> UsuarioRepository
 InstitucionService --> AuditoriaService
+DocumentoAdhesionController --> DocumentoAdhesionService
+DocumentoAdhesionService --> DocumentoAdhesionRepository
+DocumentoAdhesionService --> InstitucionRepository
+DocumentoAdhesionService --> UsuarioRepository
+DocumentoAdhesionService --> AlcanceInstitucional
+DocumentoAdhesionService --> AuditoriaService
+DocumentoAdhesionService --> AlmacenamientoArchivos
+DocumentoAdhesionService --> SaneamientoArchivos
 
 legend bottom
 Los repositorios heredan de JpaRepository los métodos save, saveAndFlush, findById, findAll y existsById.

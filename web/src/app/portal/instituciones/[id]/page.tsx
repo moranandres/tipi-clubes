@@ -12,6 +12,7 @@ import {
   EncabezadoDeGestion,
   EnlaceVolver,
 } from "@/components/portal/formularios/PiezasDeGestion";
+import { DocumentosDeAdhesion } from "@/components/portal/instituciones/DocumentosDeAdhesion";
 import { FormularioContacto } from "@/components/portal/instituciones/FormularioContacto";
 import { FormularioInstitucion } from "@/components/portal/instituciones/FormularioInstitucion";
 import { ResponsableDeInstitucion } from "@/components/portal/instituciones/ResponsableDeInstitucion";
@@ -36,8 +37,17 @@ import { conOpcionActual, opcionesDeCuentas } from "@/lib/portal/opciones";
 import {
   puedeAdministrarInstituciones,
   puedeEditarContactoDeInstitucion,
+  veDocumentosDeAdhesion,
 } from "@/lib/portal/permisos";
-import type { DatosDeContacto, DatosDeInstitucion } from "@/lib/portal/reglas-instituciones";
+import {
+  ANCLA_DE_DOCUMENTOS,
+  mensajeDeAvisoDeDocumento,
+} from "@/lib/portal/reglas-documentos-adhesion";
+import {
+  ESTADO_ADHERIDA,
+  type DatosDeContacto,
+  type DatosDeInstitucion,
+} from "@/lib/portal/reglas-instituciones";
 import { fechaCorta } from "@/lib/portal/tiempo";
 import { idDe } from "@/lib/portal/validacion";
 import { exigirSesion, type UsuarioSesion } from "@/lib/sesion/usuario";
@@ -214,6 +224,7 @@ async function Ficha({ params, searchParams }: Props) {
   const administra = puedeAdministrarInstituciones(usuario.rol);
   const editaContacto = !administra && puedeEditarContactoDeInstitucion(usuario.rol);
   const global = tieneAlcanceGlobal(usuario.rol);
+  const avisoDeDocumento = mensajeDeAvisoDeDocumento(consulta.aviso);
 
   return (
     <>
@@ -229,9 +240,14 @@ async function Ficha({ params, searchParams }: Props) {
       {consulta.aviso === AVISO_CREADA ? (
         <AvisoDeResultado>
           La institución se registró. El siguiente paso es asignarle su responsable institucional
-          en el panel de la derecha.
+          en el panel de la derecha. También puedes{" "}
+          <a href={`#${ANCLA_DE_DOCUMENTOS}`} className="font-medium text-acento">
+            adjuntar la documentación de respaldo de su adhesión
+          </a>
+          .
         </AvisoDeResultado>
       ) : null}
+      {avisoDeDocumento ? <AvisoDeResultado tono="error">{avisoDeDocumento}</AvisoDeResultado> : null}
       <div className={COLUMNAS_DE_GESTION}>
         <div className="min-w-0">
           {administra ? (
@@ -263,6 +279,14 @@ async function Ficha({ params, searchParams }: Props) {
               ) : null}
             </>
           )}
+          {veDocumentosDeAdhesion(usuario.rol) ? (
+            <DocumentosDeAdhesion
+              key={`documentos-${id}`}
+              institucionId={id}
+              adherida={institucion.estadoAdhesion === ESTADO_ADHERIDA}
+              rol={usuario.rol}
+            />
+          ) : null}
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           {administra ? (

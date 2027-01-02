@@ -29,6 +29,9 @@ class AlmacenamientoArchivos <<servicio>> {
   +guardar(archivo: MultipartFile,\n      subcarpeta: String,\n      permitidos: Set<TipoArchivo>, maxBytes: long)\n      : ArchivoGuardado
   +guardarGenerado(contenido: byte[],\n      tipo: TipoArchivo, subcarpeta: String,\n      nombre: String): ArchivoGuardado
 }
+class SaneamientoArchivos <<componente>> {
+  +preparar(archivo: MultipartFile,\n      permitidos: Set<TipoArchivo>, maxBytes: long)\n      : ArchivoPreparado
+}
 
 AuditoriaController --> AuditoriaService
 AuditoriaService --> AuditoriaRepository

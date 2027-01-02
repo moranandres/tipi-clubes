@@ -1413,6 +1413,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instituciones/{id}/documentos-adhesion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Documentos que respaldan la adhesión de una institución */
+        get: operations["documentoAdhesionListar"];
+        put?: never;
+        /** Adjunta un documento que respalda la adhesión de una institución */
+        post: operations["documentoAdhesionRegistrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instituciones/{id}/documentos-adhesion/{documentoId}/archivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Descarga el archivo de un documento de respaldo de la adhesión */
+        get: operations["documentoAdhesionDescargar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instituciones/{id}/documentos-adhesion/{documentoId}/retiro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retira un documento de respaldo de la adhesión indicando el motivo */
+        post: operations["documentoAdhesionRetirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instituciones/{id}/responsable": {
         parameters: {
             query?: never;
@@ -3488,6 +3540,34 @@ export interface components {
             usuarioId?: number;
         };
         DocenteVista: unknown;
+        DocumentoAdhesionRequest: {
+            /** Format: date */
+            fechaDocumento: string;
+            referencia: string;
+            tipo: string;
+        };
+        DocumentoAdhesionResponse: {
+            archivoHash?: string;
+            archivoNombre?: string;
+            /** Format: int64 */
+            archivoTamano?: number;
+            archivoTipo?: string;
+            /** Format: date */
+            fechaDocumento?: string;
+            /** Format: date-time */
+            fechaRegistro?: string;
+            /** Format: date-time */
+            fechaRetiro?: string;
+            /** Format: int64 */
+            id?: number;
+            motivoRetiro?: string;
+            referencia?: string;
+            registradoPor?: string;
+            retirado?: boolean;
+            retiradoPor?: string;
+            /** @enum {string} */
+            tipo?: "CONVENIO" | "CARTA_COMPROMISO" | "ACTA" | "OFICIO" | "OTRO";
+        };
         EdicionRequest: {
             /** Format: int32 */
             anio: number;
@@ -5026,6 +5106,9 @@ export interface components {
         RetiroCrearRequest: {
             /** Format: int64 */
             inscripcionId: number;
+            motivo: string;
+        };
+        RetiroDocumentoAdhesionRequest: {
             motivo: string;
         };
         RetiroEvidenciaRequest: {
@@ -8220,6 +8303,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InstitucionResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    documentoAdhesionListar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentoAdhesionResponse"][];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    documentoAdhesionRegistrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["DocumentoAdhesionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description URL del recurso creado */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentoAdhesionResponse"];
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    documentoAdhesionDescargar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                documentoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archivo del documento */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            default: components["responses"]["Problema"];
+        };
+    };
+    documentoAdhesionRetirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                documentoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetiroDocumentoAdhesionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentoAdhesionResponse"];
                 };
             };
             default: components["responses"]["Problema"];

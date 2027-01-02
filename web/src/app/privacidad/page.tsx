@@ -50,6 +50,11 @@ const SECCIONES: SeccionLegal[] = [
             contacto.
           </li>
           <li>
+            <strong>Autoridades de las instituciones:</strong> nombre, cargo y datos de contacto, y
+            los documentos que respaldan la adhesión de la institución al proyecto, como convenios,
+            cartas de compromiso, actas u oficios, que pueden llevar su firma.
+          </li>
+          <li>
             <strong>Usuarios del portal:</strong> usuario, correo, nombres, apellidos, rol e
             institución, la fecha del último acceso y los intentos fallidos de inicio de sesión. La
             contraseña se guarda transformada con un algoritmo de un solo sentido; nadie puede
@@ -135,7 +140,8 @@ const SECCIONES: SeccionLegal[] = [
         <p>
           La verificación pública de certificados muestra el tipo, el título, la institución, las
           fechas y la huella del PDF. Nunca muestra el nombre del estudiante. Los archivos de
-          evidencias, autorizaciones y certificados solo se descargan con una sesión iniciada.
+          evidencias, autorizaciones y certificados y los documentos de respaldo de la adhesión solo
+          se descargan con una sesión iniciada.
         </p>
       </>
     ),

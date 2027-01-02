@@ -1,6 +1,5 @@
-package ec.edu.ups.tipi.evidencias;
+package ec.edu.ups.tipi.almacenamiento;
 
-import ec.edu.ups.tipi.almacenamiento.TipoArchivo;
 import ec.edu.ups.tipi.common.ApiException;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSArray;

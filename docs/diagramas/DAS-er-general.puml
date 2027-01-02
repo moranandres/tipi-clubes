@@ -1,6 +1,6 @@
 @startuml
 !include estilo.puml
-title DAS - Entidad-relación general: 41 tablas en seis áreas
+title DAS - Entidad-relación general: 42 tablas en seis áreas
 left to right direction
 skinparam ranksep 40
 skinparam nodesep 15
@@ -21,6 +21,7 @@ package "Área de seguridad" as area_seguridad {
 
 package "<space:800>Área de clubes" as area_clubes {
   entity "instituciones" as instituciones
+  entity "institucion_documentos_adhesion" as institucion_documentos_adhesion
   entity "docentes" as docentes
   entity "periodos_academicos" as periodos_academicos
   entity "clubes" as clubes
@@ -104,6 +105,7 @@ instituciones ||--o{ docentes
 usuarios |o--o| docentes
 competencias ||--o{ ediciones_competencia
 instituciones ||--o{ estudiantes
+instituciones ||--o{ institucion_documentos_adhesion
 estudiantes ||--o{ evidencia_estudiantes
 evidencias ||--o{ evidencia_estudiantes
 actividades ||--o{ evidencias
@@ -139,7 +141,7 @@ instituciones |o--o{ usuarios
 roles ||--o{ usuarios
 
 note as resumen_auditoria
-  Otras 31 claves foráneas apuntan a usuarios para registrar
+  Otras 33 claves foráneas apuntan a usuarios para registrar
   quién hizo cada acción (registrado por, resuelto por y similares).
   Se omiten aquí y constan en el diagrama de cada área.
   Una línea puede resumir varias claves entre las mismas dos tablas.

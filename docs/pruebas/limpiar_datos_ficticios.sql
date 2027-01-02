@@ -172,6 +172,9 @@ UNION ALL SELECT 'asistencia_correcciones', x.id, 'corregido_por', x.corregido_p
 UNION ALL SELECT 'evidencias', x.id, 'registrado_por o retirada_por', x.registrado_por FROM evidencias x
     WHERE x.id NOT IN (SELECT id FROM fic_evidencia)
       AND (x.registrado_por IN (SELECT id FROM u) OR x.retirada_por IN (SELECT id FROM u))
+UNION ALL SELECT 'institucion_documentos_adhesion', x.id, 'registrado_por o retirado_por', x.registrado_por FROM institucion_documentos_adhesion x
+    WHERE x.institucion_id NOT IN (SELECT id FROM fic_institucion)
+      AND (x.registrado_por IN (SELECT id FROM u) OR x.retirado_por IN (SELECT id FROM u))
 UNION ALL SELECT 'proyectos', x.id, 'creado_por, finalizado_por o cancelado_por', x.creado_por FROM proyectos x
     WHERE x.id NOT IN (SELECT id FROM fic_proyecto)
       AND (x.creado_por IN (SELECT id FROM u) OR x.finalizado_por IN (SELECT id FROM u) OR x.cancelado_por IN (SELECT id FROM u))
@@ -228,6 +231,10 @@ FROM (
     SELECT 'certificados', ce.id, ce.archivo_ruta, ce.archivo_hash
     FROM certificados ce
     WHERE ce.id IN (SELECT id FROM fic_certificado) AND ce.archivo_ruta IS NOT NULL AND ce.archivo_eliminado_en IS NULL
+    UNION ALL
+    SELECT 'institucion_documentos_adhesion', da.id, da.archivo_ruta, da.archivo_hash
+    FROM institucion_documentos_adhesion da
+    WHERE da.institucion_id IN (SELECT id FROM fic_institucion) AND da.archivo_ruta IS NOT NULL
 ) x
 ORDER BY x.tabla, x.id;
 
@@ -256,6 +263,7 @@ ALTER TABLE evidencias DISABLE TRIGGER trg_evidencias_sin_borrado;
 ALTER TABLE horarios DISABLE TRIGGER trg_horarios_validar;
 ALTER TABLE inscripciones DISABLE TRIGGER trg_inscripciones_sin_borrado;
 ALTER TABLE inscripciones_curso DISABLE TRIGGER trg_inscripciones_curso_sin_borrado;
+ALTER TABLE institucion_documentos_adhesion DISABLE TRIGGER trg_documentos_adhesion_sin_borrado;
 ALTER TABLE participaciones_competencia DISABLE TRIGGER trg_participaciones_competencia_validar;
 ALTER TABLE proyecto_evidencias DISABLE TRIGGER trg_proyecto_evidencias_validar;
 ALTER TABLE proyecto_integrantes DISABLE TRIGGER trg_proyecto_integrantes_validar;
@@ -357,6 +365,9 @@ SELECT 'BORRADO', 'ediciones_competencia', count(*) FROM borradas;
 WITH borradas AS (DELETE FROM competencias WHERE id IN (SELECT id FROM fic_competencia) RETURNING 1)
 SELECT 'BORRADO', 'competencias', count(*) FROM borradas;
 
+WITH borradas AS (DELETE FROM institucion_documentos_adhesion WHERE institucion_id IN (SELECT id FROM fic_institucion) RETURNING 1)
+SELECT 'BORRADO', 'institucion_documentos_adhesion', count(*) FROM borradas;
+
 UPDATE instituciones SET responsable_id = NULL WHERE id IN (SELECT id FROM fic_institucion);
 
 WITH borradas AS (DELETE FROM auditoria WHERE id IN (SELECT id FROM fic_auditoria) RETURNING 1)
@@ -402,6 +413,7 @@ ALTER TABLE evidencias ENABLE TRIGGER trg_evidencias_sin_borrado;
 ALTER TABLE horarios ENABLE TRIGGER trg_horarios_validar;
 ALTER TABLE inscripciones ENABLE TRIGGER trg_inscripciones_sin_borrado;
 ALTER TABLE inscripciones_curso ENABLE TRIGGER trg_inscripciones_curso_sin_borrado;
+ALTER TABLE institucion_documentos_adhesion ENABLE TRIGGER trg_documentos_adhesion_sin_borrado;
 ALTER TABLE participaciones_competencia ENABLE TRIGGER trg_participaciones_competencia_validar;
 ALTER TABLE proyecto_evidencias ENABLE TRIGGER trg_proyecto_evidencias_validar;
 ALTER TABLE proyecto_integrantes ENABLE TRIGGER trg_proyecto_integrantes_validar;
@@ -453,6 +465,7 @@ WHERE (c.relname, t.tgname) IN (VALUES
            ('horarios', 'trg_horarios_validar'),
            ('inscripciones', 'trg_inscripciones_sin_borrado'),
            ('inscripciones_curso', 'trg_inscripciones_curso_sin_borrado'),
+           ('institucion_documentos_adhesion', 'trg_documentos_adhesion_sin_borrado'),
            ('participaciones_competencia', 'trg_participaciones_competencia_validar'),
            ('proyecto_evidencias', 'trg_proyecto_evidencias_validar'),
            ('proyecto_integrantes', 'trg_proyecto_integrantes_validar'),
