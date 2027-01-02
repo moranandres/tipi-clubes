@@ -30,6 +30,7 @@ public final class TablaMatrizAcceso {
 
     static final Set<String> LECTURA = Set.of(ADMIN, COORDINADOR, CONSULTA, RESPONSABLE, DOCENTE);
     static final Set<String> GESTION = Set.of(ADMIN, RESPONSABLE, DOCENTE);
+    static final Set<String> SIN_DOCENTE = Set.of(ADMIN, COORDINADOR, CONSULTA, RESPONSABLE);
     static final Set<String> INSTITUCIONAL = Set.of(ADMIN, RESPONSABLE);
     static final Set<String> SOLO_ADMIN = Set.of(ADMIN);
     static final Set<String> AUDITORIA = Set.of(ADMIN, CONSULTA);
@@ -457,6 +458,24 @@ public final class TablaMatrizAcceso {
                 (e, m) -> escribir("/api/instituciones/" + m.institucion() + "/responsable",
                         mapa("usuarioId", e.cuentas().responsableB().id()),
                         "select * from instituciones where id = ?", m.institucion())));
+        lista.add(op("GET", "/api/instituciones/{id}/documentos-adhesion", Tipo.LISTADO, SIN_DOCENTE,
+                Alcance.INSTITUCION,
+                (e, m) -> leer("/api/instituciones/" + m.institucion() + "/documentos-adhesion")));
+        lista.add(op("POST", "/api/instituciones/{id}/documentos-adhesion", Tipo.ESCRITURA, SOLO_ADMIN,
+                Alcance.INSTITUCION,
+                (e, m) -> multipart("/api/instituciones/" + m.institucion() + "/documentos-adhesion",
+                        Map.of("tipo", "CONVENIO", "referencia", "Convenio intruso", "fechaDocumento", pasado),
+                        "select count(*) from institucion_documentos_adhesion where institucion_id = ?",
+                        m.institucion())));
+        lista.add(op("GET", "/api/instituciones/{id}/documentos-adhesion/{documentoId}/archivo", Tipo.DESCARGA,
+                INSTITUCIONAL, Alcance.INSTITUCION,
+                (e, m) -> leer("/api/instituciones/" + m.institucion() + "/documentos-adhesion/"
+                        + m.documentoAdhesion() + "/archivo")));
+        lista.add(op("POST", "/api/instituciones/{id}/documentos-adhesion/{documentoId}/retiro", Tipo.ESCRITURA,
+                SOLO_ADMIN, Alcance.INSTITUCION,
+                (e, m) -> escribir("/api/instituciones/" + m.institucion() + "/documentos-adhesion/"
+                                + m.documentoAdhesion() + "/retiro", mapa("motivo", "Retiro intruso"),
+                        "select * from institucion_documentos_adhesion where id = ?", m.documentoAdhesion())));
 
         lista.add(op("GET", "/api/opciones/instituciones", Tipo.LISTADO, LECTURA, Alcance.INSTITUCION,
                 (e, m) -> leer("/api/opciones/instituciones?q=" + m.marca() + "&limite=50")));

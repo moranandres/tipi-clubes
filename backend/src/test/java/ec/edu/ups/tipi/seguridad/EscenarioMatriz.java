@@ -127,7 +127,7 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                          Long actividad, Long actividadProgramada, Long evidencia, Long evidenciaProducto,
                          Long evidenciaRetirada, Long proyecto, Long avance,
                          Long participacion, Long certificado, Long solicitudInscripcion, Long solicitudRetiro,
-                         String marcaReservada) {
+                         String marcaReservada, Long documentoAdhesion) {
 
         static Modulo crear(DatosDePrueba datos, String etiqueta, Long institucion, Cuenta cuentaDocente,
                             Catalogo catalogo, String marcaInstitucional) {
@@ -287,12 +287,28 @@ public record EscenarioMatriz(Long institucionA, Long institucionB, Integer peri
                     """, Long.class, inscripcionRetiro, institucion, "Cambio de domicilio " + marca,
                     cuentaDocente.id());
 
+            Long documentoAdhesion = documentoAdhesion(datos, institucion, marca, personal);
+
             return new Modulo(etiqueta, institucion, periodo, marca, personal, cedula, cuentaDocente, docente, club,
                     estudiante, estudianteRetiro, estudianteSolicitud, estudianteLibre, inscripcion,
                     inscripcionRetiro, cursoActivo, horario, inscripcionCursoActiva, cursoFinalizado,
                     inscripcionCursoFinalizada, actividad, actividadProgramada, evidencia, evidenciaProducto,
                     evidenciaRetirada, proyecto, avance,
-                    participacion, certificado, solicitudInscripcion, solicitudRetiro, reservada);
+                    participacion, certificado, solicitudInscripcion, solicitudRetiro, reservada, documentoAdhesion);
+        }
+
+        private static Long documentoAdhesion(DatosDePrueba datos, Long institucion, String marca, String personal) {
+            String ruta = "adhesiones/b39/" + UUID.randomUUID() + ".pdf";
+            byte[] convenio = ("%PDF-1.4 convenio ficticio " + marca + " " + UUID.randomUUID())
+                    .getBytes(StandardCharsets.UTF_8);
+            datos.escribir(ruta, convenio);
+            return datos.jdbc().queryForObject("""
+                    insert into institucion_documentos_adhesion (institucion_id, tipo, referencia, fecha_documento,
+                        archivo_ruta, archivo_nombre, archivo_tipo, archivo_tamano, archivo_hash, registrado_por)
+                    values (?, 'CONVENIO', ?, current_date - 30, ?, ?, 'application/pdf', ?, ?, 1)
+                    returning id
+                    """, Long.class, institucion, "Convenio " + marca, ruta, "convenio-" + personal + ".pdf",
+                    convenio.length, DatosDePrueba.sha256Hex(convenio));
         }
 
         private static Long evidenciaRetirada(JdbcTemplate jdbc, Cuenta cuentaDocente, Long actividad, Long club,
