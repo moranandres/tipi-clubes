@@ -34,6 +34,7 @@ public final class TablaMatrizAcceso {
     static final Set<String> INSTITUCIONAL = Set.of(ADMIN, RESPONSABLE);
     static final Set<String> SOLO_ADMIN = Set.of(ADMIN);
     static final Set<String> AUDITORIA = Set.of(ADMIN, CONSULTA);
+    static final Set<String> INVENTARIO = Set.of(ADMIN, COORDINADOR, CONSULTA);
 
     public static final Map<String, String> EXCLUSIONES;
     public static final List<Operacion> OPERACIONES;
@@ -551,6 +552,34 @@ public final class TablaMatrizAcceso {
         lista.add(op("GET", "/api/reportes/resultados", Tipo.REPORTE, LECTURA, Alcance.INSTITUCION,
                 (e, m) -> leer("/api/reportes/resultados?formato=XLSX&institucionId=" + m.institucion()
                         + "&periodoId=" + m.periodo())));
+        lista.add(op("GET", "/api/reportes/recursos", Tipo.REPORTE, LECTURA, Alcance.INSTITUCION,
+                (e, m) -> leer("/api/reportes/recursos?formato=XLSX&institucionId=" + m.institucion())));
+
+        lista.add(op("GET", "/api/recursos", Tipo.ADMINISTRATIVO, INVENTARIO, Alcance.GLOBAL,
+                (e, m) -> leer("/api/recursos?q=" + m.marca())));
+        lista.add(op("GET", "/api/recursos/{id}", Tipo.ADMINISTRATIVO, INVENTARIO, Alcance.GLOBAL,
+                (e, m) -> leer("/api/recursos/" + m.recurso())));
+        lista.add(op("POST", "/api/recursos", Tipo.ESCRITURA, SOLO_ADMIN, Alcance.GLOBAL,
+                (e, m) -> escribir("/api/recursos", recurso("INTRUSO-" + m.marca()),
+                        "select count(*) from recursos where codigo like 'INTRUSO-%'")));
+        lista.add(op("PUT", "/api/recursos/{id}", Tipo.ESCRITURA, SOLO_ADMIN, Alcance.GLOBAL,
+                (e, m) -> escribir("/api/recursos/" + m.recurso(), recurso("EDITADO-" + m.marca()),
+                        "select * from recursos where id = ?", m.recurso())));
+        lista.add(op("PATCH", "/api/recursos/{id}/estado", Tipo.ESCRITURA, SOLO_ADMIN, Alcance.GLOBAL,
+                (e, m) -> escribir("/api/recursos/" + m.recurso() + "/estado",
+                        mapa("estado", "EN_MANTENIMIENTO", "novedad", "Novedad intrusa"),
+                        "select * from recursos where id = ?", m.recurso())));
+        lista.add(op("GET", "/api/asignaciones-recursos", Tipo.LISTADO, LECTURA, Alcance.CLUB,
+                (e, m) -> leer("/api/asignaciones-recursos?institucionId=" + m.institucion() + "&clubId=" + m.club()
+                        + "&tamano=100")));
+        lista.add(op("POST", "/api/asignaciones-recursos", Tipo.ESCRITURA, SOLO_ADMIN, Alcance.CLUB,
+                (e, m) -> escribir("/api/asignaciones-recursos", mapa("recursoId", m.recurso(),
+                        "institucionId", m.institucion(), "clubId", m.club(), "cantidad", 1),
+                        "select count(*) from asignaciones_recursos where recurso_id = ?", m.recurso())));
+        lista.add(op("PATCH", "/api/asignaciones-recursos/{id}/devolucion", Tipo.ESCRITURA, SOLO_ADMIN, Alcance.CLUB,
+                (e, m) -> escribir("/api/asignaciones-recursos/" + m.asignacionRecurso() + "/devolucion",
+                        mapa("novedad", "Devolución intrusa"),
+                        "select * from asignaciones_recursos where id = ?", m.asignacionRecurso())));
 
         lista.add(op("GET", "/api/respaldos/estado", Tipo.ADMINISTRATIVO, SOLO_ADMIN, Alcance.GLOBAL,
                 (e, m) -> leer("/api/respaldos/estado")));
@@ -620,6 +649,11 @@ public final class TablaMatrizAcceso {
                         mapa("passwordTemporal", "ClaveIntrusa2026"),
                         "select * from usuarios where id = ?", m.cuentaDocente().id())));
         return lista;
+    }
+
+    private static Map<String, Object> recurso(String codigo) {
+        return mapa("codigo", codigo, "tipo", "ROBOT", "nombre", "Recurso intruso", "cantidadTotal", 5,
+                "ubicacion", "Bodega intrusa");
     }
 
     private static List<CasoCruzado> cruzados() {
