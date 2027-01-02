@@ -1,0 +1,58 @@
+@startuml
+!include estilo.puml
+title DDS - Clases de ARQ-04: dominio de los recursos tecnológicos
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class Recurso <<entidad>> {
+  -id: Long
+  -codigo: String
+  -tipo: TipoRecurso
+  -nombre: String
+  -descripcion: String
+  -cantidadTotal: Integer
+  -ubicacion: String
+  -estado: EstadoRecurso
+  -novedad: String
+  -registradoPor: Long
+  -fechaRegistro: Instant
+}
+class AsignacionRecurso <<entidad>> {
+  -id: Long
+  -recursoId: Long
+  -institucionId: Long
+  -clubId: Long
+  -cantidad: Integer
+  -fechaEntrega: LocalDate
+  -registradoPor: Long
+  -fechaRegistro: Instant
+  -fechaDevolucion: LocalDate
+  -novedadDevolucion: String
+  -devolucionRegistradaPor: Long
+}
+enum EstadoRecurso {
+  OPERATIVO
+  EN_MANTENIMIENTO
+  DE_BAJA
+}
+enum TipoRecurso {
+  KIT_ROBOTICA
+  ROBOT
+  SENSOR
+  COMPUTADORA
+  OTRO
+}
+
+class Institucion <<ARQ-03>>
+class Club <<ARQ-04>>
+
+AsignacionRecurso ..> Recurso : recursoId
+AsignacionRecurso ..> Institucion : institucionId
+AsignacionRecurso ..> Club : clubId
+
+legend bottom
+Línea punteada: relación por identificador.
+Las unidades asignadas, disponibles y no disponibles se calculan y no se guardan.
+end legend
+@enduml

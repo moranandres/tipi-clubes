@@ -13,6 +13,7 @@ class ReporteConsolidadoController <<controlador>> {
   +evidencias(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, tipo: TipoEvidencia,\n      estado: EstadoEvidencia, desde: LocalDate,\n      hasta: LocalDate, usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
   +instituciones(formato: FormatoReporte,\n      institucionId: Long, estado: EstadoAdhesion,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
   +participantes(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, estado: EstadoInscripcion,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
+  +recursos(formato: FormatoReporte,\n      institucionId: Long, clubId: Long,\n      tipo: TipoRecurso, estado: EstadoRecurso,\n      usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
   +resultados(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      clubId: Long, usuario: UsuarioPrincipal)\n      : ResponseEntity<Resource>
 }
 class ReporteInstitucionesService <<servicio>> {
@@ -30,6 +31,9 @@ class ReporteResultadosService <<servicio>> {
 class ReporteConsolidadoService <<servicio>> {
   +generar(formato: FormatoReporte,\n      periodoId: Integer, institucionId: Long,\n      usuario: UsuarioPrincipal)\n      : ArchivoReporte
 }
+class ReporteRecursosService <<servicio>> {
+  +generar(formato: FormatoReporte,\n      institucionId: Long, clubId: Long,\n      tipo: TipoRecurso, estado: EstadoRecurso,\n      usuario: UsuarioPrincipal)\n      : ArchivoReporte
+}
 class AmbitoReportes <<componente>> {
   +resolver(periodoId: Integer, institucionId: Long,\n      clubId: Long, usuario: UsuarioPrincipal): Ambito
 }
@@ -38,7 +42,9 @@ class AlcanceInstitucional <<ARQ-02>>
 class UsuarioRepository <<ARQ-02>>
 class InstitucionService <<ARQ-03>>
 class PeriodoRepository <<ARQ-03>>
+class AsignacionRecursoService <<ARQ-04>>
 class ClubService <<ARQ-04>>
+class RecursoService <<ARQ-04>>
 class InscripcionService <<ARQ-05>>
 class AsistenciaService <<ARQ-06>>
 class EvidenciaService <<ARQ-06>>
@@ -53,6 +59,7 @@ ReporteConsolidadoController --> ReporteParticipantesService
 ReporteConsolidadoController --> ReporteEvidenciasService
 ReporteConsolidadoController --> ReporteResultadosService
 ReporteConsolidadoController --> ReporteConsolidadoService
+ReporteConsolidadoController --> ReporteRecursosService
 ReporteInstitucionesService --> InstitucionService
 ReporteInstitucionesService --> UsuarioRepository
 ReporteInstitucionesService --> ApoyoReportes
@@ -80,6 +87,12 @@ ReporteConsolidadoService --> ResultadosService
 ReporteConsolidadoService --> EvidenciaService
 ReporteConsolidadoService --> ApoyoReportes
 ReporteConsolidadoService --> AuditoriaService
+ReporteRecursosService --> RecursoService
+ReporteRecursosService --> AsignacionRecursoService
+ReporteRecursosService --> ClubService
+ReporteRecursosService --> AlcanceInstitucional
+ReporteRecursosService --> ApoyoReportes
+ReporteRecursosService --> AuditoriaService
 AmbitoReportes --> ClubService
 AmbitoReportes --> PeriodoRepository
 AmbitoReportes --> AlcanceInstitucional

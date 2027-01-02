@@ -1,0 +1,34 @@
+@startuml
+!include estilo.puml
+hide footbox
+title DDS - CU-031-EE-1 Gestionar los recursos tecnológicos: unidades asignadas a un club
+
+actor "Administrador" as A
+participant "Portal web (ARQ-01)\n/portal/recursos/[id]" as P
+participant AsignacionRecursoController
+participant AsignacionRecursoService
+participant RecursoRepository
+participant ClubRepository
+participant AsignacionRecursoRepository
+database "PostgreSQL (ARQ-11)" as BD
+
+A -> P : elige la institución, el club,\nla cantidad y la fecha de entrega
+P -> AsignacionRecursoController : POST /api/asignaciones-recursos
+AsignacionRecursoController -> AsignacionRecursoService : asignar(request, usuario)
+group Transacción de AsignacionRecursoService.asignar
+AsignacionRecursoService -> RecursoRepository : bloquear(recursoId)
+RecursoRepository -> BD : SELECT ... FOR UPDATE en recursos
+note over AsignacionRecursoService : InstitucionRepository.findById comprueba\nque la institución esté ADHERIDA.
+AsignacionRecursoService -> ClubRepository : bloquear(clubId)
+ClubRepository --> AsignacionRecursoService : club de la institución\ny sin cerrar
+AsignacionRecursoService -> AsignacionRecursoRepository : sumarAsignadas(ids)
+AsignacionRecursoRepository --> AsignacionRecursoService : hay unidades disponibles
+AsignacionRecursoService -> AsignacionRecursoRepository : saveAndFlush(asignacion)
+AsignacionRecursoRepository -> BD : INSERT en asignaciones_recursos
+BD -> BD : trg_asignaciones_recursos_validar\nbloquea el recurso y vuelve a sumar
+note over AsignacionRecursoService : AuditoriaService.registrar guarda RECURSO_ASIGNADO.
+end
+AsignacionRecursoService --> AsignacionRecursoController : AsignacionRecursoResponse
+AsignacionRecursoController --> P : 201 Created con Location
+P --> A : muestra la asignación y\nlas unidades que quedan
+@enduml
