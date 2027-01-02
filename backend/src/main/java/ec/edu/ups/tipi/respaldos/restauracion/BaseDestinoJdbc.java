@@ -69,8 +69,18 @@ public class BaseDestinoJdbc implements BaseDestino {
             select 'autorizaciones_estudiante', id, documento_ruta, documento_hash
             from autorizaciones_estudiante
             where documento_ruta is not null
-            order by 1, 2
             """;
+
+    private static final String TABLA_DOCUMENTOS_ADHESION = "institucion_documentos_adhesion";
+
+    static final String SQL_RUTAS_ADHESION = """
+            union all
+            select 'institucion_documentos_adhesion', id, archivo_ruta, archivo_hash
+            from institucion_documentos_adhesion
+            where archivo_ruta is not null
+            """;
+
+    static final String SQL_ORDEN_RUTAS = "order by 1, 2";
 
     private final ConexionBase conexion;
     private final String usuario;
@@ -133,9 +143,15 @@ public class BaseDestinoJdbc implements BaseDestino {
 
     @Override
     public List<RutaRegistrada> rutasRegistradas() throws SQLException {
+        try (Connection c = abrir()) {
+            return rutasRegistradas(c);
+        }
+    }
+
+    static List<RutaRegistrada> rutasRegistradas(Connection c) throws SQLException {
         List<RutaRegistrada> rutas = new ArrayList<>();
-        try (Connection c = abrir(); Statement consulta = c.createStatement();
-             ResultSet fila = consulta.executeQuery(SQL_RUTAS)) {
+        String sql = SQL_RUTAS + (existe(c, TABLA_DOCUMENTOS_ADHESION) ? SQL_RUTAS_ADHESION : "") + SQL_ORDEN_RUTAS;
+        try (Statement consulta = c.createStatement(); ResultSet fila = consulta.executeQuery(sql)) {
             while (fila.next()) {
                 rutas.add(new RutaRegistrada(fila.getString(1), fila.getLong(2), fila.getString(3), fila.getString(4)));
             }

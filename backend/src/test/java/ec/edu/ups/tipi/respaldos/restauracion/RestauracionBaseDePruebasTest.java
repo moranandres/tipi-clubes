@@ -78,10 +78,39 @@ class RestauracionBaseDePruebasTest {
                 "select version from flyway_schema_history where success and version is not null "
                         + "order by installed_rank desc limit 1", String.class));
         assertThat(base.rutasRegistradas()).allSatisfy(ruta -> assertThat(ruta.tabla())
-                .isIn("certificados", "evidencias", "autorizaciones_estudiante"));
+                .isIn("certificados", "evidencias", "autorizaciones_estudiante", "institucion_documentos_adhesion"));
         Map<String, Long> conteos = base.conteos(ComprobacionRestauracion.TABLAS_PRINCIPALES);
         assertThat(conteos).containsOnlyKeys(ComprobacionRestauracion.TABLAS_PRINCIPALES);
         assertThat(conteos.values()).doesNotContainNull();
+    }
+
+    @Test
+    @Transactional
+    void lasRutasIncluyenLosDocumentosDeAdhesionVigentesYNoLosRetirados() throws Exception {
+        long vigente = documentoDeAdhesion("adhesiones/2027-01/vigente.pdf", SHA);
+        long retirado = documentoDeAdhesion("adhesiones/2027-01/retirado.pdf", "ef".repeat(32));
+        jdbc.update("update institucion_documentos_adhesion set motivo_retiro = 'Equivocado', retirado_por = 1, "
+                + "fecha_retiro = now(), archivo_ruta = null where id = ?", retirado);
+
+        List<RutaRegistrada> rutas = BaseDestinoJdbc.rutasRegistradas(DataSourceUtils.getConnection(dataSource))
+                .stream().filter(ruta -> ruta.tabla().equals("institucion_documentos_adhesion")).toList();
+
+        assertThat(rutas).contains(new RutaRegistrada("institucion_documentos_adhesion", vigente,
+                "adhesiones/2027-01/vigente.pdf", SHA));
+        assertThat(rutas).noneMatch(ruta -> ruta.id() == retirado);
+    }
+
+    @Test
+    @Transactional
+    void unaBaseRestauradaDeV28NoTieneLosDocumentosDeAdhesionYSusRutasSeLeenIgual() throws Exception {
+        documentoDeAdhesion("adhesiones/2027-01/vigente.pdf", SHA);
+        Connection conexion = DataSourceUtils.getConnection(dataSource);
+        List<RutaRegistrada> otras = BaseDestinoJdbc.rutasRegistradas(conexion).stream()
+                .filter(ruta -> !ruta.tabla().equals("institucion_documentos_adhesion")).toList();
+
+        jdbc.execute("drop table institucion_documentos_adhesion");
+
+        assertThat(BaseDestinoJdbc.rutasRegistradas(conexion)).isEqualTo(otras);
     }
 
     @Test
@@ -200,6 +229,20 @@ class RestauracionBaseDePruebasTest {
 
     private UsuarioPrincipal admin() {
         return new UsuarioPrincipal(usuarios.buscarPorIdentificador("admin").orElseThrow());
+    }
+
+    private long documentoDeAdhesion(String ruta, String huella) {
+        Long institucion = jdbc.queryForObject("""
+                insert into instituciones (codigo_amie, nombre, provincia, canton)
+                values (?, 'Institución ficticia', 'Guayas', 'Guayaquil') returning id
+                """, Long.class, "09F" + ThreadLocalRandom.current().nextInt(10_000, 100_000));
+        return jdbc.queryForObject("""
+                insert into institucion_documentos_adhesion (institucion_id, tipo, referencia, fecha_documento,
+                    archivo_ruta, archivo_nombre, archivo_tipo, archivo_tamano, archivo_hash, registrado_por)
+                values (?, 'CONVENIO', 'Convenio ficticio', current_date - 1, ?, 'convenio.pdf', 'application/pdf',
+                    10, ?, 1)
+                returning id
+                """, Long.class, institucion, ruta, huella);
     }
 
     private long insertar(String estado) {
