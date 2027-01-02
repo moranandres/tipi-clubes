@@ -72,6 +72,11 @@ class ArquitecturaTest {
     static final ArchRule cadaControladorRestTerminaEnController = classes().that(CONTROLADORES)
             .should().haveSimpleNameEndingWith("Controller");
 
+    @ArchTest
+    static final ArchRule soloLosReportesUsanElInventarioDeRecursos = noClasses()
+            .that().resideOutsideOfPackages("..tipi.recursos..", "..tipi.reportes..")
+            .should().dependOnClassesThat().resideInAPackage("..tipi.recursos..");
+
     private static ArchCondition<JavaMethod> noDevolverEntidadesEnSusTiposGenericos() {
         return new ArchCondition<>("no devolver entidades dentro de sus tipos genéricos") {
             @Override
