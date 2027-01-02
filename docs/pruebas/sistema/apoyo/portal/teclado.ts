@@ -176,6 +176,11 @@ export class Teclado implements Mano {
         anterior = top;
         await new Promise((resolver) => setTimeout(resolver, 50));
       }
+      const { left, right: derecha, top: arriba, bottom: abajo } = activo.getBoundingClientRect();
+      const mitad = Math.min(Math.max((arriba + abajo) / 2, 0), innerHeight - 1);
+      if ((arriba < 0 || abajo > innerHeight) && document.elementFromPoint((left + derecha) / 2, mitad) === activo) {
+        activo.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
       const { right, top, bottom } = activo.getBoundingClientRect();
       return {
         elemento: `${location.pathname} ${activo.labels?.[0]?.textContent?.trim() ?? activo.name}`,
